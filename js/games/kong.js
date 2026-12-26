@@ -3,7 +3,7 @@
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const L = 440, R = 1170, N = 6, GRAV = 1700, SPRUNG = 545, LAUF = 215, KLETTERN = 150, FEST = 46;
-  const LEVEL = { leicht: { herzen: 5, takt: 1.35 }, normal: { herzen: T.herzen || 4, takt: T.takt || 1 }, schwer: { herzen: 3, takt: 0.75 } };
+  const LEVEL = { leicht: { herzen: 5, takt: 1.15 }, normal: { herzen: T.herzen || 4, takt: T.takt || 0.8 }, schwer: { herzen: 3, takt: 0.65 } };
   const SPALTE = (R - L) / 7, spalteX = (k) => L + (k - 0.5) * SPALTE;
   // Etage 0 ist der Boden, 5 ganz oben. Ungerade fallen nach rechts ab, gerade nach links, am tiefen Ende ist eine Lücke.
   const von = (i) => (i && i % 2 === 0 ? L + 62 : L), bis = (i) => (i % 2 ? R - 62 : R), neig = (i) => (i ? (i % 2 ? 0.035 : -0.035) : 0);
@@ -54,7 +54,7 @@
       kong(g, 78, 88, 62, 0, 1); fass(g, 172, 74, 17, 0.5); fass(g, 226, 170, 18, 1); klempner(g, 118, 186, 86, { mood: 'happy', walk: 1 });
     },
     start({ stage, players, opts, finish }) {
-      const lv = LEVEL[opts.level] || LEVEL.normal, DAUER = +opts.dauer || 120, ZIEL = Math.max(1, Math.round(DAUER / (T.je || 40))), MAL = M.clamp(Math.round(12 / players.length), 1, 3), fx = M.particles();
+      const lv = LEVEL[opts.level] || LEVEL.normal, DAUER = +opts.dauer || 120, ZIEL = Math.max(1, Math.round(DAUER / (T.je || 30))), aktive = M.aktive(), mal = () => M.clamp(Math.round((T.nach || 24) / aktive.zahl(jetzt)), 1, 5), fx = M.particles();
       const namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), treffer = new Map(), wuerfe = new Map(), dinge = [], pops = [], tasten = new Set();
       const a = { x: 500, y: boden(0, 500), vx: 0, vy: 0, etage: 0, luft: false, leiter: null, dir: 1, ph: 0 };
       let bot = null, rest = DAUER, start = 3.5, herzen = lv.herzen, kaelber = 0, heil = 0, stark = 0, shaker = null, naechster = 0, fassPause = 0, wurfT = 0, wurf = null, jubel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0;
@@ -155,7 +155,8 @@
       return {
         chat(m) {
           if (!namen.has(m.user.id) || ende) return; let k = +m.args[0], art = m.cmd; const z = /^kanne([1-7])$/.exec(art); if (z) { art = 'kanne'; k = +z[1]; }
-          if (art === 'fass' || art === 'huhn') will.set(m.user.id, { art, n: MAL }); else if (art === 'kanne') will.set(m.user.id, { art, n: MAL, k: k >= 1 && k <= 7 ? Math.floor(k) : 1 + M.randInt(7) });
+          if (art === 'fass' || art === 'huhn' || art === 'kanne') aktive.da(m.user.id, jetzt);
+          if (art === 'fass' || art === 'huhn') will.set(m.user.id, { art, n: mal() }); else if (art === 'kanne') will.set(m.user.id, { art, n: mal(), k: k >= 1 && k <= 7 ? Math.floor(k) : 1 + M.randInt(7) });
         },
         // Läuft zur nächsten Leiter und springt über alles, was auf derselben Etage auf sie zukommt. Reagiert je nach Stufe mal zu spät.
         autopilot(dt, st) {

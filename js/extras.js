@@ -7,7 +7,7 @@
   M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', verloren: 'Lena hätte das geschafft', sieg: 'Duck Off', start: 'Ich komm mit 100 Sachen 80', bereit: 'So, Forza ist fertig runtergeladen', prozent: 'Zu 75 Prozent gewonnen', danke: 'Danke dafür, iBlali', post: 'Abmahnung ist raus', beule: 'Das gibt ne hasserfüllte Sprachnachricht', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
 
   // Zeile im Ergebnisfenster aller Duelle
-  M.nebenbei = (sieg) => { const X = M.extra; return sieg ? M.ei(3) && M.pick([X.sieg, X.sieg, X.parade, X.beule, X.prozent]) : M.ei(3) && M.pick([X.verloren, X.verloren, X.trost, X.schere, X.beule, X.danke, X.post, X.techniker.join(' ')]); };
+  M.nebenbei = (sieg) => { const X = M.extra; return sieg ? M.ei(8) && M.pick([X.sieg, X.prozent]) : M.ei(3) && M.pick([X.verloren, X.verloren, X.trost, X.schere, X.beule, X.danke, X.post]); };
 
   /* ---------- Zahlen ----------
      Nur alleinstehende Zahlen, also keine Uhrzeiten, Kommazahlen oder Namen. */
@@ -15,11 +15,11 @@
   const DAUER = 2200, gesehen = new Map(), oben = [], label = A.label;
   let zaehlt = -1e4, zaehlen = false; // letzter Countdown
   A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
-    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(15); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - (y < 400 ? 108 : 135), 30, C.berry); }
+    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(30); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - (y < 400 ? 108 : 135), 30, C.berry); }
     const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
     if (!m) return label(g, text, x, y, size, fill, outline, align);
     const jetzt = performance.now(); let q = gesehen.get(text);
-    if (!q || jetzt - q.zuletzt > 1000) { if (gesehen.size > 60) gesehen.clear(); gesehen.set(text, q = { ab: jetzt, an: m[1] === '67' || M.ei(2) }); }
+    if (!q || jetzt - q.zuletzt > 1000) { if (gesehen.size > 60) gesehen.clear(); gesehen.set(text, q = { ab: jetzt, an: M.ei(m[1] === '67' ? 2 : 3) }); }
     q.zuletzt = jetzt; const u = (jetzt - q.ab) / DAUER;
     if (!q.an || u >= 1) return label(g, text, x, y, size, fill, outline, align);
     g.font = `600 ${size}px Fredoka, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -39,7 +39,7 @@
   };
   // Dasselbe für Text in der Seite: gibt eine Liste für el() oder replaceChildren() zurück
   M.zahlen = (text) => {
-    const m = ZAHL.exec(text); if (!m) return [text]; const z = m[1], an = z === '67' || M.ei(2);
+    const m = ZAHL.exec(text); if (!m) return [text]; const z = m[1], an = M.ei(z === '67' ? 2 : 3);
     return [text.slice(0, m.index), !an ? z : el('span.z' + z, null, z === '67' ? [el('i', null, '6'), el('i', null, '7')] : [z, z === '77' && el('img', { src: bild.src, alt: '' })]), ...M.zahlen(text.slice(m.index + 2))];
   };
 

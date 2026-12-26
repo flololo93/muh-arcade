@@ -169,7 +169,7 @@
             if (hook.load.length >= limit) break;
             if (f.state !== 'frei' || f.blase || (f.hide && f.y > WEED - 10) || Math.hypot(f.x - hook.x, f.y - hook.y) > r) continue;
             f.state = 'haken'; f.flash = 9; hook.load.push(f); M.sfx.plop();
-            fx.burst(f.x, f.y, { n: 8, speed: 170, gravity: 0 }); if (f.bite && M.ei(2)) pop(M.extra.ragebait, f.x, f.y - 30, C.berry); else if (n <= 60 || hook.load.length === 1) pop('Haps!', f.x, f.y - 30);
+            fx.burst(f.x, f.y, { n: 8, speed: 170, gravity: 0 }); if (f.bite && M.ei(10)) pop(M.extra.ragebait, f.x, f.y - 30, C.berry); else if (n <= 60 || hook.load.length === 1) pop('Haps!', f.x, f.y - 30);
           }
           if (hook.y <= TOP) land();
         }

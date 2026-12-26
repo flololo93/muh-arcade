@@ -45,6 +45,8 @@ window.MUH = { games: [] };
   };
 
   /* ---------- Kleinkram ---------- */
+  // Zählt, wer in den letzten Sekunden wirklich mitgespielt hat. Danach richten sich die Spiele, nicht nach der Beitrittsliste
+  M.aktive = (fenster = 35) => { const m = new Map(); return { da: (id, t) => m.set(id, t), zahl: (t) => { let n = 0; for (const z of m.values()) if (t - z < fenster) n++; return Math.max(1, n); } }; };
   M.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   M.lerp = (a, b, t) => a + (b - a) * t;
   M.rnd = (lo, hi) => lo + Math.random() * (hi - lo); // nur für Optik und Spielverhalten, nie für Verlosungen
@@ -73,6 +75,10 @@ window.MUH = { games: [] };
   };
 
   // Auswahl „Rundenlänge“ in der Lobby. Im Spiel: +opts.dauer
+  // Für Spiele, in denen Aluna kurz wegguckt: Countdown davor und wie lange etwas zu sehen ist
+  const sek = (l) => l.map((s) => [String(s), s + ' Sekunden']);
+  M.vorlauf = { id: 'vorlauf', label: 'Countdown', def: '3', choices: sek([3, 5, 10]) };
+  M.merken = (def, sekunden, ...mehr) => ({ id: 'merken', label: 'Augen zu', def: String(def), choices: [...mehr, ...sek(sekunden)] });
   M.dauer = (def, sekunden) => ({ id: 'dauer', label: 'Rundenlänge', def: String(def), choices: sekunden.map((s) => [String(s), s < 60 ? s + ' Sekunden' : s === 60 ? '1 Minute' : `${Math.floor(s / 60)}${s % 60 ? '½' : ''} Minuten`]) });
 
   /* ---------- Aluna oder Aluner ----------

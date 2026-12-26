@@ -3,7 +3,7 @@
   'use strict';
   const M = window.MUH, { art: A, C } = M;
   const OBEN = 300, UNTEN = 770, LAUF = 3, BLICK = 1.7, RUF = [3.2, 6.2]; // Der Ruf dauert immer länger als ein Lauf: Wer beim Klick rennt, ist rechtzeitig fertig
-  const LEVEL = { leicht: { pause: 1.5 }, normal: { pause: 2.5 }, schwer: { pause: 4 } }, TAKT = (window.MUH_T || {}).takt || 18, SCHRITT = 20.4, T = window.MUH_T || {}, ANTEIL = T.anteil || 0.5, LAGER = [0, 20, 40, 60, 80];
+  const LEVEL = { leicht: { pause: 1.5 }, normal: { pause: 2.5 }, schwer: { pause: 4 } }, TAKT = (window.MUH_T || {}).takt || 18, SCHRITT = 20.4, T = window.MUH_T || {},  LAGER = [0, 20, 40, 60, 80];
 
   const ochse = (g, x, y, s, dreh, t, mood) => { // dreh 0 = schaut weg, 1 = schaut zum Chat
     A.blob(g, x, y + s * 0.5, s * 0.75, s * 0.16, 'rgba(74,44,77,.2)');
@@ -32,7 +32,7 @@
       let rest = DAUER, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
       // Das Ziel richtet sich danach, wie viele wirklich mitspielen
       const mitspieler = () => { let k = 0; for (const z of aktiv.values()) if (z > 1) k++; return k; };
-      const noetig = () => Math.max(1, Math.round(mitspieler() * ANTEIL)), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
+      const noetig = () => Math.max(1, Math.round(mitspieler() * M.lerp(0.5, T.gross || 0.3, M.clamp((mitspieler() - 5) / (T.ab || 25), 0, 1)))), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
       // Schnelle Schreiber rasten länger: So bekommt jede Herde etwa gleich viele Läufe, und Alunas Timing entscheidet
       const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT * DAUER / 120 - (DAUER - rest), 3, 26);
       // Je höher die vorderste Kuh, desto schneller ist Aluna wieder bereit

@@ -87,8 +87,10 @@
           if (m.cmd !== 'wurf' || start > 0 || fertig || m.user.isStreamer) return; const id = m.user.id, z = zuletzt.get(id);
           // In großen Chats etwas längere Pause, damit der Automat nicht überläuft
           let aktiv = 0; for (const x of zuletzt.values()) if (jetzt - x < 30) aktiv++;
-          if (z != null && jetzt - z < Math.max(PAUSE, aktiv * 0.3)) return; if (muenzen.length > 260) return;
-          namen.set(id, m.user); zuletzt.set(id, jetzt); flut = Math.min(2, flut + 1); wirf(m.user, werferX());
+          if (z != null && jetzt - z < Math.max(PAUSE, aktiv * (T.ruhe || 0.6))) return; if (muenzen.length > 260) return;
+          namen.set(id, m.user); zuletzt.set(id, jetzt); flut = Math.min(2, flut + 1);
+          // Bei wenigen fallen mehrere Münzen auf einmal
+          for (let i = M.clamp(Math.floor((T.nach || 15) / (aktiv + 1) + Math.random()), 1, 4); i--;) wirf(m.user, werferX() + (i ? M.rnd(-70, 70) : 0));
         },
         autopilot(dt, lv) {
           if (lv < 0) { bot = null; return; } bot = bot || { x: 800, v: 0, denk: 0 }; bot.v = [330, 520, 900][lv]; if ((bot.denk -= dt) > 0) return; bot.denk = [0.45, 0.2, 0.08][lv];

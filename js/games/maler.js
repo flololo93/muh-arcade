@@ -32,7 +32,7 @@
         if (phase !== 'runde' || M.paused) return;
         for (const k of KNOEPFE) if (Math.hypot(x - k.x, y - 712) < 24) { if (k.f) farbe = k.f; else dick = k.d; M.sfx.tick(); return; }
         if (y > 690 && y < 734 && x > 950 && x < 1064) { striche.pop(); neuMalen(); return; } if (y > 690 && y < 734 && x > 1070 && x < 1180) { striche = []; leeren(); return; }
-        if (y > 752 && y < 800 && x > 950 && x < 1180) { if (weiter > 0) { weiter--; if (striche.length && M.ei(3)) trost = 2.8; aufheben(null); neueKarte(); } return; }
+        if (y > 752 && y < 800 && x > 950 && x < 1180) { if (weiter > 0) { weiter--; if (striche.length && M.ei(12)) trost = 2.8; aufheben(null); neueKarte(); } return; }
         if (x > PX && x < PX + PW && y > PY && y < PY + PH) { strich = { f: farbe === '#ffffff' ? '#fffdf7' : farbe, d: farbe === '#ffffff' ? dick * 2.2 : dick, p: [] }; striche.push(strich); punkt(x, y); }
       };
       const troesten = (g, x, y, t) => { g.save(); g.globalAlpha = Math.min(1, trost * 2); A.cowHead(g, x, y, 64, { mood: 'happy', tilt: Math.sin(t * 3) * 0.08 }); A.label(g, M.extra.trost, x, y + 50, 21, C.berry); g.restore(); };
@@ -58,7 +58,7 @@
       const los = () => { board.root.replaceChildren(wiederB); phase = 'runde'; neueKarte(); };
       const timer = setInterval(() => { const b = G.fenster.bereit(); if (phase === 'vorher') { holB.hidden = b; startB.hidden = !b; if (b) info.textContent = 'Super! Das erste Wort kommt, wenn du startest.'; } wiederB.hidden = phase !== 'runde' || b || botAn; }, 250);
       const schluss = () => {
-        if (phase === 'galerie' || fertig) return; if (phase === 'runde') { trost = striche.length && M.ei(2) ? 99 : 0; aufheben(null); } phase = 'galerie'; wiederB.hidden = true; const win = punkte >= ziel;
+        if (phase === 'galerie' || fertig) return; if (phase === 'runde') { trost = striche.length && M.ei(8) ? 99 : 0; aufheben(null); } phase = 'galerie'; wiederB.hidden = true; const win = punkte >= ziel;
         const ab = () => { if (fertig) return; fertig = true; finish({ win, title: win ? 'Alle Bilder erkannt!' : 'Die Zeit ist um!', text: `${punkte} Bilder erkannt, ${ziel} waren nötig.`, lists: [{ title: 'Beste Augen', names: [...rater].sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`) }] }); };
         if (!galerie.length) return ab(); board.root.append(el('button.big', { style: { left: '805px', bottom: '14px', transform: 'translateX(-50%)' }, onclick: ab }, 'Zum Ergebnis'));
       };

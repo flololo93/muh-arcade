@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const L = 436, R = 1256, OBEN = 176, BAHN = 118, HEIM = 512, BEET = 540, S = 60;
   const fuss = (b) => OBEN + b * BAHN + 98; // hier stehen die Kühe von Bahn 0 bis 4
-  const LEVEL = { leicht: { takt: 0.75, tempo: 64, gas: 0.8 }, normal: { takt: T.takt || 0.52, tempo: T.tempo || 83, gas: T.gas || 0.7 }, schwer: { takt: 0.46, tempo: 91, gas: 0.7 } };
+  const LEVEL = { leicht: { takt: 0.75, tempo: 64, gas: 0.85 }, normal: { takt: T.takt || 0.52, tempo: T.tempo || 83, gas: T.gas || 0.8 }, schwer: { takt: 0.46, tempo: 91, gas: 0.8 } };
   const HIN = 760, HER = 620, PANNE = 3, ZWERG = 9;
   const ROT = ['#d3122f', '#b30d26', '#ef2f49'], BUNT = ['#ff6b98', '#ffd84d', '#2fd6b5', '#a14bff', '#3d9df2'];
   const RUFE = [null, null, 'Doppelt gemäht!', 'Hackbraten!', 'Gulasch für alle!', 'Totales Muhssaker!'];
@@ -52,8 +52,7 @@
       const rasen = M.el('canvas', { width: R - L, height: BAHN * 5 + 30 }), rg = rasen.getContext('2d');
       const fleck = (x, y, r) => { rg.globalAlpha = 0.85; A.blob(rg, x - L, y - OBEN, r, r * 0.45, M.pick(farben)); for (let i = 0; i < 3; i++) A.blob(rg, x - L + M.rnd(-2, 2) * r, y - OBEN + M.rnd(-0.8, 0.8) * r, r * 0.22, r * 0.12, M.pick(farben)); rg.globalAlpha = 1; };
       // Es zählt, wer zuletzt wirklich Kühe geschickt hat: Bei wenigen schickt jeder mehrere, bei vielen kommen die Herden mit mehr Luft
-      const dabeiSeit = new Map(), aktiv = () => { let n = 0; for (const [, z] of dabeiSeit) if (jetzt - z < 35) n++; return Math.max(1, n); };
-      const luft = () => M.clamp((aktiv() / 12) ** 0.4, 1, 3);
+      const aktive = M.aktive(), luft = () => M.clamp((aktive.zahl(jetzt) / 12) ** (T.hoch || 0.4), 1, 3);
       const mb = { x: HEIM, b: 2, y: fuss(2), art: 'heim', t: 0, serie: 0 }, gemaeht = Array(5).fill(HEIM);
       let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
@@ -126,15 +125,15 @@
       }, { down: () => { if (!bot) gas(); } });
       return {
         chat(m) {
-          if (!namen.has(m.user.id) || ende) return; const z = +m.cmd; if (z >= 1 && z <= 5 && z % 1 === 0) { dabeiSeit.set(m.user.id, jetzt); will.set(m.user.id, { b: z - 1, n: M.clamp(Math.round(40 / aktiv()), 1, 6) }); return; }
+          if (!namen.has(m.user.id) || ende) return; const z = +m.cmd; if (z >= 1 && z <= 5 && z % 1 === 0) { aktive.da(m.user.id, jetzt); will.set(m.user.id, { b: z - 1, n: M.clamp(Math.round((T.nach || 40) / aktive.zahl(jetzt)), 1, 10) }); return; }
           const q = /^zwerg([1-5])?$/.exec(m.cmd); if (q) { const b = +(q[1] || m.args[0]); if (b >= 1 && b <= 5 && b % 1 === 0) zwergStimmen.set(m.user.id, b - 1); }
         },
         // Mäht dort, wo es am dringendsten ist. Schwach übersieht viel und fährt gegen Zwerge.
         autopilot(dt, st) {
-          if (st < 0) { bot = null; return; } bot = bot || { wait: 0 }; if (mb.art === 'hin' && st > 0 && !kuehe.some((k) => k.b === mb.b && k.x > mb.x)) { gas(); return; }
+          if (st < 0) { bot = null; return; } bot = bot || { wait: 0 }; if (mb.art === 'hin' && st > 0 && (!kuehe.some((k) => k.b === mb.b && k.x > mb.x) || gnom && gnom.b === mb.b && mb.x + 115 > gnom.x)) { gas(); return; }
           if ((bot.wait -= dt) > 0 || mb.art !== 'heim' || start > 0) return;
           if (bot.plan != null) { bot.plan = null; gas(); bot.wait = [0.5, 0.25, 0.08][st]; return; }
-          const wert = [0, 1, 2, 3, 4].map((b) => { const k = kuehe.filter((q) => q.b === b), nah = Math.min(9e3, ...k.map((q) => q.x)); if (!k.length || (gnom && gnom.b === b && Math.random() < [0.3, 0.85, 1][st] && nah > 640)) return -1; return k.length * 0.25 + Math.max(0, (1100 - nah) / 200) ** 2 * 0.4 + Math.random() * [4, 1.2, 0.2][st]; }), b = wert.indexOf(Math.max(...wert)); if (wert[b] < 0.6) return; ziel = bot.plan = b; bot.wait = [0.55, 0.32, 0.16][st];
+          const wert = [0, 1, 2, 3, 4].map((b) => { const k = kuehe.filter((q) => q.b === b && !(st && gnom && gnom.b === b && q.x > gnom.x - 60)), nah = Math.min(9e3, ...k.map((q) => q.x)); if (!k.length || (!st && gnom && gnom.b === b && Math.random() < 0.3 && nah > 640)) return -1; return k.length * 0.25 + Math.max(0, (1100 - nah) / 200) ** 2 * 0.4 + Math.random() * [4, 1.2, 0.2][st]; }), b = wert.indexOf(Math.max(...wert)); if (wert[b] < 0.6) return; ziel = bot.plan = b; bot.wait = [0.55, 0.32, 0.16][st];
         },
         demo: () => (Math.random() < 0.1 ? '!zwerg ' : '!') + (1 + M.randInt(5)),
         stop() { scene.stop(); removeEventListener('keydown', taste); },
