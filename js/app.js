@@ -17,7 +17,7 @@
 
   /* ---------- Kopfzeile ---------- */
   const status = () => {
-    if ($('status').dataset.s !== chat.status) $('status').textContent = chat.status === 'getrennt' && M.ei(2) ? 'Getrennt, ' + M.extra.techniker.join(' ').replace('Der', 'der') : TEXT[chat.status];
+    $('status').textContent = TEXT[chat.status];
     $('status').dataset.s = chat.status;
     $('testbanner').hidden = !chat.testing;
     document.body.classList.toggle('testet', chat.testing);

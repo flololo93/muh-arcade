@@ -7,7 +7,7 @@
   M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', verloren: 'Lena hätte das geschafft', sieg: 'Duck Off', prozent: 'Zu 75 Prozent gewonnen', danke: 'Danke dafür, iBlali', post: 'Abmahnung ist raus', beule: 'Das gibt ne hasserfüllte Sprachnachricht', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
 
   // Zeile im Ergebnisfenster aller Duelle
-  M.nebenbei = (sieg) => { const X = M.extra; return sieg ? M.ei(3) && M.pick([X.sieg, X.sieg, X.parade, X.beule, X.prozent]) : M.ei(3) && M.pick([X.verloren, X.verloren, X.trost, X.schere, X.beule, X.danke, X.post]); };
+  M.nebenbei = (sieg) => { const X = M.extra; return sieg ? M.ei(3) && M.pick([X.sieg, X.sieg, X.parade, X.beule, X.prozent]) : M.ei(3) && M.pick([X.verloren, X.verloren, X.trost, X.schere, X.beule, X.danke, X.post, X.techniker.join(' ')]); };
 
   /* ---------- Zahlen ----------
      Nur alleinstehende Zahlen, also keine Uhrzeiten, Kommazahlen oder Namen. */
