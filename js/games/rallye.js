@@ -3,13 +3,13 @@
   'use strict';
   const M = window.MUH, A = M.art, C = M.C;
   const LANES = 5, ROW = 340;                 // Abstand zweier Hindernisreihen in Streckeneinheiten
-  const TOP = 318, LH = 98, CARX = 270;       // Lage der Spuren auf dem Bild
+  const TOP = 318, LH = 98, CARX = 520;       // Lage der Spuren auf dem Bild
   const LEAD = 14;                            // so viele Sekunden im Voraus baut der Chat
   const laneY = (l) => TOP + LH * (l + 0.5);
   const LEVEL = {
-    leicht: { v0: 380, v1: 540, sec: 60, hearts: 5, caps: [2, 1, 1], base: 0.55 },
-    normal: { v0: 440, v1: 680, sec: 75, hearts: 4, caps: [3, 1, 2], base: 0.75 },
-    schwer: { v0: 520, v1: 800, sec: 85, hearts: 3, caps: [3, 2, 3], base: 0.95 },
+    leicht: { v0: 380, v1: 580, sec: 60, hearts: 4, caps: [2, 1, 2], base: 0.6 },
+    normal: { v0: 500, v1: 920, sec: 75, hearts: 3, caps: [3, 2, 2], base: 0.8 },
+    schwer: { v0: 580, v1: 1100, sec: 80, hearts: 3, caps: [3, 3, 3], base: 0.9 },
   };
   const KIND = { heu: { dmg: 1 }, matsch: { dmg: 0.5 }, huhn: { dmg: 1 } };
 
@@ -31,7 +31,11 @@
       const row = this.rows[r], old = row[l];
       if (old && (old.user || old.kind === 'shaker')) return false;
       if (cell.kind === 'shaker') {
-        for (let i = Math.max(0, r - 9); i <= Math.min(this.last, r + 9); i++) if (this.rows[i].some((c) => c && c.kind === 'shaker')) return false;
+        // Abstand halten. Ein Shaker aus dem Chat ersetzt vorgebaute in der Nähe, sonst gäbe es mit viel Chat viel mehr davon
+        const near = [];
+        for (let i = Math.max(0, r - 9); i <= Math.min(this.last, r + 9); i++) this.rows[i].forEach((c, k) => { if (c && c.kind === 'shaker' && !c.state) near.push([i, k, c]); });
+        if (near.some(([, , c]) => c.user || !cell.user)) return false;
+        for (const [i, k] of near) this.rows[i][k] = null;
         row[l] = cell; return true;
       }
       let drop = -1;
@@ -140,12 +144,13 @@
   M.rallye = { Track, LANES, ROW, LEAD, LEVEL, run: null }; // für Tests
 
   M.games.push({
-    id: 'rallye', cat: 'duell', order: 6, name: 'Kuh-Rallye', noJoin: true,
-    noJoinText: 'Der ganze Chat baut mit, jederzeit',
-    tagline: 'Aluna rast durchs Dorf, der Chat stellt ihr alles in den Weg.',
+    id: 'rallye', cat: 'duell', order: 6, name: 'Kuh-Rallye', late: true, min: 0,
+    befehle: ['!muh', '!heu 1', '!heu 3', '!matsch 2', '!matsch 5', '!huhn 4', '!shaker 1'],
+    tagline: 'Aluna rast durchs Dorf, und ihr stellt ihr alles in den Weg.',
     rules: [
+      'Einmal beitreten, dann mitbauen. Das geht auch, wenn das Rennen schon läuft.',
       'Aluna wechselt die Spur mit den Pfeiltasten, W und S oder der Maus.',
-      'Der Chat baut mit !heu 3, !matsch 2 oder !huhn 4. Die Zahl ist die Spur von 1 bis 5.',
+      'Ihr baut mit !heu 3, !matsch 2 oder !huhn 4. Die Zahl ist die Spur von 1 bis 5.',
       'Alles landet weit voraus auf der Karte. Ein Weg bleibt immer frei.',
       'Beinahe-Treffer bringen 3 Punkte, Treffer 2, Danebenfahren 1.',
       'Nette Zuschauer schicken mit !shaker 1 einen Turbo.',
@@ -160,14 +165,17 @@
       g.save(); g.translate(110, 134); g.scale(1.25, 1.25); cart(g, 0, 0, 1, { mood: 'happy', tilt: -0.05 }); g.restore();
     },
 
-    start({ stage, opts, finish }) {
+    start({ stage, players, opts, finish, keyword = 'muh', alles = false }) {
       const L = LEVEL[opts.level] || LEVEL.normal;
       const length = (L.v0 + L.v1) / 2 * L.sec, rows = Math.round(length / ROW), goal = rows * ROW;
       const track = new Track(rows, L.caps);
       const mk = (kind, user) => ({ kind, user: user || null, seed: Math.random() * 9, state: '' });
       for (let r = 4; r <= track.last; r++) {
-        if (r % 24 === 12) track.put(r, M.randInt(LANES), mk('shaker'));
-        else if (Math.random() < L.base) for (let k = Math.random() < 0.3 ? 2 : 1; k > 0; k--) track.put(r, M.randInt(LANES), mk(M.pick(['heu', 'heu', 'huhn', 'matsch'])));
+        if (r % 18 === 9) track.put(r, M.randInt(LANES), mk('shaker'));
+        else { // fast so dicht wie erlaubt: der Chat ersetzt Vorgebautes, so bleibt es bei wenig und viel Beteiligung ähnlich schwer
+          let want = L.caps[r % 3] - (Math.random() < L.base ? 0 : 1);
+          for (let k = 0; k < 8 && want > 0; k++) if (track.put(r, M.randInt(LANES), mk(M.pick(['heu', 'huhn', 'matsch'])))) want--;
+        }
       }
 
       let time = -3, pos = 0, speed = L.v0, lane = 2, y = laneY(2), hearts = L.hearts, turbo = 0, safe = 0, tilt = 0;
@@ -215,7 +223,8 @@
       };
       const collide = (c, l) => {
         if (c.kind === 'shaker') {
-          c.state = 'weg'; turbo = 2.6; hearts = Math.min(L.hearts, hearts + 0.5); score(c, 2); M.sfx.good();
+          c.state = 'weg'; turbo = 2.6; if (hearts <= 1.5) hearts += 0.5; // hilft nur, wenn es eng wird
+          score(c, 2); M.sfx.good();
           float(c.user ? `Turbo von ${c.user.name}!` : 'Turbo!', CARX + 60, laneY(l) - 50, C.mint);
           bits.burst(CARX, y, { n: 30 }); return;
         }
@@ -254,9 +263,9 @@
         g.save();
         if (shake > 0) { shake -= dt; g.translate(Math.sin(t * 70) * 9 * shake * 3, Math.cos(t * 60) * 5 * shake * 3); }
         scenery(g, pos, t); road(g, pos);
-        for (let l = 0; l < LANES; l++) { A.blob(g, 42, laneY(l), 25, 25, 'rgba(255,250,243,.9)', 4); A.label(g, String(l + 1), 42, laneY(l) + 1, 30, C.ink, null); }
+        for (let l = 0; l < LANES; l++) { A.blob(g, 448, laneY(l), 22, 22, 'rgba(255,250,243,.9)', 4); A.label(g, String(l + 1), 448, laneY(l) + 1, 27, C.ink, null); }
         const gx = goal - pos + CARX;
-        if (gx < 1750) {
+        if (gx < 1750 + CARX) {
           for (let i = 0; i < 20; i++) for (let k = 0; k < 2; k++) { g.fillStyle = (i + k) % 2 ? C.ink : '#fff'; g.fillRect(gx + k * 25, TOP + i * LH * LANES / 20, 25, LH * LANES / 20); }
           A.box(g, gx - 70, TOP - 78, 190, 58, 16, C.rose, 5); A.label(g, 'ZIEL', gx + 25, TOP - 48, 40, '#fff', C.ink);
         }
@@ -277,9 +286,9 @@
 
       const hud = (g, t) => {
         // Karte der kommenden Strecke
-        const X = 330, W = 1240, Y = 16, H = 122, span = Math.max(horizon() - pos / ROW + 13, 30);
+        const X = 322, W = 936, Y = 14, H = 104, span = Math.max(horizon() - pos / ROW + 13, 30);
         A.box(g, X, Y, W, H, 20, 'rgba(255,250,243,.95)', 4);
-        const mx = (r) => X + 58 + (r - pos / ROW) / span * (W - 80), my = (l) => Y + 17 + l * 22;
+        const mx = (r) => X + 58 + (r - pos / ROW) / span * (W - 80), my = (l) => Y + 14 + l * 19;
         const hx = mx(horizon());
         A.box(g, hx, Y + 5, X + W - hx - 6, H - 10, 14, 'rgba(47,214,181,.28)');
         g.strokeStyle = 'rgba(74,44,77,.15)'; g.lineWidth = 2; g.beginPath();
@@ -287,22 +296,23 @@
         for (let r = Math.max(0, Math.ceil(pos / ROW)); r <= Math.min(rows, pos / ROW + span); r++) {
           track.rows[r].forEach((c, l) => {
             if (!c || c.state === 'weg') return;
-            if (c.kind === 'shaker') A.shaker(g, mx(r), my(l) + 11, 25, c.seed | 0);
-            else A.blob(g, mx(r), my(l), 8, 8, { heu: '#ffc93c', matsch: '#9a6748', huhn: '#fff' }[c.kind], 2.5);
+            if (c.kind === 'shaker') A.shaker(g, mx(r), my(l) + 10, 23, c.seed | 0);
+            else A.blob(g, mx(r), my(l), 7.5, 7.5, { heu: '#ffc93c', matsch: '#9a6748', huhn: '#fff' }[c.kind], 2.5);
           });
           if (r === rows) { g.fillStyle = C.rose; g.fillRect(mx(r), Y + 6, 7, H - 12); }
         }
-        A.cowHead(g, X + 32, Y + 17 + (y - laneY(0)) / LH * 22, 30, {});
-        A.label(g, 'Hier baut der Chat', Math.min(hx + 12, X + W - 215), Y + H + 18, 23, '#137a66', '#fff', 'left');
-        if (noticeT > 0 && !over) A.label(g, notice, X + 8, Y + H + 18, 22, C.ink, '#fff', 'left');
+        A.cowHead(g, X + 32, Y + 14 + (y - laneY(0)) / LH * 19, 28, {});
+        A.label(g, 'Hier baut der Chat', Math.min(hx + 12, X + W - 205), Y + H + 20, 23, '#137a66', '#fff', 'left');
+        if (noticeT > 0 && !over) A.label(g, notice, X + 8, Y + H + 20, 22, C.ink, '#fff', 'left');
         // Herzen und Fortschritt
-        for (let i = 0; i < L.hearts; i++) heart(g, 42 + i * 56, 48, 1.15, M.clamp(hearts - i, 0, 1));
-        A.box(g, 20, 88, 285, 30, 15, '#fff', 4); A.box(g, 24, 92, Math.max(22, 277 * M.clamp(pos / goal, 0, 1)), 22, 11, C.mint);
-        A.label(g, `Noch ${Math.max(0, Math.ceil((goal - pos) / 50))} m`, 162, 104, 21);
+        for (let i = 0; i < L.hearts; i++) heart(g, 462 + i * 52, 192, 1.1, M.clamp(hearts - i, 0, 1));
+        A.box(g, 722, 176, 240, 30, 15, '#fff', 4); A.box(g, 726, 180, Math.max(22, 232 * M.clamp(pos / goal, 0, 1)), 22, 11, C.mint);
+        A.label(g, `Noch ${Math.max(0, Math.ceil((goal - pos) / 50))} m`, 842, 192, 21);
         // Befehle
-        A.box(g, 250, 836, 1100, 52, 20, 'rgba(255,250,243,.95)', 4);
-        const say = '!heu 3     !matsch 2     !huhn 4     !shaker 1     (Zahl = Spur)';
-        A.label(g, say, 800, 863, 28, C.ink, null);
+        A.box(g, 430, 812, 750, 78, 20, 'rgba(255,250,243,.96)', 4);
+        A.label(g, `Mitmachen: ${alles ? 'Schreib irgendwas' : '!' + keyword}`, 805, 834, 26, '#c92f66', null);
+        const say = '!heu 3    !matsch 2    !huhn 4    !shaker 1    (Zahl = Spur)';
+        A.label(g, say, 805, 868, 26, C.ink, null);
         if (time < 0) A.label(g, String(Math.ceil(-time)), 800, 540, 230, C.sun, C.ink);
         else if (time < 0.9) A.label(g, 'Los!', 800, 540, 170, C.sun, C.ink);
       };
@@ -324,8 +334,30 @@
         notice = hit[1] === 'shaker' ? `${m.user.name} schickt einen Shaker auf Spur ${l + 1}` : `${m.user.name} baut auf Spur ${l + 1}`; noticeT = 1.6;
       };
 
+      /* Testmodus: lenkt mit steer() wie die Pfeiltasten. Sieht die Karte, je nach Stufe 2, 3 oder 5 Reihen voraus. */
+      const bot = { row: -1, wait: 0, to: 2 };
+      const autopilot = (dt, lv) => {
+        if (lv < 0 || over || time < 0) return;
+        const next = Math.max(0, Math.ceil((pos - 78) / ROW));
+        if (next !== bot.row) {
+          bot.row = next; bot.wait = [0.2, 0.12, 0.06][lv];
+          const price = (r, l) => { const c = track.rows[r] && track.rows[r][l]; return !c || c.state ? 0 : c.kind === 'shaker' ? (lv ? -0.6 : 0) : KIND[c.kind].dmg; };
+          let cost = Array(LANES).fill(0);
+          for (let r = next + [2, 3, 5][lv] - 1; r >= next; r--) {
+            const after = cost;
+            cost = after.map((_, l) => price(r, l) + Math.min(...after.map((v, k) => v + Math.abs(k - l) * 0.12 + (Math.abs(k - l) > 1 ? 0.3 : 0))));
+          }
+          const real = cost.map((v, l) => v + Math.abs(l - lane) * 0.05);
+          bot.to = real.indexOf(Math.min(...real));
+          if (Math.random() < [0.1, 0.06, 0.035][lv]) bot.to = M.clamp(lane + (Math.random() < 0.5 ? -1 : 1), 0, LANES - 1); // Fahrfehler
+        }
+        if ((bot.wait -= dt) <= 0 && lane !== bot.to) steer(bot.to);
+      };
+
       M.rallye.run = { track, steer, state: () => ({ pos, lane, y, hearts, speed, time, over, won, horizon: horizon(), rows, chatters }) };
       return {
+        autopilot,
+        join(user) { if (noticeT <= 0) { notice = `${user.name} ist dabei`; noticeT = 1.6; } },
         chat,
         demo: () => (Math.random() < 0.12 ? '!shaker ' : '!' + M.pick(['heu', 'matsch', 'huhn']) + ' ') + (1 + M.randInt(LANES)),
         stop() { scene.stop(); window.removeEventListener('keydown', key); M.rallye.run = null; },

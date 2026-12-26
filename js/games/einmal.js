@@ -2,21 +2,26 @@
 (() => {
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
-  const RUNDEN = G.EINMAL_RUNDEN, NOETIG = 3, ZEIGEN = 12;
+  const RUNDEN = G.EINMAL_RUNDEN, NOETIG = 4, ZEIGEN = 6, WISSEN = [20, 40, 75];
   const CSS = `
-.ei-clues{left:90px;right:90px;top:210px;height:380px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-content:center}
-.ei-clue{font-size:38px;padding:12px 30px;border-radius:22px;background:var(--milk);animation:ei .35s backwards}
+.ei-clues{left:430px;width:750px;top:236px;height:404px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center}
+.ei-clue{font-size:36px;padding:6px 22px;border-radius:22px;background:var(--milk);animation:ei .35s backwards}
 .ei-clue small{font-size:20px;margin-left:8px;color:var(--rose-dark)}
 @keyframes ei{from{transform:scale(.2) rotate(-12deg);opacity:0}}
-.ei-guess{left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;white-space:nowrap}
-.ei-guess input{font-size:34px;width:430px}
-.ei-word{font-size:100px!important;color:var(--rose-dark)}
+.ei-guess{left:430px;width:750px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:14px 18px}
+.ei-guess input{font-size:34px;width:380px}
+.ei-stand{left:805px;top:138px;transform:translateX(-50%);font-size:28px}
+.ei-weg{left:805px;top:200px;transform:translateX(-50%);font-size:20px!important}
+.ei-schritte{left:430px;width:750px;bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.ei-schritte>div{background:var(--milk);border:4px solid var(--ink);border-radius:20px;padding:6px 8px;font-size:20px;line-height:1.2}
+.ei-schritte strong{display:block;font-size:32px;color:var(--rose-dark)}
+.ei-word{font-size:84px!important;color:var(--rose-dark)}
 `;
   M.games.push({
-    id: 'einmal', cat: 'duell', order: 5, name: 'Nur Einmal', noJoin: true,
-    noJoinText: 'Mitmachen könnt ihr über den Link, der nach dem Start erscheint',
+    id: 'einmal', cat: 'duell', order: 5, name: 'Nur Einmal', late: true, min: 0,
+    befehle: ['!tipp '],
     tagline: 'Gebt Aluna Tipps. Aber was zu viele schreiben, verschwindet!',
-    rules: ['Öffnet den Link und gebt den Code ein. Dort steht das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
+    rules: ['Tretet mit !muh bei, auch während der Runde.', 'Öffnet dann den Link und gebt den Code ein. Dort steht das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
       'Haben zu viele denselben Tipp, fällt er weg. Seid kreativ!', `Aluna rät mit zwei Versuchen pro Runde. ${NOETIG} von ${RUNDEN} Wörtern muss sie schaffen.`,
       'Aluna: Chat bitte ausblenden, sonst siehst du die Tipps zu früh.'],
     options: [{ id: 'zeit', label: 'Zeit für Tipps', def: '75', choices: [['45', '45 Sekunden'], ['75', '75 Sekunden'], ['120', '2 Minuten']] }],
@@ -26,33 +31,36 @@
       tag(72, 46, 104, -0.1, true); tag(246, 42, 112, 0.09, true); tag(262, 104, 92, -0.06); tag(58, 108, 84, 0.08);
       A.cowHead(g, 160, 134, 112, {});
     },
-    start({ stage, opts, finish }) {
+    start({ stage, opts, finish, keyword = 'muh', alles = false }) {
       document.getElementById('ei-style') || document.head.append(el('style', { id: 'ei-style' }, CSS));
       const code = G.newCode('E'), cards = G.einmalCards(code), dur = +opts.zeit;
       let round = 0, phase = 'bereit', clues = new Map(), bad = 0, points = 0, endAt = 0, mood = 'normal', tries = 2;
+      const bot = { wait: 8, ask: null, said: [], know: null };
       let countEl, timeEl; const helpers = new Map(), fx = M.particles();
       const sc = M.scene(stage, (g, dt, t) => {
         A.meadow(g, t, 330);
-        if (phase !== 'raten') A.cow(g, 800, 860, 260, { t, seed: 6, mood, bell: C.mint });
+        if (phase !== 'raten') A.cow(g, 800, 780, 200, { t, seed: 6, mood, bell: C.mint });
         // Verdeckte Tipps liegen als Zettel auf der Wiese
-        if (phase === 'sammeln') { const r = M.seeded('zettel' + round), n = Math.min(60, clues.size); for (let i = 0; i < n; i++) { const side = i % 2, x = side ? 1010 + r() * 500 : 90 + r() * 500, y = 520 + r() * 330; g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.8); A.box(g, -34, -21, 68, 42, 9, C.milk, 4); A.label(g, '?', 0, 2, 27, C.rose, null); g.restore(); } }
+        if (phase === 'sammeln') { const r = M.seeded('zettel' + round), n = Math.min(60, clues.size); for (let i = 0; i < n; i++) { const side = i % 2, x = side ? 960 + r() * 220 : 440 + r() * 220, y = 590 + r() * 180; g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.8); A.box(g, -34, -21, 68, 42, 9, C.milk, 4); A.label(g, '?', 0, 2, 27, C.rose, null); g.restore(); } }
         fx.draw(g, dt);
       });
-      const board = G.board(stage), link = G.linkBox(code); Object.assign(link.style, { left: '24px', top: '14px' });
-      const show = (...k) => board.root.replaceChildren(link, el('div.g-pill', { style: { right: '24px', top: '16px', fontSize: '30px' } }, `Runde ${Math.min(round + 1, RUNDEN)} von ${RUNDEN}, ${points} geschafft`), ...k.filter(Boolean));
+      const board = G.board(stage), link = G.linkBox(code);
+      const schritt = (gross, klein) => el('div', null, el('strong', null, gross), klein);
+      const wie = () => el('div.ei-schritte', null, schritt(alles ? 'Schreib was' : '!' + keyword, '1. Mitmachen'), schritt(code, '2. Link öffnen'), schritt('!tipp Wort', '3. Aluna helfen'));
+      const show = (...k) => board.root.replaceChildren(link, el('div.g-pill.ei-stand', null, `Runde ${Math.min(round + 1, RUNDEN)} von ${RUNDEN}, ${points} geschafft`), ...k.filter(Boolean));
 
       const ready = () => {
         phase = 'bereit'; mood = 'normal';
-        show(el('div.g-card.g-center', { style: { top: '340px' } }, el('h1', null, `Runde ${round + 1}`),
-          el('p', null, 'Chat: Link öffnen, Code eingeben und die Runde auswählen.'),
+        show(el('div.g-card.g-center', { style: { top: '385px' } }, el('h1', null, `Runde ${round + 1}`),
+          el('p', null, 'Chat: Link öffnen, Code eingeben und diese Runde auswählen.'),
           el('p', { style: { fontWeight: 600 } }, 'Aluna: Jetzt den Chat ausblenden und nicht auf den Link schauen!'),
-          el('button.big', { onclick: collect }, 'Tipps sammeln')));
+          el('button.big', { onclick: collect }, 'Tipps sammeln')), wie());
       };
       const collect = () => {
         phase = 'sammeln'; clues = new Map(); bad = 0; tries = 2; endAt = performance.now() + dur * 1000;
         countEl = el('strong', { style: { fontSize: '70px', lineHeight: 1 } }, '0'); timeEl = el('p', { style: { fontSize: '44px', fontWeight: 700 } });
-        show(el('div.g-card.g-center', { style: { top: '300px', width: '860px', gap: '10px' } }, el('h1', null, 'Schreibt !tipp und ein Wort'), el('p', null, countEl, ' Tipps'), timeEl,
-          el('button', { onclick: reveal }, 'Schluss, zeig die Tipps')));
+        show(el('div.g-card.g-center', { style: { top: '370px', gap: '6px' } }, el('h1', null, 'Schreibt !tipp und ein Wort'), el('p', null, countEl, ' Tipps'), timeEl,
+          el('button', { onclick: reveal }, 'Schluss, zeig die Tipps')), wie());
         tick();
       };
       const tick = () => { if (phase !== 'sammeln') return; const s = (endAt - performance.now()) / 1000; timeEl.textContent = M.time(s); countEl.textContent = clues.size; if (s <= 0) reveal(); };
@@ -67,9 +75,10 @@
         // In großen Chats lockern, bis wenigstens drei Tipps übrig sind, sonst gibt es nichts zu raten
         if (clues.size >= 20) { const sizes = [...groups.values()].map((x) => x.names.length).sort((a, b) => a - b); limit = Math.max(limit, sizes[Math.min(2, sizes.length - 1)]); }
         const ok = [...groups.values()].filter((x) => x.names.length <= limit), gone = groups.size - ok.length;
-        const list = M.shuffle(ok).slice(0, ZEIGEN);
+        // Von den erlaubten Tipps zuerst die, auf die mehrere gekommen sind: hält in großen Chats Unsinn draußen
+        const list = M.shuffle(M.shuffle(ok).sort((a, b) => b.names.length - a.names.length).slice(0, ZEIGEN));
         const input = el('input', { placeholder: 'Dein Wort', 'aria-label': 'Dein Wort', autocomplete: 'off', spellcheck: false, maxLength: 40 }), msg = el('span', { role: 'status', style: { fontWeight: 600 } }, 'Zwei Versuche');
-        show(el('div.g-pill', { style: { left: '50%', top: '116px', transform: 'translateX(-50%)' } },
+        show(el('div.g-pill.ei-weg', null,
           `${gone} ${gone === 1 ? 'Tipp war' : 'Tipps waren'} zu beliebt (erlaubt: ${limit}×)${bad ? `, ${bad} ungültig` : ''}`),
         el('div.ei-clues', null, list.length ? list.map((x, i) => el('button.ei-clue', { title: 'Klicken zum Ausblenden', style: { animationDelay: i * 0.12 + 's' }, onclick: (e) => e.currentTarget.remove() }, x.text, x.names.length > 1 && el('small', null, x.names.length + '×')))
           : el('div.g-card', null, 'Kein einziger Tipp hat überlebt. Viel Glück!')),
@@ -78,31 +87,48 @@
           if (G.sameWord(v, cards[round])) return end(true, list);
           M.sfx.bad(); input.value = ''; input.focus();
           if (--tries <= 0) end(false, list); else msg.textContent = `„${v}“ ist es nicht. Noch ein Versuch!`;
-        } }, el('span', null, 'Ich glaube, es ist'), input, el('button.big', null, 'Raten'), el('button', { type: 'button', onclick: () => end(false, list) }, 'Aufgeben'), msg));
+        } }, input, el('button.big', null, 'Raten'), el('button', { type: 'button', onclick: () => end(false, list) }, 'Aufgeben'), msg));
         input.focus();
+        bot.ask = { clues: list.map((x) => x.text), guess: (v) => { input.value = v; board.root.querySelector('.ei-guess').requestSubmit(); } };
       };
       const end = (won, list) => {
         phase = 'ende'; mood = won ? 'happy' : 'sad';
         if (won) { points++; M.sfx.good(); fx.burst(800, 600, { n: 90 }); for (const x of list) for (const n of x.names) helpers.set(n, (helpers.get(n) || 0) + 1); } else M.sfx.bad();
         const last = round + 1 >= RUNDEN, card = cards[round];
-        show(el('div.g-card.g-center', { style: { top: '340px' } }, el('p', { style: { fontSize: '30px' } }, won ? 'Richtig!' : 'Leider nicht. Das Wort war'), el('h1.ei-word', null, card.word),
+        show(el('div.g-card.g-center', { style: { top: '400px' } }, el('p', { style: { fontSize: '30px' } }, won ? 'Richtig!' : 'Leider nicht. Das Wort war'), el('h1.ei-word', null, card.word),
           el('button.big', { onclick: () => { round++; last ? over() : ready(); } }, last ? 'Zum Ergebnis' : 'Nächste Runde')));
       };
       const over = () => finish({ win: points >= NOETIG, title: `${points} von ${RUNDEN} Wörtern geschafft`, text: points >= NOETIG ? 'Aluna und der Chat denken wie eine Herde.' : `${NOETIG} hätten es sein müssen.`,
         lists: [{ title: 'Beste Tippgeber', names: [...helpers].sort((a, b) => b[1] - a[1]).map((x) => x[0]) }] });
       ready();
 
+      /* Testmodus: sieht nur die Tipps, die überlebt haben, nie cards[round]. Als Wortschatz dient die offene Kartenliste
+         (welche Begriffe zu welchem Wort passen), je nach Stufe zu WISSEN Prozent. Freie Einfälle versteht es nicht. */
+      const autopilot = (dt, lv) => {
+        if (lv < 0) return;
+        if (bot.phase !== phase) { bot.phase = phase; bot.wait = { bereit: 8, raten: 4, ende: 4 }[phase] || 0; bot.said = []; }
+        if ((bot.wait -= dt) > 0 || phase === 'sammeln') return;
+        bot.wait = 3;
+        if (phase !== 'raten') { const b = board.root.querySelector('button.big'); if (b) b.click(); return; }
+        if (!bot.know || bot.lv !== lv) { bot.lv = lv; bot.know = G.CARDS.map((c) => ({ word: c.word, links: [...c.tabu, ...c.ideen].filter(() => Math.random() < WISSEN[lv] / 100).map(G.stem) })); }
+        const seen = bot.ask.clues.map(G.stem);
+        const rank = bot.know.filter((c) => !bot.said.includes(c.word)).map((c) => [c.links.filter((l) => seen.includes(l)).length + Math.random() * 0.5, c.word]).sort((a, b) => b[0] - a[0]);
+        bot.said.push(rank[0][1]); bot.ask.guess(rank[0][1]);
+      };
+
       return {
+        autopilot, code: () => code,
         chat(m) {
           if (phase !== 'sammeln' || m.cmd !== 'tipp' || m.user.isStreamer || !m.args.length) return;
           const text = m.text.trim().split(/\s+/)[1];
           if (m.args.length > 1 || !/^[\p{L}\p{N}-]{2,20}$/u.test(text) || G.tooClose(text, cards[round])) { bad++; return; }
           clues.set(m.user.id, { name: m.user.name, text });
         },
-        demo() {
-          if (phase !== 'sammeln') return null;
-          const pool = Math.random() < 0.6 ? cards[round].tabu : G.CARDS[Math.floor(Math.random() * G.CARDS.length)].tabu;
-          return '!tipp ' + pool[Math.floor(Math.random() * pool.length)];
+        // Naheliegendes kommt oft, Ausgefallenes selten, manches passt gar nicht. Die meisten bleiben bei ihrem ersten Tipp.
+        demo(user) {
+          if (phase !== 'sammeln' || (clues.has(user.id) && Math.random() < 0.9)) return null;
+          const c = Math.random() < 0.12 ? M.pick(G.CARDS) : cards[round], pool = [...c.tabu, ...c.ideen];
+          return '!tipp ' + pool[Math.floor(Math.pow(Math.random(), 1.4) * pool.length)];
         },
         stop() { clearInterval(timer); sc.stop(); board.stop(); },
       };

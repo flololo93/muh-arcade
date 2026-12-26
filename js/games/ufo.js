@@ -48,20 +48,33 @@
       const outs = cows.slice(1).reverse(); // Reihenfolge der Entführung
 
       let left = n, size = 40, layoutFor = Infinity, gone = 0, over = false, boom = false, lastSfx = 0;
+      let clock = 0, takt = 0;
       let u = { x: -200, y: 170 }, last = null, tease = null, teaseIn = 0;
       const layout = (first) => {
         const alive = cows.filter((c) => !c.gone).sort(() => Math.random() - 0.5), m = alive.length;
-        const cols = m <= 3 ? m : Math.ceil(Math.sqrt(m * 2.6)), rows = Math.ceil(m / cols), top = m <= 3 ? 700 : m <= 12 ? 560 : 440, bot = m <= 3 ? 700 : 850;
-        size = m <= 3 ? 190 : Math.min(125, Math.max(26, Math.min(1450 / cols * 0.72, 480 / rows * 1.15)));
+        const eng = m <= 40, breit = eng ? 730 : 1480; // bis 40 Kühe mit Namen: nur in der freien Mitte
+        const cols = m <= 3 ? m : m <= 12 ? Math.min(4, m) : Math.ceil(Math.sqrt(m * (eng ? 1.35 : 2.6))), rows = Math.ceil(m / cols), top = m <= 3 ? 700 : m <= 12 ? 500 : 440, bot = m <= 3 ? 700 : m <= 12 ? 745 : eng ? 780 : 850;
+        size = m <= 3 ? 170 : Math.min(125, Math.max(26, Math.min(breit / cols * 0.7, 480 / rows * (eng ? 0.95 : 1.15))));
         layoutFor = m;
         alive.forEach((c, i) => {
+          c.reihe = i % cols;
           const r = Math.floor(i / cols), inRow = Math.min(cols, m - r * cols);
-          c.tx = 800 + ((i % cols) - (inRow - 1) / 2) * (m <= 3 ? 460 : 1480 / cols) + (m > 3 ? (r % 2 ? 0.22 : -0.22) * 1480 / cols : 0) + (Math.random() - 0.5) * (m > 12 ? 10 : 0);
+          c.tx = 805 + ((i % cols) - (inRow - 1) / 2) * (m <= 3 ? 255 : (eng ? breit * 0.94 : breit) / cols) + (m > 3 ? (r % 2 ? 0.2 : -0.2) * breit / cols : 0) + (Math.random() - 0.5) * (m > 12 ? 10 : 0);
           c.ty = rows < 2 ? bot : M.lerp(top, bot, r / (rows - 1));
           if (first) { c.x = c.tx; c.y = c.ty; }
         });
       };
       layout(true);
+      const spaeter = () => { const o = outs[gone]; return o ? o.out - clock : 99; };
+      const kam = M.kamera({
+        stage, anker: [800, 450], zmin: 1, zmax: 3,
+        // Kurz vor jeder ruhigen Entführung und bei den letzten drei zurück zum ganzen Bild
+        ziel: (modus, k) => { const c = cows[k]; return modus === 'folge' && c && left > 3 && !(takt > 0.9 && spaeter() < 1.4) ? { x: c.x, y: c.y - 70, z: Math.min(2.6, Math.max(1.35, 95 / size)) } : { x: 800, y: 450, z: 1 }; },
+        grenzen(c) { c.x = M.clamp(c.x, 0, M.W); c.y = M.clamp(c.y, 450 / c.z, 1010 - 450 / c.z); if (c.z < 1.02) c.y = Math.min(c.y, 450); },
+        klick(wx, wy, sx, sy, z) { let best = null, bd = Math.max(size * 0.6, 26 / z); for (const c of cows) { if (c.gone) continue; const d = Math.hypot(c.x - wx, c.y - size * 0.5 - wy); if (d < bd) { bd = d; best = c.k; } } return best; },
+        liste: () => cows.map((c) => ({ id: c.k, name: c.p.name, info: c.gone ? `${c.p.name} wurde schon entführt` : null })),
+        schritt(k, r) { const al = cows.filter((c) => !c.gone).sort((a, b) => a.ty - b.ty || a.tx - b.tx); const i = al.findIndex((c) => c.k === k); return al.length ? al[(i < 0 ? (r > 0 ? 0 : al.length - 1) : i + r + al.length) % al.length].k : null; },
+      });
       const cache = new Map(); // fertige Kuhbilder, damit auch 1000 Kühe flüssig laufen
       const stamp = (seed, mood) => {
         const big = size > 90 ? 200 : 110, key = seed + mood + big;
@@ -73,13 +86,16 @@
         const im = stamp(c.seed, mood), k = s / im.big;
         g.save(); g.translate(x, y - hop - s / 2); g.rotate(rot); g.scale(c.dir * k, k); g.drawImage(im.c, -im.big * 0.88, -im.big * 0.77); g.restore();
       };
-      let clock = 0;
 
       const scene = M.scene(stage, (g, dt, t) => {
         clock = t;
-        while (gone < outs.length && t >= outs[gone].out) { const c = outs[gone++]; c.gone = true; left--; last = c; if (t - lastSfx > 0.12) { lastSfx = t; M.sfx.plop(); } }
+        while (gone < outs.length && t >= outs[gone].out) { const c = outs[gone++]; c.gone = true; left--; last = c;
+          if (kam.id === c.k) { kam.auto(); kam.sage(`${c.p.name} wurde entführt`); }
+          if (t - lastSfx > 0.12) { lastSfx = t; M.sfx.plop(); } }
         for (const m of [120, 40, 12, 3]) if (left <= m && layoutFor > m) { layout(false); break; }
         const next = outs[gone], gap = next ? next.out - (gone ? outs[gone - 1].out : START) : 0;
+        takt = gap; if (left === 1 && n > 1 && kam.modus !== 'auto') kam.auto();
+        kam.update(dt); const cam = kam.cam, wer = kam.id == null || cows[kam.id].gone ? null : cows[kam.id];
         const LIFT = Math.min(1.5, Math.max(0.55, gap * 0.45));
         const beaming = next && next.out - t < LIFT;
 
@@ -93,21 +109,21 @@
             if ((teaseIn -= dt) <= 0 || !tease || tease.gone) { teaseIn = 0.85; const al = cows.filter((c) => !c.gone && c !== tease); tease = al[Math.floor(Math.random() * al.length)] || next; }
             target = tease;
           }
-          tx = target.x; ty = left <= 3 ? 230 : 160;
+          tx = target.x; ty = left <= 3 ? 250 : 215;
         }
         u.x += (tx - u.x) * Math.min(1, dt * (left > 40 ? 3 : 5.5)); u.y += (ty - u.y) * Math.min(1, dt * 3);
 
-        A.meadow(g, t, 300);
+        g.save(); kam.anwenden(g);
+        const vl = cam.x - 800 / cam.z, vr = cam.x + 800 / cam.z;
+        if (vl < 0) { g.save(); g.scale(-1, 1); A.meadow(g, t, 300); g.restore(); }
+        if (vr > M.W) { g.save(); g.translate(M.W * 2, 0); g.scale(-1, 1); A.meadow(g, t, 300); g.restore(); }
+        A.meadow(g, t, 300); g.fillStyle = C.grass2; g.fillRect(-M.W, M.H - 1, M.W * 3, 200);
         const dusk = M.clamp(t / 2, 0, 1) * (next || n === 1 ? 1 : 0.2);
-        g.fillStyle = `rgba(74,50,140,${0.28 * dusk})`; g.fillRect(0, 0, M.W, M.H);
-        if (left > 1 || n === 1) {
-          A.box(g, 30, 28, 330, 84, 26, C.milk, 4);
-          A.label(g, left === 1 ? 'Nur eine Kuh da' : `Noch ${left} Kühe`, 195, 70, 38);
-          if (last) { A.box(g, 1190, 28, 380, 84, 26, C.milk, 4); A.label(g, 'Entführt', 1380, 50, 20, '#c92f66', null); A.label(g, short(last.p.name, 20), 1380, 83, 30, C.ink, null); }
-        }
+        g.fillStyle = `rgba(74,50,140,${0.28 * dusk})`; g.fillRect(vl - 5, -200, vr - vl + 10, 1400);
         const uy = u.y + Math.sin(t * 2.4) * 9;
         const beam = beaming ? 1 : next && gap < 0.6 && t > START - 0.3 ? 0.75 : n === 1 && t > 1.5 && t < end - 1.3 ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
         ufo(g, u.x, uy, 1.15, t, beam);
+        if (wer && !(wer.lift > 0)) { A.blob(g, wer.x, wer.y - 2, size * 0.75 + Math.sin(t * 6) * 3, size * 0.2 + 2, 'rgba(255,216,77,.75)', 4 / cam.z); }
 
         const alive = cows.filter((c) => !c.gone); alive.sort((a, b) => a.y - b.y);
         for (const c of alive) {
@@ -118,24 +134,40 @@
           if (lift > 0) { const e = lift * lift; c.lx = M.lerp(c.x, u.x, e); c.ly = M.lerp(c.y, uy + 60, e); c.lift = lift; continue; }
           drawCow(g, c.x, c.y, size, c, left === 1 ? 'happy' : left <= 3 && Math.abs(u.x - c.x) < 90 ? 'sad' : 'normal', 0, left === 1 ? Math.abs(Math.sin(t * 6)) * 40 : hop);
         }
-        const names = left <= 60;
-        if (names) for (const c of alive) if (!(c.lift > 0)) A.label(g, short(c.p.name, left > 12 ? 13 : 18), c.x, c.y + (left <= 3 ? 34 : 15), left <= 3 ? 40 : left <= 12 ? 27 : 18);
+        const names = left <= 40;
+        if (names) for (const c of alive) if (!(c.lift > 0) && c !== wer) A.label(g, short(c.p.name, left > 12 ? 11 : left > 3 ? 14 : 15), c.x, c.y + (left <= 3 ? 32 : left > 12 ? 9 + (c.reihe % 2) * 15 : 13), left <= 3 ? 32 : left <= 12 ? 23 : 16);
         for (const c of alive) if (c.lift > 0) {
           const s = size * (1 - c.lift * 0.6);
           drawCow(g, c.lx, c.ly, s, c, 'dizzy', Math.sin(t * 8 + c.seed) * 0.5 * c.lift);
-          if (names || gap > 0.25) A.label(g, short(c.p.name), c.lx, c.ly + 22, left <= 3 ? 40 : 24);
+          if (names || gap > 0.25) A.label(g, short(c.p.name), c.lx, c.ly + 22, left <= 3 ? 36 : 24);
         }
 
-        if (t > end && !boom) { boom = true; M.sfx.muh(); M.sfx.win(); for (const x of [400, 800, 1200]) fx.burst(x, 420, { n: 60, speed: 460 }); }
+        fx.draw(g, dt); g.restore();
+        // Ab hier fest auf dem Bildschirm
+        if (!boom) {
+          A.box(g, 430, 60, 300, 66, 24, C.milk, 4); A.label(g, left === 1 ? 'Nur eine Kuh da' : `Noch ${left} Kühe`, 580, 94, 32);
+          if (last) { A.box(g, 746, 60, 434, 66, 24, C.milk, 4); A.label(g, 'Entführt', 766, 94, 21, '#c92f66', null, 'left'); const nm = short(last.p.name, 20); A.label(g, nm, 1012, 94, Math.min(28, 500 / nm.length), C.ink, null); }
+        }
+        if (wer && !boom) {
+          const [ux, us] = kam.bild(u.x, uy), nm = short(wer.p.name, 20), w = nm.length * 10;
+          let [nx, ny] = kam.bild(wer.x, wer.y - size - 6);
+          if (!(wer.lift > 0)) A.label(g, nm, M.clamp(nx, 425 + w, 1185 - w), M.clamp(ny - 16, 160, 760), 36, '#c92f66');
+          // UFO außerhalb des Bildes? Pfeil am Rand zeigt hin
+          if (next && (ux < 430 || ux > 1180 || us < 60)) {
+            const a = Math.atan2(us - 430, ux - 805), hx = M.clamp(805 + Math.cos(a) * 900, 485, 1125), hy = M.clamp(430 + Math.sin(a) * 900, 190, 660);
+            A.blob(g, hx, hy, 46, 46, C.milk, 5); ufo(g, hx, hy + 6, 0.3, t, 0);
+            g.save(); g.translate(hx, hy); g.rotate(a); g.beginPath(); g.moveTo(52, -15); g.lineTo(74, 0); g.lineTo(52, 15); g.closePath(); g.fillStyle = C.rose; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); g.restore();
+          }
+        }
+        if (t > end && !boom) { boom = true; M.sfx.muh(); M.sfx.win(); for (const x of [500, 800, 1100]) fx.burst(x, 420, { n: 60, speed: 460 }); }
         if (boom) {
-          for (let i = 0; i < 6; i++) A.shaker(g, 230 + i * 228, 880, 95, i, Math.sin(t * 5 + i) * 0.18);
-          A.box(g, 360, 150, 880, 170, 44, C.sun, 6); A.label(g, 'Die letzte Kuh auf der Wiese', 800, 192, 32, C.ink, null); A.label(g, short(cows[0].p.name, 25), 800, 258, 66);
+          for (let i = 0; i < 6; i++) A.shaker(g, 480 + i * 130, 880, 95, i, Math.sin(t * 5 + i) * 0.18);
+          A.box(g, 430, 140, 750, 160, 44, C.sun, 6); A.label(g, 'Die letzte Kuh auf der Wiese', 805, 178, 30, C.ink, null); const nm = short(cows[0].p.name, 25); A.label(g, nm, 805, 242, Math.min(62, 1150 / nm.length));
           if (Math.random() < dt * 4) fx.burst(M.rnd(200, 1400), M.rnd(150, 450), { n: 22 });
         }
-        fx.draw(g, dt);
         if (t > end + 3.2 && !over) { over = true; finish({ winner: order[0] }); }
       });
-      return { stop: () => scene.stop(), shown: () => { const a = cows.filter((c) => !c.gone); return a.length === 1 ? a[0].p : null; }, info: () => ({ seconds: end }) };
+      return { stop: () => { kam.stop(); scene.stop(); }, kam, shown: () => { const a = cows.filter((c) => !c.gone); return a.length === 1 ? a[0].p : null; }, info: () => ({ seconds: end }) };
     },
   });
 })();

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const M = window.MUH, C = M.C, A = M.art, TAU = Math.PI * 2;
-  const MAX = 200, CW = 1000, CX = 300, DT = 1 / 120, REC = 3; // REC: jeder dritte Schritt wird aufgezeichnet
+  const MAX = 200, CW = 1000, DT = 1 / 120, REC = 3; // REC: jeder dritte Schritt wird aufgezeichnet
 
   /* ---------- Strecke ---------- */
   const buildCourse = () => {
@@ -193,9 +193,9 @@
     for (let p = 0; p < 6; p++) A.blob(g, x + Math.cos(p * TAU / 6) * r * 0.62, y + Math.sin(p * TAU / 6) * r * 0.62, r * 0.42, r * 0.42, col, 3);
     A.blob(g, x, y, r * 0.62, r * 0.62, col); A.blob(g, x, y, r * 0.4, r * 0.4, C.sun, 3);
   };
-  const drawCourse = (g, K, cam, t) => {
-    const top = cam - 80, bot = cam + 980, vis = (y, p = 130) => y > top - p && y < bot + p;
-    A.box(g, 0, cam - 30, CW, 960, 0, '#a9ea93');
+  const drawCourse = (g, K, top, bot, t) => {
+    const vis = (y, p = 130) => y > top - p && y < bot + p;
+    A.box(g, 0, top - 30, CW, bot - top + 60, 0, '#a9ea93');
     for (let y = Math.floor(top / 160) * 160; y < bot; y += 160) {
       g.fillStyle = (y / 160) % 2 ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,0)'; g.fillRect(0, y, CW, 160);
     }
@@ -252,7 +252,29 @@
       const race = simulate(n), { K, rad } = race;
       const intro = qualify ? 6 : 3.2, fx = M.particles();
       const crowd = qualify ? order.slice(0, 400).sort(() => Math.random() - 0.5) : [];
-      let phase = 'intro', rt = 0, cam = 0, owner = null, sprites = null, ranks = [], rankIn = 0, won = 0, lastTick = -1, opened = 0, over = false;
+      let phase = 'intro', rt = 0, owner = null, sprites = null, ranks = [], rankIn = 0, won = 0, lastTick = -1, opened = 0, over = false;
+      let leadY = 0, tailY = 0, finale = false, pos = () => ({ x: 500, y: 400 }), zeilen = [], wunsch = null;
+      const FIT = 750 / CW; // ganze Streckenbreite passt in die freie Mitte
+      const kam = M.kamera({
+        stage, anker: [805, 450], zmin: 0.16, zmax: 2.4, uebersicht: true, bleiben: true,
+        ziel(modus, i) {
+          if (modus === 'folge' && phase === 'race') { const p = pos(i); return { x: M.lerp(500, p.x, 0.75), y: p.y - 20, z: 1.2 }; }
+          if (modus === 'uebersicht') { const z = Math.min(FIT, 640 / (leadY - tailY + 260)); return { x: 500, y: (leadY + tailY) / 2, z }; }
+          return { x: 500, y: M.clamp(leadY - 110 / FIT, 330, K.finish - 150 / FIT), z: FIT };
+        },
+        gewaehlt(i) { if (phase === 'race') return false; wunsch = field.findIndex((p) => p.id === i); kam.sage(`${field[wunsch].name} wird ab dem Start verfolgt`); return true; },
+        grenzen(c) { const h = 375 / c.z; c.x = h >= 560 ? 500 : M.clamp(c.x, h - 60, CW + 60 - h); c.y = M.clamp(c.y, 0, K.finish + 300); },
+        klick(wx, wy, sx, sy, z) {
+          const [lx, ly, lw] = M.frei.rechts, row = Math.floor((sy - ly - 42) / 40);
+          if (phase !== 'race') return null;
+          if (sx > lx && sx < lx + lw && row >= 0 && row < zeilen.length) return zeilen[row];
+          let best = null, bd = Math.max(rad, 26 / z);
+          for (let i = 0; i < n; i++) { const p = pos(i), d = Math.hypot(p.x - wx, p.y - wy); if (d < bd) { bd = d; best = i; } }
+          return best;
+        },
+        liste: () => order.map((p, k) => ({ id: owner ? race.rank[k] : p.id, name: p.name, info: k >= MAX ? (phase === 'race' ? `${p.name} ist in der Vorrunde ausgeschieden` : 'Die Vorrunde läuft noch') : null })),
+        schritt: (i, r) => { if (phase !== 'race' || !ranks.length) return null; const k = i == null ? (r > 0 ? -1 : 0) : ranks.indexOf(i); return ranks[(k + r + n) % n]; },
+      });
       const lastX = new Float32Array(n), spin = new Float32Array(n);
 
       const scene = M.scene(stage, (g, dt, t) => {
@@ -267,6 +289,8 @@
             sprites = owner.map((p, i) => sprite(p.color, i));
             for (let i = 0; i < n; i++) lastX[i] = race.frames[0][i * 2];
             phase = 'race'; M.sfx.muh();
+            // Schon vor dem Start gesucht? Dann ab jetzt verfolgen
+            if (wunsch != null) kam.folgen(race.rank[wunsch]);
           }
         }
         if (!f0) return;
@@ -285,75 +309,99 @@
           rankIn = 0.2; const s = new Set(crossed);
           ranks = [...crossed, ...[...Array(n).keys()].filter((i) => !s.has(i)).sort((a, b) => f0[b * 2 + 1] - f0[a * 2 + 1])];
         }
-        let leadY = 0; for (let i = 0; i < n; i++) leadY = Math.max(leadY, py(i));
-        cam += (M.clamp(leadY - 560, -60, K.finish - 640) - cam) * Math.min(1, dt * 5);
+        leadY = 0; let lastY = Infinity; for (let i = 0; i < n; i++) { const y = py(i); leadY = Math.max(leadY, y); lastY = Math.min(lastY, y); }
+        tailY = lastY; pos = (i) => ({ x: px(i), y: py(i) });
+        // Zum Finale zurück zur Spitze, außer Aluna will bei ihrem Namen bleiben
+        if (phase === 'race' && !finale && race.winT - rt < 2.6) { finale = true; if (!kam.bleibt) kam.auto(); }
+        kam.update(dt);
+        const cam = kam.cam, top = cam.y - 450 / cam.z, bot = cam.y + 450 / cam.z, big = phase === 'race' ? kam.id : null;
+        const br = Math.max(rad, 6.5 / cam.z); // in der Übersicht nicht zu winzig
 
         // Umgebung
         g.fillStyle = C.grass2; g.fillRect(0, 0, M.W, M.H);
-        for (let i = 0; i < 26; i++) {
-          const gy = ((i * 137 - cam) % 1040 + 1040) % 1040 - 60;
-          for (const bx of [CX - 24, CX + CW + 24]) A.blob(g, bx, gy, 34, 30, i % 2 ? C.leaf : '#55b36b');
-        }
-        g.save(); g.translate(CX, -cam); g.beginPath(); g.rect(-5, cam - 10, CW + 10, 920); g.clip();
-        drawCourse(g, K, cam, phase === 'race' ? rt : 0);
+        g.save(); kam.anwenden(g);
+        for (let y = Math.floor(top / 48) * 48; y < bot + 40; y += 48) for (const bx of [-24, CW + 24]) A.blob(g, bx, y, 34, 30, (y / 48) % 2 ? C.leaf : '#55b36b');
+        g.save(); g.beginPath(); g.rect(-5, top - 10, CW + 10, bot - top + 20); g.clip();
+        drawCourse(g, K, top, bot, phase === 'race' ? rt : 0);
         if (phase === 'race') {
           for (let i = 0; i < n; i++) {
             const x = px(i), y = py(i); spin[i] += (x - lastX[i]) / rad * 0.7; lastX[i] = x;
-            if (y < cam - 60 || y > cam + 960) continue;
-            g.save(); g.translate(x, y); g.rotate(spin[i]); g.drawImage(sprites[i], -rad - 1.5, -rad - 1.5, rad * 2 + 3, rad * 2 + 3); g.restore();
+            if (y < top - 60 || y > bot + 60) continue;
+            g.save(); g.translate(x, y); g.rotate(spin[i]); g.drawImage(sprites[i], -br - 1.5, -br - 1.5, br * 2 + 3, br * 2 + 3); g.restore();
           }
-          const named = n <= 40 ? ranks : ranks.slice(0, 14);
-          const used = []; // vordere Namen zuerst, überlappende weglassen
-          for (let k = 0; k < named.length; k++) {
-            const i = named[k], y = py(i) - rad - 13, fs = k < 3 ? 25 : 19, name = short(owner[i].name), w = name.length * fs * 0.3, x = M.clamp(px(i), 70, CW - 70);
-            if (y < cam - 20 || y > cam + 920 || used.some((u) => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < 23)) continue;
-            used.push({ x, y, w }); A.label(g, name, x, y, fs);
+          if (big != null) {
+            const x = px(big), y = py(big), r = br + (9 + Math.sin(t * 7) * 3) / cam.z;
+            for (const [w, c] of [[11, C.ink], [6, C.sun]]) { g.strokeStyle = c; g.lineWidth = w / cam.z; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
           }
         } else {
           for (let i = 0; i < n; i++) A.blob(g, px(i), py(i), rad, rad, C.milk, 3);
         }
         fx.draw(g, dt); g.restore();
-        g.strokeStyle = C.ink; g.lineWidth = 6; g.beginPath(); g.moveTo(CX, 0); g.lineTo(CX, 900); g.moveTo(CX + CW, 0); g.lineTo(CX + CW, 900); g.stroke();
+        g.strokeStyle = C.ink; g.lineWidth = 6; g.beginPath(); g.moveTo(0, top - 9); g.lineTo(0, bot + 9); g.moveTo(CW, top - 9); g.lineTo(CW, bot + 9); g.stroke();
+        g.restore();
 
-        // Streckenplan links
-        A.box(g, 24, 24, 220, 852, 26, C.milk, 4); A.label(g, 'Strecke', 134, 60, 28);
-        A.box(g, 122, 100, 24, 720, 12, '#c9f2ba', 3); A.label(g, 'Ziel', 134, 846, 24, '#c92f66', null);
-        for (const o of K.gates) { const y = 100 + 720 * o.y / K.finish; A.box(g, 108, y - 3, 52, 6, 3, C.wood, 2); }
-        if (phase === 'race') for (let k = Math.min(n, 30) - 1; k >= 0; k--) {
-          const i = ranks[k], y = 100 + 720 * M.clamp(py(i) / K.finish, 0, 1);
-          A.blob(g, 134 + (k ? ((k * 37) % 44) - 22 : 0), y, k ? 7 : 12, k ? 7 : 12, owner[i].color, 2.5);
+        // Namen in Bildschirmgröße: der verfolgte zuerst, dann die vorderen, überlappende weglassen
+        if (phase === 'race') {
+          const list = (n <= 40 ? ranks : ranks.slice(0, 14)).filter((i) => i !== big), used = [];
+          if (big != null) list.unshift(big);
+          list.forEach((i) => {
+            const me = i === big, fs = me ? 32 : i === ranks[0] ? 26 : 20, name = short(owner[i].name, me ? 20 : 14), w = name.length * fs * 0.3;
+            let [x, y] = kam.bild(px(i), py(i)); if (!me && (x < 420 || x > 1192)) return; // Kugel liegt hinter den Einblendungen
+            y -= br * cam.z + (me ? 32 : 14); x = M.clamp(x, 425 + w, 1185 - w);
+            if (y < 60 || y > 900 || used.some((u) => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < 23)) return;
+            used.push({ x, y, w }); A.label(g, name, x, y, fs, me ? '#c92f66' : C.ink);
+          });
         }
-        // Rangliste rechts
-        A.box(g, 1346, 24, 240, 852, 26, C.milk, 4); A.label(g, 'Vorne', 1466, 60, 28);
-        if (phase === 'race') ranks.slice(0, 14).forEach((i, k) => {
-          const y = 112 + k * 53;
-          if (!k) A.box(g, 1356, y - 24, 220, 48, 15, C.sun);
-          A.label(g, String(k + 1), 1376, y, 22, C.ink, null); g.drawImage(sprites[i], 1390, y - 15, 30, 30);
-          A.label(g, short(owner[i].name, 13), 1427, y, 20, C.ink, null, 'left');
-        });
+
+        // Streckenplan, schmal neben der Rangliste
+        const my = (y) => 150 + 440 * M.clamp(y / K.finish, 0, 1);
+        A.box(g, 1200, 130, 58, 494, 22, C.milk, 4); A.box(g, 1220, 146, 18, 448, 9, '#c9f2ba', 3); A.label(g, 'Ziel', 1229, 609, 17, '#c92f66', null);
+        for (const o of K.gates) A.box(g, 1212, my(o.y) - 3, 34, 6, 3, C.wood, 2);
+        if (phase === 'race') {
+          for (let k = Math.min(n, 30) - 1; k >= 0; k--) { const i = ranks[k]; A.blob(g, 1229 + (k ? ((k * 37) % 26) - 13 : 0), my(py(i)), k ? 5 : 9, k ? 5 : 9, owner[i].color, 2); }
+          if (big != null) { A.blob(g, 1229, my(py(big)), 13, 13, C.sun, 3); A.blob(g, 1229, my(py(big)), 7, 7, owner[big].color, 2); }
+        }
+        // Rangliste, Zeilen sind anklickbar
+        const [lx, ly, lw, lh] = M.frei.rechts;
+        A.box(g, lx, ly, lw, lh, 24, C.milk, 4); A.label(g, 'Vorne', lx + lw / 2, ly + 24, 24);
+        zeilen = [];
+        if (phase === 'race') {
+          zeilen = ranks.slice(0, 6); const mine = big == null ? -1 : ranks.indexOf(big);
+          if (mine >= 6) zeilen[5] = big;
+          zeilen.forEach((i, k) => {
+            const y = ly + 62 + k * 40, me = i === big, rk = me ? mine : k;
+            if (me || !k) A.box(g, lx + 8, y - 19, lw - 16, 38, 13, me ? C.pink : C.sun);
+            A.label(g, String(rk + 1), lx + 34, y, 22, C.ink, null); g.drawImage(sprites[i], lx + 58, y - 15, 30, 30);
+            A.label(g, short(owner[i].name, 17), lx + 96, y, 21, C.ink, null, 'left');
+          });
+          if (big != null && !won) {
+            A.box(g, 480, 60, 650, 66, 26, C.pink, 5); g.drawImage(sprites[big], 494, 70, 46, 46);
+            const nm = short(owner[big].name, 22); A.label(g, nm, 556, 94, Math.min(38, 640 / nm.length), C.ink, null, 'left'); A.label(g, 'Platz ' + (mine + 1), 1108, 94, 32, '#c92f66', '#fff', 'right');
+          }
+        }
 
         if (phase === 'intro') {
-          g.fillStyle = 'rgba(74,44,77,.45)'; g.fillRect(CX, 0, CW, 900);
-          A.box(g, 400, 250, 800, 420, 40, C.milk, 6);
+          g.fillStyle = 'rgba(74,44,77,.45)'; g.fillRect(0, 0, M.W, M.H);
+          A.box(g, 430, 250, 750, 420, 40, C.milk, 6);
           if (qualify && t < intro - 3) {
-            A.label(g, 'Vorrunde', 800, 315, 54, '#c92f66');
+            A.label(g, 'Vorrunde', 805, 315, 54, '#c92f66');
             for (let i = 0; i < 24; i++) {
               const p = crowd[(i + Math.floor(t * 7) * 24) % crowd.length];
-              A.label(g, short(p.name, 13), 500 + (i % 4) * 200, 385 + Math.floor(i / 4) * 33, 20, C.ink, null);
+              A.label(g, short(p.name, 13), 530 + (i % 4) * 183, 385 + Math.floor(i / 4) * 33, 20, C.ink, null);
             }
-            A.label(g, `${n} von ${order.length} Namen werden zugelost, alle mit gleicher Chance`, 800, 625, 25, C.ink, null);
+            A.label(g, `${n} von ${order.length} Namen werden zugelost, alle mit gleicher Chance`, 805, 625, 25, C.ink, null);
           } else {
-            A.label(g, String(Math.max(1, Math.ceil(intro - t))), 800, 395, 190, C.rose);
-            A.label(g, n === 1 ? 'Eine Kugel, freie Bahn' : `${n} Kugeln am Start`, 800, 545, 40);
-            A.label(g, 'Die Reihenfolge ist ausgelost, das Rennen zeigt sie', 800, 605, 25, C.ink, null);
+            A.label(g, String(Math.max(1, Math.ceil(intro - t))), 805, 395, 190, C.rose);
+            A.label(g, n === 1 ? 'Eine Kugel, freie Bahn' : `${n} Kugeln am Start`, 805, 545, 40);
+            A.label(g, 'Die Reihenfolge ist ausgelost, das Rennen zeigt sie', 805, 605, 25, C.ink, null);
           }
         }
         if (crossed.length && !won) { won = t; M.sfx.win(); for (const x of [150, 500, 850]) fx.burst(x, K.finish - 60, { n: 60, speed: 480 }); }
-        if (won) { const p = owner[crossed[0]]; A.box(g, 380, 90, 840, 150, 40, C.sun, 6); A.label(g, 'Erster im Ziel', 800, 125, 28, C.ink, null); A.label(g, short(p.name, 25), 800, 185, 58); }
+        if (won) { const p = owner[crossed[0]]; A.box(g, 430, 70, 750, 150, 40, C.sun, 6); A.label(g, 'Erster im Ziel', 805, 105, 28, C.ink, null); const nm = short(p.name, 25); A.label(g, nm, 805, 165, Math.min(58, 1150 / nm.length)); }
         if (won && t > won + 2.8 && !over) { over = true; finish({ winner: order[0] }); }
       });
       return {
-        stop: () => scene.stop(),
+        stop: () => { kam.stop(); scene.stop(); }, kam,
         // für Tests: wer hat im Bild gewonnen, und wie lange lief das Rennen
         shown: () => (owner && race.places.length ? owner[race.places[0].i] : null),
         info: () => ({ seconds: race.winT, frames: race.frames.length }),

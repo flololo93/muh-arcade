@@ -10,6 +10,15 @@ Browserspiele für Aluna Hime und ihren Twitch-Chat. Reine statische Seiten: kei
 3. Der Chat macht mit `!muh` mit. Bei Verlosungen lässt sich das Kennwort ändern.
 
 **Testmodus** (oben rechts) schickt erfundene Zuschauer in den Chat. Beim Ausschalten fliegen sie aus der Lobby.
+In der grünen Leiste darunter:
+
+- **Testchat öffnen:** zweites Fenster, in dem du selbst als ein oder mehrere erfundene Zuschauer schreibst. Beide Fenster nebeneinander
+  legen, denn ein verdecktes Spielfenster hält der Browser an. Die Streamverzögerung (0 bis 15 s) hält deine Nachrichten zurück.
+- **Zuschauer:** wie viele erfundene Zuschauer mitlaufen. „keine“, wenn nur du den Chat spielst.
+- **Aluna spielt:** ein Autopilot in drei Stufen übernimmt Alunas Seite, sobald die Runde läuft. Er sieht nur, was auch sie sieht.
+  In der Tabu-Falle kann er nicht locken wie ein Mensch und gibt stattdessen Buchstabenhinweise. In Nur Einmal versteht er nur Tipps,
+  die als Tabuwort auf einer Karte stehen. Bei beiden sagt die Siegquote deshalb wenig über echte Runden.
+- **Messwerte:** Dauer, Ergebnis, Beteiligung und Befehle jeder Testrunde, Siegquoten je Spiel, mit Kopierknopf.
 
 ## Verlosungen
 

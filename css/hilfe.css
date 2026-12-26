@@ -1,0 +1,28 @@
+/* „Wie geht das?“: Knopf und Erklärung. Alles in 1600x900 Einheiten, wird als Ganzes skaliert. */
+.hi-knopf { background: var(--mint); }
+.hi-buehne { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; pointer-events: none; z-index: 6; }
+.hi-buehne .hi-knopf { position: absolute; transform: translateX(-50%); pointer-events: auto; font-size: 24px; line-height: 1.2; padding: 4px 18px; white-space: nowrap; }
+.hi-buehne .hi-knopf:hover { transform: translateX(-50%) translateY(-2px); }
+.hi-schleier { position: fixed; inset: 0; z-index: 40; background: rgba(74, 44, 77, .5); overflow: hidden; animation: in .2s; }
+.hi-brett { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; }
+/* Links Webcam und Chat, oben rechts und unten rechts Einblendungen: die Tafel bleibt in der freien Mitte */
+.hi-tafel { position: absolute; left: 336px; top: 50%; transform: translateY(-50%); width: 1010px; background: var(--milk); border: 6px solid var(--ink); border-radius: 38px; padding: 20px 28px 18px; text-align: center; }
+.hi-tafel h2 { font-size: 30px; color: var(--rose-dark); }
+.hi-ziel { font-size: 40px; font-weight: 700; line-height: 1.12; margin: 2px 0 14px; text-wrap: balance; }
+.hi-schritte { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.hi-schritt { position: relative; background: #fff; border: 4px solid var(--ink); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.hi-schritt canvas { display: block; width: 100%; aspect-ratio: 300 / 200; border-bottom: 4px solid var(--ink); }
+.hi-nr { position: absolute; left: 8px; top: 8px; width: 50px; height: 50px; display: grid; place-items: center; border: 4px solid var(--ink); border-radius: 50%; background: var(--sun); font-size: 32px; font-weight: 700; line-height: 1; }
+.hi-text { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 8px 14px; }
+.hi-text h3 { font-size: 31px; }
+.hi-text p { font-size: 24px; line-height: 1.2; text-wrap: balance; }
+.hi-befehle { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.hi-befehl { user-select: all; background: var(--rose-dark); color: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 1px 14px; font-size: 38px; font-weight: 700; line-height: 1.25; max-width: 280px; overflow-wrap: anywhere; }
+.hi-befehle.viele .hi-befehl { font-size: 30px; padding: 0 10px; }
+.hi-aluna { text-wrap: balance; font-size: 22px; line-height: 1.25; margin-top: 12px; }
+.hi-fuss { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; font-size: 21px; }
+.hi-fuss button { font-size: 24px; }
+.hi-fuss .hi-zu { background: var(--sun); }
+.hi-uhr { width: 150px; height: 16px; border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; background: #fff; }
+.hi-uhr i { display: block; height: 100%; background: var(--mint); }
+.hi-weiter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 220px; font-weight: 700; color: var(--rose); -webkit-text-stroke: 26px #fff; paint-order: stroke fill; }

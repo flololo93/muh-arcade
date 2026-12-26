@@ -31,7 +31,8 @@
   const g = $('kuh').getContext('2d'); g.lineJoin = g.lineCap = 'round'; M.art.cowHead(g, 315, 240, 330, { mood: 'happy' });
   const cap = (w) => w[0].toUpperCase() + w.slice(1);
   $('code').value = G.cleanCode(new URLSearchParams(location.search).get('code'));
-  $('name').value = M.store.get('name', '');
+  const vorgabe = G.cleanLogin(new URLSearchParams(location.search).get('name')).slice(0, 26); // Link aus dem Testchat
+  $('name').value = vorgabe || M.store.get('name', '');
   const needName = () => { $('namefeld').hidden = G.cleanCode($('code').value)[0] === 'E'; };
   $('code').oninput = needName; needName();
   const cmd = (text) => { const b = el('button', { type: 'button', onclick: async () => { b.textContent = await G.copy(text) ? 'Kopiert!' : text; setTimeout(() => { b.textContent = text; }, 1500); } }, text); return b; };
@@ -50,7 +51,7 @@
     $('out').replaceChildren(el('p', null, 'Welche Runde läuft gerade?'),
       el('div.runden', null, cards.map((_, i) => el('button', { type: 'button', 'aria-pressed': String(i === round), 'aria-label': 'Runde ' + (i + 1), onclick: () => einmal(code, i) }, i + 1))),
       el('p', null, 'Das geheime Wort ist'), el('p.wort', null, cards[round].word),
-      el('p', null, 'Gib Aluna einen Tipp aus einem einzigen Wort, zum Beispiel:'), el('p.rolle.ehrlich', null, '!tipp Blumenwiese'),
+      el('p', null, 'Schon mit !muh beigetreten? Dann gib Aluna einen Tipp aus einem einzigen Wort, zum Beispiel:'), el('p.rolle.ehrlich', null, '!tipp Blumenwiese'),
       el('p', null, 'Schreiben zu viele dasselbe, fällt der Tipp weg. Das Wort selbst und seine Teile zählen nicht.'));
   };
   $('form').onsubmit = (e) => {
@@ -59,7 +60,7 @@
     if (!code || code[0] === 'T') { $('err').textContent = code ? 'Für die Tabu-Falle brauchst du diese Seite nicht. Spiel einfach im Chat mit!' : 'Den Code gibt es nicht. Er sieht aus wie S-7KQ.'; return; }
     if (code[0] === 'S' && !/^[a-z0-9_]{2,25}$/.test(login)) { $('err').textContent = 'Gib deinen Twitch-Namen genau so ein wie in der Adresse deines Kanals.'; return; }
     $('err').textContent = ''; $('code').value = code;
-    if (code[0] === 'S') { M.store.set('name', login); stall(code, login); } else einmal(code);
+    if (code[0] === 'S') { if (!vorgabe) M.store.set('name', login); stall(code, login); } else einmal(code);
     $('out').hidden = false; $('out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 })();

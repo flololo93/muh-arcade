@@ -8,9 +8,9 @@ function play(n, level, smart) {
   const cfg = L.setup(n, level), cows = L.herd(cfg), clues = [];
   let alive = Array.from({ length: n }, (_, i) => i), dmg = 0, got = 0;
   for (let k = 0; k < cfg.nights; k++) {
-    const crews = L.crews(cows, alive), votes = new Map();
+    const votes = new Map();
     for (const id of alive) if (Math.random() < 0.85) votes.set(id, Math.random() < 0.1 ? -1 : rand(5));
-    const r = L.night(cows, crews, votes); clues.push(r.clue);
+    const crews = L.crews(cows, alive, votes), r = L.night(cows, crews, votes); clues.push(r.clue);
     dmg += r.count.reduce((a, b) => a + b, 0) * cfg.damage;
     if (dmg >= 99.9) return false;
     for (let s = 0; s < cfg.shots; s++) {
@@ -33,7 +33,7 @@ const share = [0, 0], n2 = [0, 0]; let minReal = 99; const G = teil === 'balance
 for (let g = 0; g < G; g++) {
   const cfg = L.setup(8), cows = L.herd(cfg), ids = [0, 1, 2, 3, 4, 5, 6, 7], v = [];
   for (let k = 0; k < 2; k++) {
-    const votes = new Map(ids.map((i) => [i, rand(5)])), r = L.night(cows, L.crews(cows, ids), votes); v.push(votes);
+    const votes = new Map(ids.map((i) => [i, rand(5)])), r = L.night(cows, L.crews(cows, ids, votes), votes); v.push(votes);
     r.count.forEach((c, i) => { if (c) minReal = Math.min(minReal, r.total[i] - c); });
   }
   [[0, 0], [0, 1]].forEach(([a, b], t) => {

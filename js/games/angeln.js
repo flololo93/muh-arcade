@@ -2,8 +2,12 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C, clamp, rnd } = M;
+  const LI = 440, RE = 1240;                 // Schwimmbereich zwischen Alunas Einblendungen
   const TAU = Math.PI * 2, SURF = 252, FLOOR = 850, WEED = 775, TIP = 118, TOP = SURF + 26;
-  const QUOTA = { leicht: 0.5, normal: 0.65, schwer: 0.8 };
+  // Rundenlänge nach Fischzahl, gemessen mit dem Autopiloten: [Fische, Sekunden]
+  const DAUER = [[1, 18], [5, 24], [12, 27], [20, 28], [40, 28], [70, 39], [100, 43], [200, 64], [400, 90], [1000, 130]];
+  const dauer = (n) => { const i = Math.max(1, DAUER.findIndex(([k]) => k >= n)), [a, s] = DAUER[i - 1] || DAUER[0], [b, u] = DAUER[i] || DAUER[DAUER.length - 1]; return Math.round(s + (u - s) * clamp((n - a) / (b - a), 0, 1)); };
+  const QUOTA = { leicht: 0.5, normal: 0.65, schwer: 0.76 };
 
   // Die Anglerkuh im Boot, Wasserlinie bei (x,y)
   const boat = (g, x, y, o) => {
@@ -49,6 +53,7 @@
     id: 'angeln', cat: 'duell', order: 1, name: 'Zuschauer-Angeln',
     tagline: 'Der Chat schwimmt im See. Aluna wirft die Angel aus.',
     min: 1,
+    befehle: ['!links', '!rechts', '!hoch', '!tief', '!versteck', '!klau'],
     rules: [
       'Aluna steuert das Boot mit der Maus: gedrückt halten senkt den Haken, loslassen holt ihn ein.',
       'Nur beim Einholen beißen Fische an.',
@@ -70,19 +75,22 @@
     },
 
     start({ stage, players, opts, finish }) {
-      const n = players.length, size = n <= 12 ? 84 : n <= 40 ? 66 : n <= 100 ? 50 : n <= 220 ? 40 : 32;
+      const n = players.length, size = n <= 12 ? 80 : n <= 40 ? 60 : n <= 120 ? 44 : n <= 220 ? 34 : 28;
       const quota = Math.max(1, Math.ceil(n * (QUOTA[opts.level] || 0.65)));
-      const cap = Math.max(1, Math.ceil(n / (9 + n / 25))), bites = Math.max(2, Math.ceil(n / 12));
-      const reach = 12 + size * 0.28, showAll = n <= 60;
+      const cap = Math.max(1, Math.round(n / (14 + n / 25))), active = new Map();
+      // Der Köder hält umso mehr aus, je mehr Zuschauer zuletzt wirklich mitgespielt haben
+      let clock = 0, bites = 3;
+      const freshBait = () => { let k = 0; for (const t of active.values()) if (clock - t < 25) k++; return bites = Math.max(2, Math.ceil(k / 11)); };
+      const wild = n < 12 ? 2 : 1, reach = (12 + size * 0.28) / (n < 12 ? 1.4 : 1), showAll = n <= 60; // wenige Fische sind flinker
       const bg = backdrop(), fx = M.particles();
       const fish = players.map((p, i) => ({
-        p, x: rnd(60, 1540), y: rnd(SURF + 90, WEED), vx: rnd(35, 85) * (i % 2 ? 1 : -1), vy: 0, dir: i % 2 ? 1 : -1, ph: rnd(0, 9), turn: rnd(2, 7), ty: rnd(SURF + 90, WEED),
+        p, x: rnd(LI + 20, RE - 20), y: rnd(SURF + 90, WEED), vx: rnd(35, 85) * wild * (i % 2 ? 1 : -1), vy: 0, dir: i % 2 ? 1 : -1, ph: rnd(0, 9), turn: rnd(2, 7), ty: rnd(SURF + 90, WEED),
         state: 'frei', dash: 0, dx: 0, dy: 0, hide: 0, hideCd: 0, bite: 0, biteCd: 0, dizzy: 0, flash: 3, loot: 0,
       }));
       const byId = new Map(fish.map((f) => [f.p.id, f]));
       const hook = { x: 800, y: TOP, state: 'oben', bait: bites, load: [] };
       const flying = [], feed = [], pops = [];
-      let bx = 800, lean = 0, caught = 0, left = n <= 5 ? 35 : n <= 150 ? 50 : 85, count = 3.99, mood = 'normal', moodT = 0, turbo = 0, shake = null, nextShake = 14, end = 0, done = false, tickAt = 11, warned = false;
+      let bx = 800, lean = 0, caught = 0, left = dauer(n), count = 3.99, mood = 'normal', moodT = 0, turbo = 0, shake = null, nextShake = 14, end = 0, done = false, tickAt = 11, warned = false;
 
       const say = (text, color) => { feed.unshift({ text, color, life: 5 }); feed.length = Math.min(feed.length, 5); };
       const pop = (text, x, y, color = C.rose, s = 34) => { if (s < 40 && pops.some((p) => p.life > 0.7 && Math.hypot(p.x - x, p.y - y) < 110)) return; pops.push({ text, x, y, color, s, life: 1.3 }); if (pops.length > 14) pops.shift(); };
@@ -108,7 +116,7 @@
         }
         f.x += vx * dt; f.y += vy * dt;
         if (Math.abs(vx) > 6 && !f.dizzy) f.dir = vx > 0 ? 1 : -1;
-        if (f.x < 40) { f.x = 40; f.vx = Math.abs(f.vx); } if (f.x > 1560) { f.x = 1560; f.vx = -Math.abs(f.vx); }
+        if (f.x < LI) { f.x = LI; f.vx = Math.abs(f.vx); } if (f.x > RE) { f.x = RE; f.vx = -Math.abs(f.vx); }
         f.y = clamp(f.y, SURF + 45, FLOOR - 18);
         f.ph += dt * (f.dash || f.bite ? 20 : 7);
       };
@@ -122,7 +130,7 @@
           pop(k > 1 ? `${k} auf einen Streich!` : 'Gefischt!', hook.x, SURF + 90, C.rose, 44);
           say(k > 3 ? `${k} Fische gefangen` : hook.load.map((f) => f.p.name).join(', ') + ' gefangen', '#c92f66');
         }
-        Object.assign(hook, { state: 'oben', y: TOP, load: [], bait: bites });
+        Object.assign(hook, { state: 'oben', y: TOP, load: [], bait: freshBait() });
       };
 
       const conclude = () => {
@@ -136,6 +144,7 @@
       };
 
       const update = (dt, t, mouse) => {
+        clock += dt;
         for (const f of fish) if (f.state === 'frei') swim(f, dt, t);
         moodT -= dt; if (moodT < 0) mood = 'normal';
         turbo = Math.max(0, turbo - dt);
@@ -144,7 +153,7 @@
         if (left < tickAt - 1 && left > 0) { tickAt = Math.ceil(left); M.sfx.tick(); }
 
         // Boot
-        const want = clamp(mouse.x - TIP, 115, 1600 - TIP - 25), max = inWater() ? 300 : 950;
+        const want = clamp(mouse.x - TIP, LI - TIP, RE - TIP), max = inWater() ? 300 : 950;
         const v = clamp((want - bx) * 7, -max, max); bx += v * dt; lean = M.lerp(lean, v / 9000, 0.15);
         hook.x = bx + TIP;
 
@@ -169,7 +178,7 @@
         });
 
         // Shaker
-        if (count <= 0 && !shake && (nextShake -= dt) < 0) shake = { x: rnd(250, 1450), y: rnd(420, 700), fl: Math.floor(Math.random() * 4), life: 13 };
+        if (count <= 0 && !shake && (nextShake -= dt) < 0) shake = { x: rnd(LI + 60, RE - 60), y: rnd(420, 700), fl: Math.floor(Math.random() * 4), life: 13 };
         if (shake) {
           shake.life -= dt;
           if (inWater() && Math.hypot(shake.x - hook.x, shake.y - 25 - hook.y) < 62) {
@@ -181,7 +190,7 @@
         if (left <= 0 && !warned) { warned = true; pop(caught >= quota ? 'Geschafft!' : 'Zeit um!', 800, 420, C.rose, 90); }
         if (!end && (caught >= quota || (left <= 0 && hook.state === 'oben'))) {
           end = 1.8; const w = caught >= quota; feel(w ? 'happy' : 'sad', 9);
-          if (w) { pop('Quote geschafft!', 800, 420, C.rose, 90); for (let i = 0; i < 5; i++) fx.burst(250 + i * 275, 320, { n: 40, speed: 420 }); }
+          if (w) { pop('Quote geschafft!', 800, 420, C.rose, 90); for (let i = 0; i < 5; i++) fx.burst(480 + i * 170, 320, { n: 40, speed: 420 }); }
         }
         if (end && !done && (end -= dt) <= 0) conclude();
       };
@@ -211,7 +220,7 @@
         g.globalAlpha = 1;
       };
       const drawName = (g, f) => {
-        A.label(g, f.p.name, clamp(f.x, 70, 1530), f.y + size * 0.52, n <= 12 ? 23 : n <= 40 ? 19 : 17);
+        A.label(g, f.p.name, clamp(f.x, LI, RE), f.y + size * 0.52, n <= 12 ? 23 : n <= 40 ? 19 : 17);
       };
 
       const scene = M.scene(stage, (g, dt, t) => {
@@ -219,6 +228,11 @@
         g.drawImage(bg, 0, 0, M.W, M.H);
         for (let i = 0; i < 14; i++) { const y = FLOOR - ((t * (35 + i * 4) + i * 97) % (FLOOR - SURF - 20)); A.blob(g, 60 + i * 113 + Math.sin(t + i) * 10, y, 4 + i % 4 * 2, 4 + i % 4 * 2, 'rgba(255,255,255,.3)'); }
         for (let i = 0; i < 20; i++) weed(g, 30 + i * 82, FLOOR + 14, 80 + (i * 37) % 50, t, '#3f9d57');
+        // Bojenleinen: So weit geht der Teich
+        for (const x of [LI - 32, RE + 32]) {
+          g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.setLineDash([10, 12]); g.beginPath(); g.moveTo(x, SURF + 20); g.lineTo(x, FLOOR); g.stroke(); g.setLineDash([]);
+          const by = SURF + 16 + Math.sin(t * 2 + x) * 4; A.blob(g, x, by, 19, 19, '#fff', 4); g.beginPath(); g.arc(x, by, 17, 0, Math.PI); g.fillStyle = C.rose; g.fill(); A.blob(g, x, by, 19, 19, null, 4);
+        }
         for (const f of fish) if (f.state === 'frei') drawFish(g, f, t);
         for (let i = 0; i < 20; i++) weed(g, 70 + i * 82, FLOOR + 24, 55 + (i * 53) % 50, t + 2, '#5fc56e');
         if (shake) { g.globalAlpha = Math.min(1, shake.life); A.blob(g, shake.x, shake.y - 32, 58 + Math.sin(t * 5) * 5, 58 + Math.sin(t * 5) * 5, 'rgba(255,255,255,.35)'); A.shaker(g, shake.x, shake.y + Math.sin(t * 3) * 7, 84, shake.fl, Math.sin(t * 2) * 0.2); g.globalAlpha = 1; }
@@ -245,30 +259,68 @@
           paint(g, M.lerp(q.x, bx - 62, q.life), M.lerp(q.y, SURF - 30, q.life) - Math.sin(q.life * Math.PI) * 130, q.f.p.color, { rot: q.life * 9, mood: 'dizzy' });
         }
         fx.draw(g, dt);
-        for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.life -= dt) <= 0) { pops.splice(i, 1); continue; } g.globalAlpha = Math.min(1, p.life * 2); A.label(g, p.text, clamp(p.x, 170, 1430), Math.max(40, p.y - (1.3 - p.life) * 40), p.s * Math.min(1, (1.35 - p.life) * 8 + 0.3), p.color); g.globalAlpha = 1; }
+        for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.life -= dt) <= 0) { pops.splice(i, 1); continue; } g.globalAlpha = Math.min(1, p.life * 2); A.label(g, p.text, clamp(p.x, 580, 1080), Math.max(40, p.y - (1.3 - p.life) * 40), p.s * Math.min(1, (1.35 - p.life) * 8 + 0.3), p.color); g.globalAlpha = 1; }
 
         // Anzeige
-        A.box(g, 16, 8, 400, 52, 20, C.milk, 4); A.fish(g, 52, 34, 46, C.mango, { phase: t * 5 });
-        A.label(g, `${caught} von ${quota}`, 88, 35, 28, C.ink, null, 'left');
-        A.box(g, 232, 26, 166, 17, 8, '#fff', 3); if (caught) A.box(g, 232, 26, Math.max(17, 166 * Math.min(1, caught / quota)), 17, 8, C.rose, 3);
-        const hot = left < 10 && !end; A.box(g, 1464, 8, 120, 52, 20, hot ? C.rose : C.milk, 4);
-        A.label(g, M.time(left), 1524, 35, 34 + (hot ? Math.sin(t * 10) * 2 : 0), C.ink, null);
-        A.box(g, 1190, 8, 262, 52, 20, C.milk, 4); A.label(g, turbo ? 'Turbo' : 'Köder', 1208, 35, 24, turbo ? '#7a2fd0' : C.ink, null, 'left');
-        A.box(g, 1288, 26, 146, 17, 8, '#fff', 3); const fill = turbo ? turbo / 9 : hook.bait / bites; if (fill > 0) A.box(g, 1288, 26, Math.max(17, 146 * fill), 17, 8, turbo ? C.berry : C.pink, 3);
-        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, m.text.length > 46 ? m.text.slice(0, 45) + '…' : m.text, 28, 304 + i * 32, 22, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
-        A.box(g, 250, 860, 1100, 36, 18, C.milk, 4); A.label(g, 'Chat:  !links   !rechts   !hoch   !tief   !versteck   !klau', 800, 879, 24, C.ink, null);
+        A.box(g, 320, 14, 330, 52, 20, C.milk, 4); A.fish(g, 354, 40, 44, C.mango, { phase: t * 5 });
+        A.label(g, `${caught} von ${quota}`, 386, 41, 26, C.ink, null, 'left');
+        A.box(g, 516, 32, 118, 17, 8, '#fff', 3); if (caught) A.box(g, 516, 32, Math.max(17, 118 * Math.min(1, caught / quota)), 17, 8, C.rose, 3);
+        const hot = left < 10 && !end; A.box(g, 1130, 14, 124, 52, 20, hot ? C.rose : C.milk, 4);
+        A.label(g, M.time(left), 1192, 41, 34 + (hot ? Math.sin(t * 10) * 2 : 0), C.ink, null);
+        A.box(g, 868, 14, 250, 52, 20, C.milk, 4); A.label(g, turbo ? 'Turbo' : 'Köder', 884, 41, 24, turbo ? '#7a2fd0' : C.ink, null, 'left');
+        A.box(g, 962, 32, 140, 17, 8, '#fff', 3); const fill = turbo ? turbo / 9 : hook.bait / bites; if (fill > 0) A.box(g, 962, 32, Math.max(17, 140 * fill), 17, 8, turbo ? C.berry : C.pink, 3);
+        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, m.text.length > 27 ? m.text.slice(0, 26) + '…' : m.text, 1290, 362 + i * 34, 20, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
+        A.box(g, 430, 846, 750, 42, 18, C.milk, 4); A.label(g, 'Chat:  !links   !rechts   !hoch   !tief   !versteck   !klau', 805, 868, 25, C.ink, null);
         if (count > 0) {
           A.label(g, count >= 1 ? String(Math.floor(count)) : 'Los!', 800, 440, 170 + (count % 1) * 40, C.rose);
-          A.label(g, 'Maus halten: Haken runter. Loslassen: einholen.', 800, 580, 38);
+          A.label(g, 'Maus halten: Haken runter. Loslassen: einholen.', 805, 580, 32);
         }
       });
 
+      /* Testmodus: spielt über dieselbe Maus wie ein Mensch und nutzt nur, was im Wasser zu sehen ist. */
+      const bot = { wait: 0, aimed: false, x: 800, y: 600 };
+      const autopilot = (dt, lv) => {
+        const m = scene.mouse;
+        if (lv < 0 || count > 0 || left <= 0 || end) { m.down = false; return; }
+        const miss = [80, 45, 28][lv], seen = fish.filter((f) => f.state === 'frei' && !(f.hide && f.y > WEED - 10));
+        const put = (x) => { m.x = clamp(x, LI, RE); };
+        if (hook.state === 'oben') {
+          m.down = false;
+          if (!bot.aimed) {
+            bot.aimed = true; bot.wait = [0.9, 0.6, 0.45][lv];
+            const ahead = (f) => { const s = Math.abs(f.x - hook.x) / 950 + bot.wait + (f.y - TOP) / 470; return f.x + f.vx * s * [0, 0.5, 0.9][lv]; };
+            let best = null, bv = -9;
+            if (lv && shake && shake.life > 4) best = { x: shake.x, y: shake.y };
+            else if (!lv) { if (seen.length) { const f = seen[Math.floor(Math.random() * seen.length)]; best = { x: f.x, y: f.y }; } }
+            else for (const f of seen) {
+              const x = ahead(f), near = seen.filter((q) => Math.abs(ahead(q) - x) < reach + 15).length, v = Math.min(near, cap) - Math.abs(x - hook.x) / 900 - f.y / 2500;
+              if (v > bv) { bv = v; best = { x, y: f.y }; }
+            }
+            if (best) { bot.x = clamp(best.x + rnd(-miss, miss), LI + 5, RE - 5); bot.y = clamp(best.y + 35 + rnd(-miss, miss) / 2, TOP + 60, FLOOR - 45); }
+          }
+          put(bot.x); bot.wait -= dt;
+          if (bot.wait <= 0 && Math.abs(hook.x - bot.x) < 26) m.down = true;
+        } else {
+          bot.aimed = false;
+          if (hook.state === 'ab') { if (hook.y >= bot.y || !hook.bait) m.down = false; }
+          else {
+            m.down = false;
+            if (lv && hook.bait && hook.load.length < cap) { // beim Einholen nachsteuern
+              const near = seen.filter((f) => f.y < hook.y + 10 && f.y > hook.y - [0, 170, 260][lv] && Math.abs(f.x - hook.x) < [0, 110, 200][lv]).sort((a, b) => Math.abs(a.x - hook.x) - Math.abs(b.x - hook.x))[0];
+              if (near) put(near.x + rnd(-miss, miss) * 0.4);
+            }
+          }
+        }
+      };
+
       const DASH = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], tief: [0, 1], runter: [0, 1] };
       return {
+        autopilot,
         chat(m) {
           const f = byId.get(m.user.id);
           if (!f || f.state !== 'frei' || f.dizzy || count > 0) return;
           const d = DASH[m.cmd];
+          if (d || m.cmd === 'versteck' || m.cmd === 'klau') active.set(m.user.id, clock);
           if (d) { f.dash = 0.75; [f.dx, f.dy] = d; f.hide = f.bite = 0; f.flash = 2.5; if (d[0]) f.vx = Math.abs(f.vx) * d[0]; f.ty = clamp(f.y + d[1] * 220, SURF + 80, WEED); }
           else if (m.cmd === 'versteck' && !f.hideCd) { f.hide = 6; f.hideCd = 20; f.bite = f.dash = 0; f.flash = 2.5; }
           // Bis zu 10 s Geduld, damit es auch mit Streamverzögerung klappt

@@ -8,16 +8,16 @@
   const any = (l) => l[Math.floor(Math.random() * l.length)];
   const NIGHTS = 5;
   const PLACES = [
-    { id: 'stall', am: 'Im Stall', x: 270, y: 330, alias: ['scheune'] },
-    { id: 'brunnen', am: 'Am Brunnen', x: 800, y: 330, alias: [] },
-    { id: 'heu', am: 'Im Heu', x: 1330, y: 330, alias: ['stroh', 'heuballen'] },
-    { id: 'baum', am: 'Am Baum', x: 500, y: 600, alias: ['apfelbaum'] },
-    { id: 'teich', am: 'Am Teich', x: 1100, y: 600, alias: ['see', 'wasser'] },
+    { id: 'stall', am: 'Im Stall', x: 605, y: 252, alias: ['scheune'] },
+    { id: 'brunnen', am: 'Am Brunnen', x: 990, y: 252, alias: [] },
+    { id: 'heu', am: 'Im Heu', x: 1415, y: 452, alias: ['stroh', 'heuballen'] },
+    { id: 'baum', am: 'Am Baum', x: 605, y: 562, alias: ['apfelbaum'] },
+    { id: 'teich', am: 'Am Teich', x: 990, y: 562, alias: ['see', 'wasser'] },
   ];
   const TRAITS = {
-    spots: [['violette Flecken', '#5b3a5e'], ['braune Flecken', '#bf7238'], ['blaue Flecken', '#4f86d9']],
-    bell: [['eine goldene Glocke', '#ffd84d'], ['eine rosa Glocke', '#ff6b98'], ['eine türkise Glocke', '#2fd6b5'], ['keine Glocke', null]],
-    deco: [['eine Blume am Kopf', 'blume'], ['eine Schleife am Kopf', 'schleife'], ['nichts auf dem Kopf', null]],
+    spots: [['violette Flecken', '#5b3a5e', 'violett'], ['braune Flecken', '#bf7238', 'braun'], ['blaue Flecken', '#4f86d9', 'blau']],
+    bell: [['eine goldene Glocke', '#ffd84d', 'Goldglocke'], ['eine rosa Glocke', '#ff6b98', 'rosa Glocke'], ['eine türkise Glocke', '#2fd6b5', 'türkise Glocke'], ['keine Glocke', null, 'ohne Glocke']],
+    deco: [['eine Blume am Kopf', 'blume', 'Blume'], ['eine Schleife am Kopf', 'schleife', 'Schleife'], ['nichts auf dem Kopf', null, 'Kopf frei']],
   };
 
   /* ---------- Regeln ohne Grafik (auch von tests/kuehe.test.js benutzt) ---------- */
@@ -27,8 +27,8 @@
       return {
         fakes, herd: fakes === 1 ? 10 : fakes <= 3 ? 14 : fakes <= 5 ? 18 : 24, nights: NIGHTS,
         shots: (fakes >= 6 ? 2 : 1) + (level === 'leicht' ? 1 : 0),
-        target: Math.max(1, Math.ceil(fakes * (level === 'schwer' ? 0.75 : 0.6))),
-        damage: 100 / (fakes * (level === 'schwer' ? 3.4 : 4.2)),
+        target: Math.max(1, Math.ceil(fakes * (level === 'schwer' ? 0.625 : level === 'leicht' ? 0.4 : 0.5))),
+        damage: 100 / (fakes * (level === 'schwer' ? 3.4 : level === 'leicht' ? 4.4 : 3.9)),
       };
     },
     herd(cfg) {
@@ -39,9 +39,11 @@
       }));
     },
     // Verteilt lebende Zuschauer zufällig auf lebende falsche Kühe: [{cow, crew:[id]}]
-    crews(cows, ids) {
+    // Wer gewählt hat, wird zuerst reihum verteilt, damit auch bei wenigen Aktiven möglichst jede falsche Kuh etwas anstellt
+    crews(cows, ids, votes = new Map()) {
       const list = M.shuffle(cows.filter((c) => c.fake && !c.out)).map((cow) => ({ cow, crew: [] }));
-      M.shuffle(ids).forEach((id, i) => list.length && list[i % list.length].crew.push(id));
+      const mixed = M.shuffle(ids);
+      [...mixed.filter((id) => votes.has(id)), ...mixed.filter((id) => !votes.has(id))].forEach((id, i) => list.length && list[i % list.length].crew.push(id));
       return list;
     },
     // votes: Map id -> Ortsnummer oder -1 (schlafen). Mehrheit entscheidet, Gleichstand zufällig.
@@ -89,7 +91,7 @@
   };
 
   const place = (g, p, t, mess) => {
-    g.save(); g.translate(p.x, p.y);
+    g.save(); g.translate(p.x, p.y); g.scale(0.78, 0.78);
     if (p.id === 'stall') {
       A.box(g, -95, -92, 190, 92, 6, '#ff7d7d', 5);
       g.beginPath(); g.moveTo(-112, -88); g.lineTo(-62, -146); g.lineTo(62, -146); g.lineTo(112, -88); g.closePath(); g.fillStyle = '#a8485f'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
@@ -131,6 +133,7 @@
       'Aluna klickt eine Kuh an und klagt sie an. Wird der Hof ruiniert oder bleiben zu viele unentdeckt, gewinnt der Chat.',
     ],
     min: 1,
+    befehle: ['!stall', '!brunnen', '!heu', '!baum', '!teich', '!schlaf'],
     options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
     logik: L,
     icon(g) {
@@ -150,9 +153,9 @@
 
       const slot = (pi, taken) => {
         const n = taken.length, p = PLACES[pi];
-        const free = Array.from({ length: 24 }, (_, i) => i).filter((i) => !taken.includes(i) && i < Math.max(12, n + 6));
-        const s = any(free); taken.push(s);
-        return { x: M.clamp(p.x + (s % 6 - 2.75 + (Math.floor(s / 6) % 2) * 0.5) * 78 + rnd(-6, 6), 62, 1538), y: p.y + 82 + Math.floor(s / 6) * 41 + rnd(-4, 4) };
+        const free = Array.from({ length: 24 }, (_, i) => i).filter((i) => !taken.includes(i) && i < Math.max(8, n + 4));
+        const s = any(free), row = Math.floor(s / 4); taken.push(s); // 4 Spalten, ab der fünften Reihe in den Lücken
+        return { x: Math.min(1540, p.x + (s % 4 - 1.65 + (row % 2) * 0.4 + (row > 3 ? 0.25 : 0)) * 86 + rnd(-5, 5)), y: p.y + 66 + (row % 4) * 40 + (row > 3 ? 20 : 0) + rnd(-3, 3) };
       };
       // Eine Bewegung hängt nur vom Zufall ab, nie davon, ob die Kuh falsch ist
       const go = (c, to, delay) => { c.from = { x: c.x, y: c.y }; c.to = to; c.wait = delay; c.dur = rnd(2.2, 3.2); c.p = 0; };
@@ -161,10 +164,9 @@
 
       const startNight = () => {
         nightNo++; phase = 'nacht'; left = 25; votes = new Map(); sel = null; report = null;
-        crews = L.crews(cows, alive);
         for (const c of cows) c.roam = rnd(0, 8);
       };
-      const endNight = () => { report = L.night(cows, crews, votes); phase = 'marsch'; left = 6.6; spread(() => rnd(0, 3)); };
+      const endNight = () => { crews = L.crews(cows, alive, votes); report = L.night(cows, crews, votes); phase = 'marsch'; left = 6.6; spread(() => rnd(0, 3)); };
       const startMorning = () => {
         phase = 'daemmerung'; left = 4; M.sfx.muh();
         report.count.forEach((n, i) => {
@@ -202,7 +204,7 @@
         else { reveal.c.cleared = true; damage = Math.min(100, damage + 5); M.sfx.bad(); }
       };
 
-      const BTN = { yes: [1030, 822, 250, 62], skip: [1300, 822, 270, 62], go: [650, 690, 300, 74] };
+      const BTN = { yes: [966, 788, 206, 48], skip: [966, 844, 206, 42], go: [655, 690, 300, 74] };
       const inside = (b, x, y) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
       const down = (x, y) => {
         if (done) return;
@@ -215,14 +217,14 @@
         if (best) { sel = best; M.sfx.plop(); }
       };
 
-      const button = (g, b, text, fill) => { A.box(g, b[0], b[1] + 5, b[2], b[3], 18, C.ink); A.box(g, ...b, 18, fill, 4); A.label(g, text, b[0] + b[2] / 2, b[1] + b[3] / 2 + 1, 26, C.ink, null); };
+      const button = (g, b, text, fill) => { A.box(g, b[0], b[1] + 5, b[2], b[3], 18, C.ink); A.box(g, ...b, 18, fill, 4); A.label(g, text, b[0] + b[2] / 2, b[1] + b[3] / 2 + 1, Math.min(26, b[3] * 0.5), C.ink, null); };
 
       const step = (dt) => {
         clock += dt; left -= dt; shown += (damage - shown) * Math.min(1, dt * 3);
         dark += ((phase === 'nacht' || phase === 'marsch' ? 1 : 0) - dark) * Math.min(1, dt * 2.2);
         for (const c of cows) {
           if (phase === 'nacht' && !c.to && (c.roam -= dt) <= 0 && left > 4) { // alle Kühe bummeln nachts gleich herum
-            const p = any(PLACES); go(c, { x: p.x + rnd(-190, 190), y: p.y + rnd(80, 185) }, 0); c.roam = rnd(3, 11);
+            const p = any(PLACES); go(c, { x: p.x + rnd(-145, 145), y: p.y + rnd(66, 185) }, 0); c.roam = rnd(3, 11);
           }
           if (!c.to) continue;
           if ((c.wait -= dt) > 0) continue;
@@ -243,13 +245,13 @@
       };
 
       const hud = (g) => {
-        const banner = { intro: 'Falsche Kühe', nacht: `Nacht ${nightNo} von ${cfg.nights}`, marsch: 'Die Herde sucht ihren Platz', daemmerung: 'Kikeriki!', morgen: `Morgen ${nightNo}: Wer war’s?`, urteil: 'Die Anklage', ende: 'Feierabend' }[phase];
-        A.box(g, 545, 14, 510, 66, 24, phase === 'nacht' || phase === 'marsch' ? '#574a9e' : C.sun, 5);
-        A.label(g, banner + (phase === 'nacht' || phase === 'morgen' ? '  ' + M.time(left) : ''), 800, 49, 32, phase === 'nacht' || phase === 'marsch' ? '#fff' : C.ink, null);
-        A.box(g, 20, 14, 400, 66, 20, C.milk, 4); A.label(g, 'Schaden am Hof', 38, 34, 20, C.ink, null, 'left');
-        A.box(g, 38, 48, 364, 20, 10, '#eadfe6', 3); if (shown > 1) A.box(g, 38, 48, Math.max(20, 364 * shown / 100), 20, 10, shown > 70 ? '#ff5470' : C.mango, 3);
-        A.box(g, 1180, 14, 400, 66, 20, C.milk, 4); A.label(g, `Enttarnt: ${caughtCows} von ${cfg.target} nötigen`, 1380, 35, 23, C.ink, null);
-        A.label(g, `${cfg.fakes - caughtCows} falsche ${cfg.fakes - caughtCows === 1 ? 'Kuh' : 'Kühe'} noch in der Herde`, 1380, 62, 18, C.ink, null);
+        const banner = { intro: 'Falsche Kühe', nacht: `Nacht ${nightNo} von ${cfg.nights}`, marsch: 'Die Herde zieht los', daemmerung: 'Kikeriki!', morgen: `Morgen ${nightNo}`, urteil: 'Die Anklage', ende: 'Feierabend' }[phase];
+        A.box(g, 546, 14, 306, 62, 24, phase === 'nacht' || phase === 'marsch' ? '#574a9e' : C.sun, 5);
+        A.label(g, banner + (phase === 'nacht' || phase === 'morgen' ? '  ' + M.time(left) : ''), 699, 46, 28, phase === 'nacht' || phase === 'marsch' ? '#fff' : C.ink, null);
+        A.box(g, 320, 14, 218, 62, 20, C.milk, 4); A.label(g, 'Schaden am Hof', 336, 33, 20, C.ink, null, 'left');
+        A.box(g, 336, 47, 186, 20, 10, '#eadfe6', 3); if (shown > 1) A.box(g, 336, 47, Math.max(20, 186 * shown / 100), 20, 10, shown > 70 ? '#ff5470' : C.mango, 3);
+        A.box(g, 860, 14, 200, 62, 20, C.milk, 4); A.label(g, `Enttarnt: ${caughtCows}/${cfg.target}`, 960, 35, 23, C.ink, null);
+        A.label(g, `noch ${cfg.fakes - caughtCows} in der Herde`, 960, 60, 18, C.ink, null);
       };
       const signs = (g) => PLACES.forEach((p, i) => {
         const morning = report && phase !== 'marsch' && phase !== 'nacht', n = morning ? report.count[i] : 0;
@@ -259,29 +261,30 @@
       });
       const bottom = (g) => {
         if (phase === 'nacht') {
-          A.box(g, 180, 818, 1240, 70, 24, C.milk, 5);
-          A.label(g, `Chat: !stall  !brunnen  !heu  !baum  !teich  oder  !schlaf      ${votes.size} von ${alive.length} haben gewählt`, 800, 854, 28, C.ink, null);
+          A.box(g, 430, 794, 750, 92, 24, C.milk, 5);
+          A.label(g, 'Chat:  !stall   !brunnen   !heu   !baum   !teich   oder   !schlaf', 805, 824, 25, C.ink, null);
+          A.label(g, `${votes.size} von ${alive.length} haben gewählt`, 805, 861, 22, C.ink, null);
         } else if (phase === 'daemmerung' || phase === 'morgen') {
           const c = report.clue, txt = TRAITS[c.trait][c.value][0];
           const say = c.place >= 0 ? `Eule: „${PLACES[c.place].am} sah ich eine Täterin. Sie hat ${txt}.“` : `Eule: „Eine falsche Kuh hat geschnarcht. Sie hat ${txt}.“`;
-          A.box(g, 400, 92, 800, 46, 18, '#fff', 4); A.label(g, say, 800, 116, 23, C.ink, null);
-          A.blob(g, 392, 112, 24, 27, C.wood, 4); for (const d of [-1, 1]) { A.blob(g, 392 + d * 9, 106, 9, 9, '#fff', 3); A.blob(g, 392 + d * 9, 106, 4, 4, C.ink); } A.blob(g, 392, 117, 4, 5, C.mango, 2);
+          A.box(g, 352, 82, 902, 42, 18, '#fff', 4); A.label(g, say, 814, 104, 23, C.ink, null);
+          A.blob(g, 346, 102, 22, 25, C.wood, 4); for (const d of [-1, 1]) { A.blob(g, 346 + d * 9, 96, 9, 9, '#fff', 3); A.blob(g, 346 + d * 9, 96, 4, 4, C.ink); } A.blob(g, 346, 107, 4, 5, C.mango, 2);
           if (phase === 'daemmerung') return;
-          A.box(g, 20, 804, 1560, 92, 24, C.milk, 5);
+          A.box(g, 430, 780, 750, 112, 24, C.milk, 5);
           if (sel) {
-            cowAt(g, sel, 88, 884, 74, { t: clock });
-            A.label(g, sel.cleared ? 'Geprüft: Diese Kuh ist echt' : ['spots', 'bell', 'deco'].map((k) => TRAITS[k][sel.traits[k]][0]).join(', '), 160, 827, 21, C.ink, null, 'left');
+            cowAt(g, sel, 480, 880, 74, { t: clock });
+            A.label(g, sel.cleared ? 'Geprüft: Diese Kuh ist echt' : ['spots', 'bell', 'deco'].map((k) => TRAITS[k][sel.traits[k]][2]).join(', '), 536, 804, 23, C.ink, null, 'left');
             sel.history.forEach((h, i) => {
-              const x = 160 + i * 172; A.box(g, x, 843, 164, 44, 12, h.bad ? '#ffd0d9' : '#dff5d8', 3);
-              A.label(g, `Nacht ${i + 1}: ${PLACES[h.place].id[0].toUpperCase() + PLACES[h.place].id.slice(1)}`, x + 82, 856, 16, C.ink, null); A.label(g, h.bad ? `${h.bad} von ${h.of} falsch` : 'ruhig', x + 82, 875, 17, C.ink, null);
+              const x = 534 + i * 85; A.box(g, x, 824, 81, 58, 12, h.bad ? '#ffd0d9' : '#dff5d8', 3);
+              A.label(g, PLACES[h.place].id[0].toUpperCase() + PLACES[h.place].id.slice(1), x + 40, 840, 17, C.ink, null); A.label(g, h.bad ? `${h.bad} von ${h.of}` : 'ruhig', x + 40, 865, 19, C.ink, null);
             });
             if (!sel.cleared) button(g, BTN.yes, 'Anklagen!', C.rose);
-          } else A.label(g, `Klick eine Kuh an, um ihre Nächte zu sehen. ${shots === 1 ? 'Eine Anklage' : shots + ' Anklagen'} heute.`, 60, 851, 29, C.ink, null, 'left');
+          } else { A.label(g, 'Klick eine Kuh an', 456, 818, 30, C.ink, null, 'left'); A.label(g, `Du hast heute noch ${shots === 1 ? 'eine Anklage' : shots + ' Anklagen'}.`, 456, 858, 24, C.ink, null, 'left'); }
           button(g, BTN.skip, 'Weiter zur Nacht', '#d9d0ff');
         }
       };
       const verdict = (g) => {
-        const { c, open, crew } = reveal, x = 800, y = 620;
+        const { c, open, crew } = reveal, x = 805, y = 620;
         g.fillStyle = 'rgba(74,44,77,.6)'; g.fillRect(0, 88, 1600, 812);
         A.blob(g, x, y + 4, 250, 40, '#fff0a8');
         if (!open) { cowAt(g, c, x + Math.sin(clock * 40) * 4, y, 330, { t: clock }); A.label(g, 'Echt oder falsch?', x, 210, 60); return; }
@@ -290,32 +293,32 @@
         if (c.fake) {
           const list = crew.slice(0, 9).map((id) => names.get(id)); if (crew.length > 9) list.push(`und ${crew.length - 9} weitere`);
           A.label(g, crew.length > 1 ? 'Im Kostüm steckten' : 'Im Kostüm steckte', x, 680, 28);
-          for (let i = 0; i < list.length; i += 5) A.label(g, list.slice(i, i + 5).join('   '), x, 725 + i / 5 * 46, 34, C.ink, '#fff');
-        } else A.label(g, 'Die Kuh ist beleidigt und tritt den Zaun um: 5 Schaden', x, 700, 32);
+          for (let i = 0; i < list.length; i += 3) A.label(g, list.slice(i, i + 3).join('   '), x, 722 + i / 3 * 42, 29, C.ink, '#fff');
+        } else A.label(g, 'Die Kuh ist beleidigt und tritt den Zaun um: 5 Schaden', x, 700, 28);
       };
       const intro = (g) => {
-        A.box(g, 300, 150, 1000, 640, 36, C.milk, 6);
-        A.label(g, 'So läuft’s', 800, 205, 50, C.ink, null);
-        [`${cfg.herd} Kühe, ${cfg.fakes === 1 ? 'eine davon ist' : cfg.fakes + ' davon sind'} verkleidet.`, 'Nachts wählt der Chat, wo sabotiert wird.', 'Morgens steht auf den Schildern, wie viele Täterinnen dort waren.',
-          'Wer war jede Nacht am falschen Ort? Klick die Kuh an!', `Enttarne ${cfg.target === 1 ? 'sie' : cfg.target + ' falsche Kühe'} in ${cfg.nights} Nächten.`].forEach((s, i) => A.label(g, s, 800, 280 + i * 48, 30, C.ink, null));
-        A.cow(g, 430, 760, 170, { t: clock, seed: 3 }); A.cow(g, 1170, 760, 170, { t: clock, seed: 8, dir: -1, costume: true, mood: 'happy' });
+        A.box(g, 432, 150, 746, 640, 36, C.milk, 6);
+        A.label(g, 'So läuft’s', 805, 205, 50, C.ink, null);
+        [`${cfg.herd} Kühe, ${cfg.fakes === 1 ? 'eine davon ist' : cfg.fakes + ' davon sind'} verkleidet.`, 'Nachts wählt der Chat, wo sabotiert wird.', 'Morgens zeigen Schilder, wie viele es wo waren.',
+          'Welche Kuh war oft am Tatort? Klick sie an!', `Enttarne ${cfg.target === 1 ? 'sie' : cfg.target + ' falsche Kühe'} in ${cfg.nights} Nächten.`].forEach((s, i) => A.label(g, s, 805, 280 + i * 48, 29, C.ink, null));
+        A.cow(g, 545, 765, 125, { t: clock, seed: 3 }); A.cow(g, 1065, 765, 125, { t: clock, seed: 8, dir: -1, costume: true, mood: 'happy' });
         button(g, BTN.go, 'Erste Nacht', C.sun);
       };
 
       const scene = M.scene(stage, (g, dt, t) => {
         step(dt);
-        A.meadow(g, t, 190);
+        A.meadow(g, t, 160);
         PLACES.forEach((p, i) => place(g, p, t, mess[i]));
         const drawn = cows.filter((c) => !c.out).sort((a, b) => a.y - b.y);
         for (const c of drawn) {
           if (c === sel && phase === 'morgen') A.blob(g, c.x, c.y - 2, 46, 15, C.sun, 4);
-          cowAt(g, c, c.x, c.y, 74, { t, dir: c.dir, walk: c.walk });
+          cowAt(g, c, c.x, c.y, 70, { t, dir: c.dir, walk: c.walk });
           if (c.cleared) { A.blob(g, c.x - c.dir * 26, c.y - 70, 13, 13, '#4fc46b', 3); A.label(g, '✓', c.x - c.dir * 26, c.y - 69, 18, '#fff', null); }
         }
         if (dark > 0.01) {
           g.globalAlpha = dark; g.fillStyle = 'rgba(38,26,102,.56)'; g.fillRect(0, 0, 1600, 900);
           const r = M.seeded('sterne'); for (let i = 0; i < 45; i++) A.blob(g, r() * 1600, 90 + r() * 110, 1.6 + Math.sin(t * 2 + i), 1.6 + Math.sin(t * 2 + i), '#fff');
-          A.blob(g, 1420, 118, 86, 86, '#7a76a6'); A.blob(g, 1420, 124, 52, 52, '#fff3b8'); A.blob(g, 1402, 118, 8, 8, '#eedd94'); A.blob(g, 1434, 142, 11, 11, '#eedd94');
+          A.blob(g, 1225, 172, 66, 66, '#7a76a6'); A.blob(g, 1225, 172, 40, 40, '#fff3b8'); A.blob(g, 1212, 166, 7, 7, '#eedd94'); A.blob(g, 1236, 186, 9, 9, '#eedd94');
           g.globalAlpha = 1;
         }
         if (phase !== 'intro') signs(g);
@@ -323,7 +326,28 @@
         parts.draw(g, dt); hud(g);
       }, { down });
 
+      /* Testmodus: klickt wie ein Mensch und nutzt nur Schilder, Eule und die Karteikarte der Kühe, nie c.fake. */
+      const bot = { wait: 3, owls: [], target: null };
+      const autopilot = (dt, lv) => {
+        if (lv < 0 || done) return;
+        if (phase !== 'morgen' && phase !== 'intro') { bot.wait = [4, 3, 2.5][lv]; bot.target = null; return; }
+        if ((bot.wait -= dt) > 0) return;
+        const press = (b) => down(b[0] + b[2] / 2, b[1] + b[3] / 2);
+        if (phase === 'intro') { press(BTN.go); return; }
+        bot.owls[nightNo - 1] = report.clue;
+        if (bot.target) { if (sel !== bot.target) down(bot.target.x, bot.target.y - 36); if (sel) press(BTN.yes); bot.target = null; return; }
+        const list = cows.filter((c) => !c.out && !c.cleared);
+        const score = (c) => c.history.reduce((a, h, i) => {
+          if (!lv) return i === nightNo - 1 ? (h.bad ? 1 : 0) : a; // schwach: nur letzte Nacht zählt
+          const o = bot.owls[i], fits = lv > 1 && o && c.traits[o.trait] === o.value;
+          return a + Math.log(h.bad / h.of + 0.12) + (fits ? 0.35 + (h.place === o.place ? 0.7 : 0) : 0);
+        }, 0) + Math.random() * [0.9, 0.8, 0.001][lv];
+        bot.target = list.map((c) => [score(c), c]).sort((a, b) => b[0] - a[0])[0][1];
+        down(bot.target.x, bot.target.y - 36); bot.wait = [2, 2.5, 3][lv];
+      };
+
       return {
+        autopilot,
         chat(m) {
           if (phase !== 'nacht' || !m.cmd || !alive.includes(m.user.id)) return;
           const i = m.cmd === 'schlaf' || m.cmd === 'schlafen' ? -1 : PLACES.findIndex((p) => p.id === m.cmd || p.alias.includes(m.cmd));

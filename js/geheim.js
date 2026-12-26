@@ -35,91 +35,91 @@
     return card.forms.some((f) => { const w = G.stem(f); return c.includes(w) || (c.length >= 4 && w.includes(c)); });
   };
 
-  /* ---------- Karten: "Wort/weitere Formen: fünf Tabuwörter" ---------- */
-  G.CARDS = `Kuh/Kühe: Milch, Muh, Stall, Euter, Weide
-Käse: Milch, Maus, Pizza, Scheibe, Löcher
-Milch: Kuh, weiß, Glas, Müsli, trinken
-Kakao: Schokolade, heiß, Milch, Tasse, Winter
-Schokolade: süß, braun, Tafel, Kakao, naschen
-Pizza/Pizzen: Italien, Käse, Salami, rund, Lieferdienst
-Döner: Fleisch, Brot, Soße, scharf, Imbiss
-Nudel: Pasta, Spaghetti, Soße, kochen, Italien
-Erdbeere: rot, Sommer, Frucht, Sahne, Marmelade
-Wassermelone: grün, rot, Kerne, Sommer, Frucht
-Eis: kalt, Kugel, Waffel, Sommer, schlecken
-Popcorn: Kino, Mais, salzig, süß, Film
-Pfannkuchen: Teig, Ei, Pfanne, flach, Sirup
-Kaffee: morgens, Tasse, Koffein, wach, Bohne
-Strohhalm/Strohhalme: trinken, Glas, saugen, Plastik, Röhre
-Frühstück: morgens, Brötchen, essen, Müsli, Aufstehen
-Zwiebel: weinen, schneiden, Schichten, Gemüse, scharf
-Banane: gelb, krumm, Affe, Schale, Frucht
-Keks: backen, Krümel, süß, Dose, Teig
-Kuchen: backen, Geburtstag, Kerzen, süß, Torte
-Katze: Miau, Haustier, schnurren, Kratzbaum, Maus
-Hund/Hündin: bellen, Leine, Gassi, Haustier, Knochen
-Pferd: reiten, Sattel, Wiehern, Hufe, Stall
-Schwein: rosa, Grunzen, Schlamm, Schnitzel, Ringelschwanz
-Huhn/Hühner: Ei, Federn, Gackern, Hahn, Stall
-Schaf: Wolle, Mäh, Herde, zählen, weiß
-Frosch/Frösche: grün, quaken, Teich, hüpfen, Prinz
-Pinguin: Eis, Frack, Vogel, watscheln, kalt
-Elefant: Rüssel, grau, groß, Afrika, Ohren
-Hai: Meer, Zähne, Flosse, Angst, Film
-Einhorn/Einhörner: Pferd, Regenbogen, Glitzer, Fabelwesen, rosa
-Drache: Feuer, fliegen, Schuppen, Ritter, Schatz
-Biene: Honig, gelb, Stachel, Blüte, summen
-Schmetterling: Raupe, Flügel, bunt, fliegen, Bauch
-Spinne: Netz, Beine, Angst, Insekten, Ecke
-Tastatur: tippen, Tasten, Computer, Maus, schreiben
-Controller: Konsole, Knöpfe, zocken, Hände, Joystick
-Headset: Ohren, Mikrofon, hören, Kopf, sprechen
-Bildschirm: Monitor, Computer, gucken, Pixel, Fernseher
-Webcam: Kamera, Gesicht, Stream, filmen, Computer
-Emote: Chat, Smiley, Bildchen, Twitch, Abo
-Lag: Internet, langsam, ruckeln, Ping, Verbindung
-Bug: Fehler, Spiel, Programm, kaputt, Update
-Endboss/Endbosse: Gegner, Ende, schwer, Kampf, Level
-Speedrun: schnell, Rekord, Zeit, Spiel, durchspielen
-Schatz/Schätze: Truhe, Gold, Pirat, Karte, vergraben
-Zombie: tot, Gehirn, beißen, langsam, Apokalypse
-Ritter: Rüstung, Schwert, Burg, Pferd, Mittelalter
-Schwert: Klinge, Ritter, scharf, Kampf, Waffe
-Zauberer: Magie, Stab, Hut, Zauber, Merlin
-Rakete: Weltall, Start, Mond, fliegen, Astronaut
-Roboter: Maschine, Metall, Technik, programmieren, Beep
-Handy: Telefon, Apps, anrufen, Akku, Display
-Passwort/Passwörter: geheim, Login, Zeichen, vergessen, Konto
-Internet: online, Netz, WLAN, surfen, Computer
-Bett: schlafen, Kissen, Decke, Matratze, müde
-Kissen: weich, Kopf, Bett, schlafen, Schlacht
-Socke: Fuß, Paar, Schuh, stricken, verloren
-Regenschirm: nass, Wetter, aufspannen, Tropfen, vergessen
-Staubsauger: Boden, putzen, laut, Schmutz, Beutel
-Kühlschrank/Kühlschränke: kalt, Küche, Essen, Tür, Strom
-Badewanne: Wasser, Schaum, Ente, entspannen, nass
-Zahnbürste: Mund, putzen, Pasta, morgens, Borsten
-Spiegel: Gesicht, Glas, sehen, Bad, sieben
-Wecker: morgens, klingeln, aufstehen, Uhr, nervig
-Brille: Augen, sehen, Gläser, Nase, Optiker
-Geschenk: Geburtstag, Schleife, auspacken, Weihnachten, Papier
-Weihnachten: Baum, Geschenke, Dezember, Plätzchen, Santa
-Halloween: Kürbis, Kostüm, gruselig, Süßes, Oktober
-Geburtstag: Kuchen, Geschenke, Kerzen, älter, Party
-Schneemann/Schneemänner: Winter, Karotte, kalt, Kugeln, bauen
-Regenbogen: bunt, Sonne, Farben, Himmel, Einhorn
-Gewitter: Blitz, Donner, Regen, laut, Wolken
-Strand/Strände: Meer, Sand, Urlaub, Sonne, Handtuch
-Urlaub: reisen, Strand, Koffer, frei, Hotel
-Flugzeug: fliegen, Pilot, Flughafen, Himmel, Flügel
-Fahrrad/Fahrräder: treten, Pedale, Helm, Reifen, Klingel
-Trampolin: springen, hüpfen, Garten, hoch, Netz
-Gitarre: Saiten, Musik, spielen, Lagerfeuer, Rock
-Karaoke: singen, Mikrofon, Musik, Text, Bar`
+  /* ---------- Karten: "Wort/weitere Formen: fünf Tabuwörter | weitere erfundene Tipps (nur für Testzuschauer und Autopilot)" ---------- */
+  G.CARDS = `Kuh/Kühe: Milch, Muh, Stall, Euter, Weide | Bauernhof, Hörner, Kalb, Flecken, Wiese, Glocke, Gras, melken
+Käse: Milch, Maus, Pizza, Scheibe, Löcher | Gouda, gelb, Schweiz, Raclette, Toast, würzig, Fondue, Cheddar
+Milch: Kuh, weiß, Glas, Müsli, trinken | Kalzium, Joghurt, flüssig, Karton, Frühstück, Cornflakes, Latte, Hafer
+Kakao: Schokolade, heiß, Milch, Tasse, Winter | Marshmallow, Pulver, gemütlich, Sahne, Kindheit, umrühren, Nesquik, süß
+Schokolade: süß, braun, Tafel, Kakao, naschen | Osterhase, Nougat, schmelzen, Adventskalender, Stück, Bitter, Milka, Glück
+Pizza/Pizzen: Italien, Käse, Salami, rund, Lieferdienst | Ofen, Hefeteig, Ananas, Neapel, Karton, Tomate, belegen, Oregano
+Döner: Fleisch, Brot, Soße, scharf, Imbiss | Drehspieß, Berlin, Türkei, Salat, Knoblauch, Mitternacht, Fladen, Zwiebeln
+Nudel: Pasta, Spaghetti, Soße, kochen, Italien | lang, Bolognese, Gabel, Suppe, Weizen, Ramen, Pesto, Teig
+Erdbeere: rot, Sommer, Frucht, Sahne, Marmelade | pflücken, Feld, Bowle, Torte, Punkte, süß, Beet, Joghurt
+Wassermelone: grün, rot, Kerne, Sommer, Frucht | riesig, saftig, Melone, Freibad, spucken, Streifen, erfrischend, schwer
+Eis: kalt, Kugel, Waffel, Sommer, schlecken | Becher, Vanille, Gefrierfach, Diele, Winter, schmelzen, Stracciatella, lecken
+Popcorn: Kino, Mais, salzig, süß, Film | Tüte, Mikrowelle, knallen, Snack, Karamell, Jahrmarkt, Butter, Netflix
+Pfannkuchen: Teig, Ei, Pfanne, flach, Sirup | wenden, Crêpe, Zimt, Apfelmus, Sonntag, stapeln, Mehl, Nutella
+Kaffee: morgens, Tasse, Koffein, wach, Bohne | Espresso, Maschine, Montag, Büro, Barista, schwarz, Latte, Pause
+Strohhalm/Strohhalme: trinken, Glas, saugen, Plastik, Röhre | Cocktail, bunt, Papier, Schildkröte, Becher, knicken, Limonade, schlürfen
+Frühstück: morgens, Brötchen, essen, Müsli, Aufstehen | Marmelade, Rührei, Sonntag, Tisch, Croissant, Hotel, Hunger, Orangensaft
+Zwiebel: weinen, schneiden, Schichten, Gemüse, scharf | Küche, Tränen, Knolle, Ringe, Döner, Lauch, braten, Geruch
+Banane: gelb, krumm, Affe, Schale, Frucht | Minion, Obst, Tropen, Split, ausrutschen, Kalium, Staude, Milchshake
+Keks: backen, Krümel, süß, Dose, Teig | Milch, Oreo, Krümelmonster, Butter, Oma, Glas, knusprig, Schoko
+Kuchen: backen, Geburtstag, Kerzen, süß, Torte | Ofen, Sahne, Sonntag, Oma, Stück, Rührteig, Streusel, Hochzeit
+Katze: Miau, Haustier, schnurren, Kratzbaum, Maus | Pfote, Fell, Schnurrhaare, kratzen, Kater, Thunfisch, Karton, arrogant
+Hund/Hündin: bellen, Leine, Gassi, Haustier, Knochen | Wau, Pfote, Welpe, treu, Napf, Dackel, Schwanzwedeln, Stöckchen
+Pferd: reiten, Sattel, Wiehern, Hufe, Stall | Galopp, Mähne, Koppel, Cowboy, Karotte, Pony, Hufeisen, Fohlen
+Schwein: rosa, Grunzen, Schlamm, Schnitzel, Ringelschwanz | Bauernhof, Glück, Ferkel, Rüssel, Speck, Peppa, Sparen, Trüffel
+Huhn/Hühner: Ei, Federn, Gackern, Hahn, Stall | Küken, Bauernhof, Korn, Nugget, Henne, Schnabel, Omelett, Stange
+Schaf: Wolle, Mäh, Herde, zählen, weiß | Pullover, Lamm, blöken, Schäfer, Weide, Deich, Locken, einschlafen
+Frosch/Frösche: grün, quaken, Teich, hüpfen, Prinz | Kröte, Zunge, Fliege, Kermit, Tümpel, Laich, Seerose, küssen
+Pinguin: Eis, Frack, Vogel, watscheln, kalt | Antarktis, schwarzweiß, Fisch, Kolonie, Linux, tauchen, rutschen, Kaiser
+Elefant: Rüssel, grau, groß, Afrika, Ohren | Stoßzähne, Zoo, Gedächtnis, Porzellanladen, Dumbo, trompeten, Safari, Benjamin
+Hai: Meer, Zähne, Flosse, Angst, Film | Ozean, Surfer, gefährlich, Tauchen, Raubfisch, Käfig, Hammer, Blut
+Einhorn/Einhörner: Pferd, Regenbogen, Glitzer, Fabelwesen, rosa | Horn, magisch, Mädchen, weiß, Zucker, Märchen, Kitsch, Zauberwald
+Drache: Feuer, fliegen, Schuppen, Ritter, Schatz | Höhle, Game, Echse, Prinzessin, zähmen, Smaug, Flügel, Mythos
+Biene: Honig, gelb, Stachel, Blüte, summen | Bienenstock, fleißig, Imker, Maja, Pollen, Wachs, Streifen, Königin
+Schmetterling: Raupe, Flügel, bunt, fliegen, Bauch | Frühling, Kokon, Verwandlung, Wiese, zart, Sommer, Admiral, flattern
+Spinne: Netz, Beine, Angst, Insekten, Ecke | Faden, acht, Keller, krabbeln, Tarantel, eklig, Peter, Fliege
+Tastatur: tippen, Tasten, Computer, Maus, schreiben | QWERTZ, mechanisch, klackern, Buchstaben, Leertaste, Gaming, RGB, Tisch
+Controller: Konsole, Knöpfe, zocken, Hände, Joystick | Playstation, Xbox, Vibration, Gamepad, werfen, Drift, Batterie, Sofa
+Headset: Ohren, Mikrofon, hören, Kopf, sprechen | Gaming, Kabel, Discord, Bügel, laut, Musik, Bluetooth, Voicechat
+Bildschirm: Monitor, Computer, gucken, Pixel, Fernseher | flimmern, schwarz, Zoll, HDMI, hell, Auflösung, Büro, Rahmen
+Webcam: Kamera, Gesicht, Stream, filmen, Computer | Beleuchtung, Videocall, abkleben, Bild, Homeoffice, Linse, Autofokus, Ring
+Emote: Chat, Smiley, Bildchen, Twitch, Abo | KEKW, lachen, Gesicht, bunt, Kappa, Symbol, Reaktion, animiert
+Lag: Internet, langsam, ruckeln, Ping, Verbindung | Standbild, Router, Ausrede, verloren, Verzögerung, Server, nervig, Sterben
+Bug: Fehler, Spiel, Programm, kaputt, Update | Glitch, Käfer, Patch, Entwickler, Absturz, Code, Bethesda, lustig
+Endboss/Endbosse: Gegner, Ende, schwer, Kampf, Level | Lebensbalken, Musik, riesig, Phase, Finale, Dungeon, Bowser, sterben
+Speedrun: schnell, Rekord, Zeit, Spiel, durchspielen | Glitch, Weltrekord, Mario, Uhr, Übung, Marathon, Abkürzung, Any
+Schatz/Schätze: Truhe, Gold, Pirat, Karte, vergraben | Insel, Kiste, Juwelen, suchen, reich, Drache, Freundin, Münzen
+Zombie: tot, Gehirn, beißen, langsam, Apokalypse | Untot, Virus, Horde, Friedhof, grün, Walking, stöhnen, Biss
+Ritter: Rüstung, Schwert, Burg, Pferd, Mittelalter | Drachen, König, Turnier, Lanze, Helm, Tafelrunde, edel, Playmobil
+Schwert: Klinge, Ritter, scharf, Kampf, Waffe | Metall, Excalibur, Schmied, fechten, Samurai, spitz, Scheide, Minecraft
+Zauberer: Magie, Stab, Hut, Zauber, Merlin | Bart, Gandalf, Kaninchen, Harry, Umhang, Trank, Turm, Mana
+Rakete: Weltall, Start, Mond, fliegen, Astronaut | NASA, Mars, Countdown, Silvester, Triebwerk, Elon, Galaxie, laut
+Roboter: Maschine, Metall, Technik, programmieren, Beep | Wall-E, Zukunft, Staub, künstlich, Blech, Arme, Fabrik, Lego
+Handy: Telefon, Apps, anrufen, Akku, Display | Selfie, Hülle, Touch, WhatsApp, klingeln, Hosentasche, laden, Whatsapp
+Passwort/Passwörter: geheim, Login, Zeichen, vergessen, Konto | Sicherheit, Sternchen, Schlüssel, merken, ändern, Hacker, Buchstaben, Email
+Internet: online, Netz, WLAN, surfen, Computer | Browser, Memes, Router, weltweit, Google, Kabel, Neuland, suchen
+Bett: schlafen, Kissen, Decke, Matratze, müde | gemütlich, Traum, Nacht, Zimmer, Frame, kuscheln, Laken, Morgen
+Kissen: weich, Kopf, Bett, schlafen, Schlacht | Federn, Sofa, bequem, Bezug, Nacht, kuscheln, Nacken, Daunen
+Socke: Fuß, Paar, Schuh, stricken, verloren | Wolle, Loch, Waschmaschine, stinken, Sandale, Dobby, Zehen, warm
+Regenschirm: nass, Wetter, aufspannen, Tropfen, vergessen | Regen, Rihanna, Griff, stehenlassen, windig, faltbar, trocken, Pfütze
+Staubsauger: Boden, putzen, laut, Schmutz, Beutel | Teppich, Kabel, Katze, Samstag, saugen, Dyson, Haushalt, Krümel
+Kühlschrank/Kühlschränke: kalt, Küche, Essen, Tür, Strom | Licht, Magnet, Joghurt, summen, Gemüsefach, Snack, nachts, groß
+Badewanne: Wasser, Schaum, Ente, entspannen, nass | Kerzen, Quietscheente, Stöpsel, Kleopatra, warm, Feierabend, Salz, plantschen
+Zahnbürste: Mund, putzen, Pasta, morgens, Borsten | elektrisch, Karies, zweimal, Becher, Zahnarzt, Minze, schrubben, abends
+Spiegel: Gesicht, Glas, sehen, Bad, sieben | Schneewittchen, Selfie, Spieglein, verkehrt, Scherben, Friseur, Wand, eitel
+Wecker: morgens, klingeln, aufstehen, Uhr, nervig | Snooze, Montag, früh, Alarm, Nachttisch, Schule, hassen, piepen
+Brille: Augen, sehen, Gläser, Nase, Optiker | Streber, Harry, lesen, beschlagen, Sonne, Gestell, blind, Fielmann
+Geschenk: Geburtstag, Schleife, auspacken, Weihnachten, Papier | Überraschung, Freude, Schachtel, Gutschein, schenken, Band, Socken, umtauschen
+Weihnachten: Baum, Geschenke, Dezember, Plätzchen, Santa | Rentier, Stollen, Familie, Lichter, Advent, Schnee, Lebkuchen, Heiligabend
+Halloween: Kürbis, Kostüm, gruselig, Süßes, Oktober | Geist, Gespenst, Klingeln, Hexe, Schminke, Skelett, Süßigkeiten, Grusel
+Geburtstag: Kuchen, Geschenke, Kerzen, älter, Party | Luftballon, Jahr, singen, einladen, Überraschung, Glückwunsch, Hut, dreißig
+Schneemann/Schneemänner: Winter, Karotte, kalt, Kugeln, bauen | Olaf, Schal, Garten, schmelzen, Zylinder, weiß, rollen, Frost
+Regenbogen: bunt, Sonne, Farben, Himmel, Einhorn | Goldtopf, Kobold, Pride, Bogen, Wetter, Regen, sieben, Prisma
+Gewitter: Blitz, Donner, Regen, laut, Wolken | Sturm, Angst, Hund, Sommer, Strom, Pokemon, dunkel, schwül
+Strand/Strände: Meer, Sand, Urlaub, Sonne, Handtuch | Sandburg, Muscheln, Sonnenbrand, Bikini, Wellen, Volleyball, Palme, barfuß
+Urlaub: reisen, Strand, Koffer, frei, Hotel | Mallorca, Pause, Sommer, Entspannung, Postkarte, Flieger, Pool, Balkonien
+Flugzeug: fliegen, Pilot, Flughafen, Himmel, Flügel | Boeing, Stewardess, Turbulenzen, Ticket, Fensterplatz, Urlaub, Tomatensaft, landen
+Fahrrad/Fahrräder: treten, Pedale, Helm, Reifen, Klingel | Sattel, Kette, Sport, Speiche, Holland, Drahtesel, Lenker, platt
+Trampolin: springen, hüpfen, Garten, hoch, Netz | Kinder, Salto, Sprung, Federn, Sport, Turnen, Spaß, Hof
+Gitarre: Saiten, Musik, spielen, Lagerfeuer, Rock | Akkord, zupfen, Hero, Solo, akustisch, Band, Wonderwall, Plektrum
+Karaoke: singen, Mikrofon, Musik, Text, Bar | schief, Japan, betrunken, Bühne, Freunde, Party, Duett, peinlich`
     .split('\n').map((line) => {
-      const [forms, tabu] = line.split(': ');
+      const [forms, rest] = line.split(': '), [tabu, ideen] = rest.split(' | ');
       const f = forms.split('/');
-      return { word: f[0], forms: f, tabu: tabu.split(', ') };
+      return { word: f[0], forms: f, tabu: tabu.split(', '), ideen: ideen.split(', ') };
     });
 
   /* ---------- Tabu-Karte: Passwort + Code. Das Passwort steht nirgends im Quelltext. ---------- */
@@ -151,6 +151,7 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar`
     { id: 'schaum', name: 'Schaum', opts: ['erdbeer', 'vanille', 'minze', 'mango'] },
     { id: 'massage', name: 'Massage', opts: ['kraulen', 'kreisen', 'klopfen', 'kitzeln'] },
   ];
+  G.LUEGE = [0.29, 0.64]; // Anteil Schwindler: normal und bei der einen Einstellung mit Verschwörung
   // Pro Runde: richtige Einstellung, gemeinsame Lüge und eine Einstellung mit Verschwörung (dort lügen viele)
   G.stallPlan = (code) => {
     const r = M.seeded('stall|' + code);
@@ -160,7 +161,7 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar`
   G.stallRole = (code, login, plan = G.stallPlan(code)) => {
     const r = M.seeded('rolle|' + code + '|' + G.cleanLogin(login));
     const s = Math.floor(r() * 5);
-    return { s, liar: r() < (s === plan.plot ? 0.55 : 0.17), right: plan.right[s], lie: plan.lie[s] };
+    return { s, liar: r() < (s === plan.plot ? G.LUEGE[1] : G.LUEGE[0]), right: plan.right[s], lie: plan.lie[s] };
   };
   // Sucht einen Code, bei dem die Mitspieler möglichst alle Einstellungen ehrlich abdecken
   G.stallCode = (logins) => {
@@ -196,8 +197,9 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar`
   G.linkBox = (code) => {
     const local = location.protocol === 'file:';
     const b = el('button', { onclick: async () => { b.textContent = await G.copy(G.url(code)) ? 'Kopiert, ab in den Chat!' : 'Kopieren ging nicht'; setTimeout(() => { b.textContent = 'Link kopieren'; }, 2500); } }, 'Link kopieren');
-    return el('div.g-link', null, el('span', null, 'Code'), el('strong', null, code),
-      el('span.g-url', null, local ? 'Link klappt erst, wenn die Seite online ist' : G.url().replace(/^https?:\/\//, '')), b);
+    const adresse = G.url().replace(/^https?:\/\//, '');
+    return el('div.g-link', null, el('strong', null, code), el('div', null,
+      el('span.g-url', { style: { fontSize: M.clamp(Math.floor(1120 / adresse.length), 17, 30) + 'px' } }, local ? 'Link klappt erst, wenn die Seite online ist' : adresse), el('div.g-link-fuss', null, el('span', null, 'Hier Code eingeben'), b)));
   };
   // DOM-Fläche mit denselben 1600x900 Einheiten wie MUH.scene
   G.board = (stage) => {
@@ -211,10 +213,11 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar`
 .g-board{position:absolute;left:50%;top:50%;width:1600px;height:900px;z-index:5;pointer-events:none;font-size:24px}
 .g-board>*{position:absolute;pointer-events:auto}
 .g-card{background:var(--milk);border:4px solid var(--ink);border-radius:28px;padding:22px 30px}
-.g-center{left:50%;top:50%;transform:translate(-50%,-50%);width:1000px;max-height:800px;overflow:auto;text-align:center;display:grid;gap:18px;justify-items:center}
-.g-center h1{font-size:56px}.g-center input{font-size:28px;width:480px}
-.g-link{display:flex;align-items:center;gap:14px;background:var(--milk);border:4px solid var(--ink);border-radius:20px;padding:6px 18px;white-space:nowrap}
-.g-link strong{font-size:42px;letter-spacing:2px;line-height:1.1}.g-link .g-url{font-size:20px;max-width:620px;overflow:hidden;text-overflow:ellipsis}
+.g-center{left:805px;top:50%;transform:translate(-50%,-50%);width:742px;max-height:640px;overflow:auto;text-align:center;display:grid;gap:18px;justify-items:center}
+.g-center h1{font-size:46px}.g-center input{font-size:28px;width:480px}
+.g-link{left:320px;top:12px;width:940px;height:112px;display:flex;align-items:center;gap:20px;background:var(--milk);border:4px solid var(--ink);border-radius:24px;padding:0 20px;white-space:nowrap}
+.g-link strong{font-size:78px;letter-spacing:2px;line-height:1;color:var(--rose-dark)}.g-link>div{display:grid;gap:4px;min-width:0;flex:1}
+.g-link .g-url{font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.g-link-fuss{display:flex;gap:16px;align-items:center;font-size:20px}.g-link-fuss button{font-size:20px;padding:3px 14px}
 .g-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center}
 .g-pill{background:var(--milk);border:4px solid var(--ink);border-radius:99px;padding:4px 24px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .g-err{color:#b3123b;font-weight:600}.g-err:empty{display:none}

@@ -131,7 +131,7 @@ window.MUH = { games: [] };
     const loop = (now) => {
       if (dead) return;
       raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; t += dt;
+      const dt = M.paused ? 0 : Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; t += dt; // M.paused: Hilfe ist offen
       g.setTransform(scale, 0, 0, scale, 0, 0);
       g.clearRect(0, 0, M.W, M.H);
       g.lineJoin = g.lineCap = 'round';

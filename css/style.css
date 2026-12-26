@@ -78,3 +78,34 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 @media (max-width: 860px) { .lobby { grid-template-columns: 1fr; } .join { order: -1; } }
 @media (prefers-reduced-motion: reduce) { *, .overlay { transition: none !important; animation: none !important; } }
 .opts:empty { display: none; }
+
+/* Testmodus */
+#testbanner { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; padding: 4px 12px; margin: 0; }
+#testbanner button, #testbanner select { font-size: 15px; padding: 1px 10px; border-width: 2.5px; }
+#testbanner label { display: flex; align-items: center; gap: 6px; }
+.messung { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; margin-top: 18px; padding: 8px 16px; border: 3px dashed var(--mint); border-radius: 16px; font-size: 16px; }
+.messung button { padding: 1px 12px; }
+.messwerte { text-align: left; font-size: 16px; margin-top: 14px; } .messwerte h2 { font-size: 26px; }
+.runden-log { max-height: 240px; overflow: auto; background: #fff; border-radius: 12px; padding: 8px 12px; } .runden-log p + p { border-top: 2px dotted var(--pink); margin-top: 6px; padding-top: 6px; }
+.testlist { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(74, 44, 77, .55); padding: 16px; }
+
+/* Vorschau von Alunas Einblendungen (nur Testmodus). Nur die Griffe fangen Klicks ab. */
+.zonen { position: fixed; z-index: 60; pointer-events: none; }
+.zone { position: absolute; background: rgba(60, 50, 70, .62); border: 3px dashed #fff; border-radius: 10px; }
+.zone span { pointer-events: auto; cursor: move; touch-action: none; display: inline-block; background: #3a2140; color: #fff; padding: 2px 12px; border-radius: 6px 0 10px 0; font-weight: 600; }
+.zone i { pointer-events: auto; cursor: nwse-resize; touch-action: none; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; background: #fff; border-radius: 8px 0 6px 0; }
+.zonen .zurueck { position: absolute; left: 6px; top: 6px; pointer-events: auto; font-size: 14px; padding: 2px 12px; }
+
+/* Lobby: alles Wichtige in der freien Mitte zwischen Webcam, Chat und Logos */
+.lobby { grid-template-columns: minmax(0, 1fr); gap: 14px; width: min(47%, 900px); min-width: min(100%, 560px); padding: 16px 0 40px; }
+.lobby .info { display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 24px; }
+.lobby .info canvas { width: 170px; flex: none; margin: 0; }
+.lobby .info h1 { font-size: 34px; }
+.lobby .regeln { display: block; }
+.lobby .rules { margin: 0; font-size: 17px; }
+.lobby .join { padding: 18px 20px; }
+.lobby .chips { max-height: 190px; }
+.num small { font-size: 17px; }
+@media (max-width: 860px) { .lobby { width: 100%; padding: 12px; } .join { order: 0; } .lobby .info canvas { width: 110px; } }
+/* Ergebnis ebenfalls in der freien Mitte */
+@media (min-width: 861px) { .overlay .panel { width: 46.5vw; min-width: 560px; padding-inline: 28px; } .overlay .panel .winner { font-size: clamp(40px, 5.4vw, 92px); } }

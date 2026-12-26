@@ -1,0 +1,22 @@
+/* Zweites Fenster im Testmodus: schlichter Chat */
+.tc { background: var(--milk); font-size: 16px; }
+.tc header { padding: 8px 14px; border-bottom: var(--line); background: var(--mint); }
+.tc header h1 { font-size: 22px; }
+.tc header p { font-size: 15px; }
+.tc.aus header { background: #ffb7c6; }
+#log { flex: 1; min-height: 90px; overflow-y: auto; padding: 8px 14px; background: #fff; overflow-wrap: anywhere; }
+#log p { padding: 2px 6px; border-radius: 8px; }
+#log b { color: color-mix(in srgb, var(--c) 62%, #2a1230); }
+#log .ich { background: #ffeef3; }
+#log .weg { opacity: .55; }
+#quick, #ids { display: flex; flex-wrap: wrap; gap: 6px; }
+#quick { padding: 8px 14px 4px; border-top: var(--line); }
+#quick button, #ids button { padding: 2px 11px; font-size: 16px; border-width: 2.5px; }
+#ids button[aria-pressed=true] { background: var(--sun); }
+#ids .x { background: none; border: 0; padding: 0 4px; }
+#rolle { padding: 0 14px; font-size: 15px; } #rolle:empty { display: none; }
+#form, #neu { display: flex; gap: 8px; }
+#form { padding: 6px 14px 10px; } #form input, #neu input { flex: 1; }
+#wer { border-top: 3px dotted var(--pink); padding: 10px 14px 14px; display: grid; gap: 8px; }
+.delay { display: flex; align-items: center; gap: 10px; } .delay input { flex: 1; padding: 0 !important; accent-color: var(--rose); }
+.klein { font-size: 14px; }

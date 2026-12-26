@@ -52,6 +52,13 @@
     channel: '', status: 'aus', testing: false, demo: null,
     on(type, fn) { subs[type].add(fn); return () => subs[type].delete(fn); },
     inject: (msg) => emit('message', msg),
+    // Nachricht eines erfundenen Zuschauers (Testchat). Außerhalb des Testmodus wird sie verworfen.
+    say(user, text) {
+      if (!chat.testing || !text) return false;
+      const words = text.toLowerCase().split(/\s+/);
+      emit('message', { user: { ...user, isStreamer: false, isTest: true }, text, cmd: words[0][0] === '!' ? words[0].slice(1) : '', args: words.slice(1) });
+      return true;
+    },
   };
   const setStatus = (s) => { chat.status = s; emit('status', s); };
 
@@ -104,7 +111,8 @@
   const B = ['Berta', 'Mieze', 'Baron', 'Hilde', 'Peter', 'Kalb', 'Ritter', 'Fee', 'Toast', 'Emma', 'Horst', 'Lotte'];
   const PLAUSCH = ['hahaha', 'Muuuh!', 'gg', 'wie süß', 'LUL', 'los gehts', 'das war knapp', 'nochmal!', 'ich glaub an dich', 'KEKW', 'so eine schöne Kuh'];
   let users = [], testTimer = 0;
-  chat.setTest = (on, count = 40, perSecond = 6) => {
+  // Ohne perSecond verhält sich die Menge wie in js/simulation.js; mit perSecond feuern alle gleichmäßig (Belastungstest)
+  chat.setTest = (on, count = 100, perSecond = 0) => {
     clearInterval(testTimer);
     const was = chat.testing;
     chat.testing = on;
@@ -113,6 +121,19 @@
       const name = A[i % A.length] + B[Math.floor(i / A.length + i) % B.length] + (i >= 12 ? i : '');
       return { id: 'test:' + i, login: name.toLowerCase(), name, color: M.colorFor(name), isStreamer: false, isTest: true };
     });
+    if (!users.length) return;
+    if (!perSecond) {
+      let ruheKennung = {};
+      const lage = () => {
+        const p = M.test.place;
+        if (!p) return { phase: 'ruhe', runde: ruheKennung };
+        if (p.ende) { p.seit = p.seit || Date.now(); return { phase: Date.now() - p.seit < M.SIM.danachSekunden * 1000 ? 'danach' : 'ruhe', runde: p }; }
+        return { phase: p.run ? 'spiel' : 'lobby', runde: p };
+      };
+      const schritt = M.simulation(users, lage, M.test.aktiv);
+      testTimer = setInterval(() => schritt(0.1), 100);
+      return;
+    }
     testTimer = setInterval(() => {
       const user = users[Math.floor(Math.random() * users.length)];
       // chat.demo(user) liefert passenden Text für das laufende Spiel; sonst wird geplaudert

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testchat</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/testchat.css">
+</head>
+<body class="tc">
+<header><h1>Testchat</h1><p id="stand" role="status">Suche das Spiel …</p></header>
+<div id="log" aria-live="off"></div>
+<div id="quick"></div>
+<p id="rolle"></p>
+<form id="form">
+  <input id="text" placeholder="Nachricht schreiben" aria-label="Nachricht" maxlength="500" autocomplete="off">
+  <button>Senden</button>
+</form>
+<section id="wer">
+  <div id="ids" role="group" aria-label="Schreiben als"></div>
+  <form id="neu"><input id="name" placeholder="Neuer Zuschauer" aria-label="Name eines neuen Zuschauers" maxlength="25" autocomplete="off" spellcheck="false"><button>Hinzufügen</button></form>
+  <label><input type="checkbox" id="alle"> Alle meine Zuschauer schreiben gleichzeitig</label>
+  <label class="delay">Streamverzögerung <input type="range" id="delay" min="0" max="15" step="1"><output id="sek"></output></label>
+  <p class="klein">Echte Zuschauer sehen den Stream verspätet. Deine Nachrichten kommen deshalb erst nach dieser Zeit im Spiel an.</p>
+</section>
+<script src="js/core.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/geheim.js"></script>
+<script src="js/testchat.js"></script>
+</body>
+</html>
