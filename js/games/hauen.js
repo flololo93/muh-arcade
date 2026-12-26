@@ -25,7 +25,7 @@
         const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < 92 && y > l.y - 135 && y < l.y + 34);
         if (i < 0) { ruhe = 0.32; M.sfx.tick(); return; }
         const k = kuh[i]; k.aus = 0.55; ruhe = 0.12; fx.burst(LOCH[i].x, LOCH[i].y - 90, { n: 18, speed: 240 });
-        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (seite <= 0 && M.ei(30)) seite = 1.9; pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
+        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (seite <= 0 && M.ei(30)) seite = 5.4; pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
       };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) { rest -= dt; jetzt += dt; if (rest <= 0) ende = 1.6; }
@@ -55,7 +55,8 @@
         A.box(g, 1120, 14, 130, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1185, 46, 32, C.ink, null);
         A.box(g, 1270, 340, 316, 150, 24, C.milk, 4); A.label(g, 'Chat: !1 bis !9', 1428, 374, 33, '#c92f66', null); A.label(g, `${c} ${c === 1 ? 'Möhre' : 'Möhren'} geklaut`, 1428, 418, 24, C.ink, null); A.label(g, `${will.size} ${will.size === 1 ? 'Kuh wartet' : 'Kühe warten'}`, 1428, 456, 22, C.ink, null);
         if (seite > 0) { // neben dem Feld, damit keine Kuh verdeckt wird
-          const u = 1.9 - seite, k = Math.min(1, u * 9, seite * 9), w = 316, h = 171, nach = u > 0.3, r = nach ? Math.sin(u * 40) * 0.07 * Math.exp((0.3 - u) * 7) : 0; seite -= dt;
+          const u = 5.4 - seite, v = u % 1.8, k = Math.min(1, u * 9, seite * 9), w = 316, h = 171, nach = v > 0.8, r = nach ? Math.sin((v - 0.8) * 40) * 0.07 * Math.exp((0.8 - v) * 7) : 0; // dreimal: 0,8 s davor, 1 s danach
+          seite -= dt;
           if (bild.complete && bild.naturalWidth) { g.save(); g.translate(1428, 596); g.rotate(r); g.scale(k, k); g.save(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 24); g.clip(); g.drawImage(bild, nach ? 498 : 0, 0, 498, 269, -w / 2, -h / 2, w, h); g.restore(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 24); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); g.restore(); }
         }
         if (start > 0) A.label(g, start > 0.6 ? String(Math.ceil(start - 0.5)) : 'Los!', 805, 470, 150, C.rose);
