@@ -110,7 +110,7 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 /* Im Spiel bleiben nur Startseite, Ton und Vollbild. Der Verbindungsstatus erscheint nur bei Problemen. */
 .spielt #test, .spielt #testbanner, .spielt #connect > :not(#status), .spielt #status[data-s=verbunden], .testet.spielt #status { display: none; }
 /* Feste Höhe, damit die Knöpfe darunter nie verrutschen */
-.lobby .chips { height: 190px; max-height: none; align-content: flex-start; }
+.lobby .chips { height: clamp(76px, 100vh - 690px, 190px); max-height: none; align-content: flex-start; }
 .hint { flex-basis: 100%; min-height: 1.45em; } .hint:empty { display: block; }
 .plaetze { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .platz { background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 4px 20px; font-size: 22px; } .platz span { display: block; font-size: 15px; }
@@ -143,3 +143,19 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .katze b { font-size: 30px; line-height: 1; color: var(--berry); -webkit-text-stroke: 7px #fff; paint-order: stroke fill; animation: uia .6s infinite; }
 .katze b:nth-of-type(2) { animation-delay: .2s; } .katze b:nth-of-type(3) { animation-delay: .4s; }
 @keyframes uia { 0%, 33% { transform: translateY(-10px) scale(1.3); color: var(--rose); } 40%, 100% { transform: none; color: var(--berry); } }
+
+/* Niedrige Fenster, etwa auf dem Laptop: Startknopf und Einstellungen sollen ohne Scrollen zu sehen sein */
+@media (max-height: 900px) and (min-width: 861px) {
+  .lobby { padding-top: 8px; gap: 8px; }
+  .lobby .info:not(.regeln) { padding: 8px 16px; }
+  .lobby .info canvas { width: 100px; }
+  .lobby .info h1 { font-size: 28px; }
+  .lobby .join { padding: 8px 20px 12px; }
+  .lobby .join .call { font-size: 34px; margin: 0; }
+  .lobby .join .num { margin: 0; }
+  .lobby .count { font-size: 38px; }
+  .lobby .chips { height: clamp(76px, 100vh - 610px, 190px); padding: 4px 2px; }
+  .lobby .go { position: relative; margin: 8px 0; gap: 10px; }
+  .lobby .hint { position: absolute; left: 0; right: 0; bottom: 100%; margin: 0; pointer-events: none; }
+  .lobby .opts { margin-top: 0; padding-top: 10px; gap: 8px 16px; }
+}
