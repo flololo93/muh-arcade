@@ -43,36 +43,13 @@
     return [text.slice(0, m.index), !an ? z : el('span.z' + z, null, z === '67' ? [el('i', null, '6'), el('i', null, '7')] : [z, z === '77' && el('img', { src: bild.src, alt: '' })]), ...M.zahlen(text.slice(m.index + 2))];
   };
 
-  /* ---------- Auf dem Ergebnisfenster ----------
-     a ist die Blickrichtung: 0 schaut nach vorn, Pi nach hinten. */
-  const katze = (g, a) => {
-    const an = (w, r) => [Math.sin(a + w) * r, Math.cos(a + w)], s = Math.sin(a), v = Math.cos(a), kx = s * 11, F = '#a9b0bf', D = '#7b8396';
-    const schwanz = () => { const [x] = an(Math.PI, 1); for (const [w, c] of [[13, C.ink], [7, D]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x * 16, -20); g.quadraticCurveTo(x * 40, -18, x * 36, -48); g.stroke(); } };
-    const kopf = () => {
-      for (const w of [-1.45, 1.45]) { const [x, z] = an(w, 15); g.fillStyle = F; g.strokeStyle = C.ink; g.lineWidth = 3.5; g.beginPath(); g.moveTo(kx + x - 9, -68); g.lineTo(kx + x * 1.25, -89); g.lineTo(kx + x + 9, -68); g.closePath(); g.fill(); g.stroke(); if (v > 0.1 || z > 0.3) A.blob(g, kx + x * 1.1, -74, 3.5, 6, C.pink); }
-      A.blob(g, kx, -56, 26, 21, F, 3.5);
-      for (const w of [-0.28, 0, 0.28, Math.PI - 0.3, Math.PI, Math.PI + 0.3]) { const [x, z] = an(w, 21); if (z > 0.5) A.blob(g, kx + x, -70, 2.2 * z, 5, D); }
-      const [mx, mz] = an(0, 24); if (mz > 0.1) { A.blob(g, kx + mx * 0.9, -48, 11 * mz, 7.5, '#fff'); A.blob(g, kx + mx, -52, 3.4 * mz, 2.4, C.rose); g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.ellipse(kx + mx, -46, 3.6 * mz, 3.4, 0, 0, 7); g.fillStyle = '#8a3350'; g.fill(); g.stroke(); }
-      for (const w of [-0.55, 0.55]) { const [x, z] = an(w, 24); if (z > 0.1) { A.blob(g, kx + x, -59, 5.4 * z, 6.4, C.ink); A.blob(g, kx + x - 1.5 * z, -61.5, 1.9 * z, 2.2, '#fff'); } }
-    };
-    if (v > 0) schwanz(); else kopf();
-    for (const w of [2.6, -2.6, 0.55, -0.55]) { const [x, z] = an(w, 15); A.blob(g, x, -5 + z * 2, 6.5, 7, z > 0 ? '#fff' : F, 3); }
-    A.blob(g, 0, -24, 19 + Math.abs(s) * 8, 18, F, 3.5);
-    for (const w of [Math.PI - 0.5, Math.PI, Math.PI + 0.5, 1.3, -1.3]) { const [x, z] = an(w, 19); if (z > 0.5) A.blob(g, x, -29, 2.6 * z, 8, D); }
-    if (v > 0.1) A.blob(g, s * 17, -21, 10 * v, 11, '#fff'); if (v > 0) kopf(); else schwanz();
-  };
-  M.katze = (g, a) => katze(g, a);
+  /* ---------- Auf dem Ergebnisfenster ---------- */
   M.obendrauf = (overlay, panel) => {
-    if (!M.ei(10)) return; const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const c = el('canvas.katze', { width: 400, height: 208, 'aria-hidden': 'true' }), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; overlay.append(c);
-    const bild = (ms) => {
-      if (!c.isConnected) return; const t = ms / 1000, y = panel.offsetTop - 97;
-      c.style.left = panel.offsetLeft + panel.offsetWidth - 236 + 'px'; c.style.top = y + 'px'; c.style.visibility = y < 0 ? 'hidden' : '';
-      g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 200, 104);
-      const dran = ruhig ? -1 : Math.floor(t * 5) % 3; ['U', 'I', 'A'].forEach((b, i) => label(g, b, 22 + i * 30, i === dran ? 42 : 52, i === dran ? 38 : 27, i === dran ? C.rose : C.berry));
-      g.save(); g.translate(148, 99); katze(g, ruhig ? 0 : t * 10); g.restore(); if (!ruhig) requestAnimationFrame(bild);
-    };
-    requestAnimationFrame(bild);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !M.ei(10)) return;
+    const img = new Image(), box = el('div.katze', { 'aria-hidden': 'true' }, ['U', 'I', 'A'].map((b) => el('b', null, b)), img); img.alt = '';
+    // Sitzt auf der Oberkante; ist darüber kein Platz, bleibt sie weg
+    const setzen = () => { const y = panel.offsetTop - box.offsetHeight + 4; box.style.top = y + 'px'; box.style.left = panel.offsetLeft + panel.offsetWidth - box.offsetWidth - 36 + 'px'; box.style.visibility = y < 0 ? 'hidden' : 'visible'; };
+    img.onload = () => { overlay.append(box); const ro = new ResizeObserver(setzen); ro.observe(overlay); ro.observe(panel); setzen(); }; img.src = 'img/uia.webp';
   };
 
   /* ---------- Startseite ---------- */
