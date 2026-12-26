@@ -171,7 +171,7 @@
         el('div.btns', null, el('button.big', { onclick: again(players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')));
     }
     const measured = probe.summary(res); if (measured) panel.append(measured);
-    stage.append(el('div.overlay', null, panel));
+    const overlay = el('div.overlay', null, panel); stage.append(overlay); M.obendrauf(overlay, panel);
   };
 
   /* ---------- Start ---------- */

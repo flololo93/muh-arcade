@@ -132,3 +132,4 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .z77 img { width: 46px; height: 46px; max-width: none; }
 .panel .z69::after, .panel .z77 img { position: static; display: inline-block; margin-left: 6px; animation: none; } .panel .z69::after { font-size: 15px; } .panel .z77 img { width: 30px; height: 30px; vertical-align: middle; }
 @keyframes weg { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.katze { position: absolute; width: 200px; height: 104px; pointer-events: none; }
