@@ -62,7 +62,7 @@
     me = ids.find((x) => x.toLowerCase() === n.toLowerCase()); $('name').value = ''; store.set('test.ids', ids); store.set('test.me', me); draw();
   };
   $('name').oninput = () => $('name').setCustomValidity('');
-  $('delay').value = store.get('test.delay', 10);
-  const sek = () => { $('sek').textContent = $('delay').value + ' s'; store.set('test.delay', +$('delay').value); }; $('delay').oninput = sek; sek();
+  $('delay').value = store.get('test.verzug', 5);
+  const sek = () => { $('sek').textContent = $('delay').value + ' s'; store.set('test.verzug', +$('delay').value); }; $('delay').oninput = sek; sek();
   setInterval(() => { post({ type: 'hallo' }); draw(); }, 1000); post({ type: 'hallo' }); draw();
 })();

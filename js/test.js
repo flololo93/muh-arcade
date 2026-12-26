@@ -40,7 +40,7 @@
   const state = () => {
     const p = T.place || {}, run = p.run;
     post({ type: 'stand', testing: chat.testing, ort: p.game ? (run ? 'spiel' : 'lobby') : 'start', id: p.game ? p.game.id : '', name: p.game ? p.game.name : '', befehle: (p.game && p.game.befehle) || [],
-      join: p.game && !run ? '!' + p.keyword() : '', pilot: T.level >= 0 ? STUFEN[T.level] : '' });
+      join: p.game && !run && p.keyword() ? '!' + p.keyword() : '', pilot: T.level >= 0 ? STUFEN[T.level] : '' });
   };
   const receive = (d) => {
     if (!d || d.von !== 'testchat' || typeof d.nr !== 'number' || seen.has(d.nr)) return;
@@ -103,7 +103,7 @@
         };
         store.set('test.log', [r, ...store.get('test.log', [])].slice(0, 200));
         const total = store.get('test.log', []).filter((x) => x.spiel === r.spiel && x.aluna === r.aluna), wins = total.filter((x) => x.sieger === 'Aluna').length;
-        return el('div.messung', null, el('strong', null, 'Testmodus'), el('span', null, `Dauer ${zeit(r.dauer)}`), el('span', null, `${r.aktiv} von ${r.von} mit Befehlen dabei`), el('span', null, `Befehle: ${cmds(used)}`),
+        return el('div.messung', null, el('strong', null, 'Testmodus'), el('span', null, `Dauer ${zeit(r.dauer)}`), el('span', null, r.aktiv >= r.von ? `${r.aktiv} haben mitgespielt` : `${r.aktiv} von ${r.von} mit Befehlen dabei`), el('span', null, `Befehle: ${cmds(used)}`),
           game.cat !== 'los' && el('span', null, `Aluna (${r.aluna}) gewann bisher ${wins} von ${total.length}`), el('button', { onclick: (e) => { const o = e.target.closest('.panel').querySelector('.messwerte'); o ? o.remove() : e.target.closest('.messung').after(overview()); } }, 'Alle Messwerte'));
       },
       stop() { clearInterval(timer); },

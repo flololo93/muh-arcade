@@ -7,7 +7,7 @@ MUH.games.push({
   id: 'angeln', cat: 'duell',        // 'duell' = Aluna gegen Chat, 'los' = Verlosung
   order: 1, name: '…', tagline: '…', rules: ['…'],
   min: 1,                            // Mindestzahl Mitspieler
-  late: false,                       // true: Beitritt auch während der Runde; join(user) wird gerufen; ein Befehl aus befehle zählt auch als Beitritt (oder offen(m) => true)
+  late: false,                       // true: kein Beitritt, jeder schreibt einfach mit. Nur wenn mehr Mitspieler nichts schwerer machen! Der erste Befehl (oder offen(m) => true) ruft join(user)
   options: [{ id: 'level', label: 'Schwierigkeit', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal']] }],
   befehle: ['!hoch', '!tipp '],      // Schnelltasten im Testchat; Leerzeichen am Ende = Text wird ergänzt
   icon(g) {},                        // Kartenbild, 320x208 Einheiten

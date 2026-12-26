@@ -127,8 +127,8 @@
     },
     rallye: {
       knopf: [1080, 172], paused: true, countdown: true, ziel: 'Stell Aluna Hindernisse in den Weg!',
-      schritte: () => [
-        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: 'Geht auch während des Rennens' },
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
         { bild: (g, u, t) => { spuren(g, t, 2); wagen(g, 62, 112, t); zeig(g, 215, 100, auf(u, 1.1), () => heu(g, 0, 0, 0.8)); blase(g, 160, 32, '!heu 3', auf(u, 0.3)); }, titel: 'Hindernis bauen', befehle: ['!heu 3', '!stier 2', '!ufo 4', '!nebel'], text: 'Auch !matsch, !huhn, !eis. Zahl = Spur 1 bis 5' },
         { bild: (g, u, t) => { spuren(g, t, 2); wagen(g, 62 + M.clamp(u - 1, 0, 0.6) * 130, 112, t, { mood: u > 1.6 ? 'happy' : 'normal' }); if (u > 1.6) A.blob(g, 140, 96, 76, 66, 'rgba(174,230,255,.4)', 5); if (u < 1.6) zeig(g, 200, 128, auf(u, 0.6), () => A.shaker(g, 0, 0, 52, 0)); blase(g, 165, 32, '!shaker 3', auf(u, 0.2)); }, titel: 'Oder nett sein', befehle: ['!shaker 3'], text: 'Gibt Aluna Schild und Münzmagnet' },
       ],
@@ -154,8 +154,8 @@
     },
     muenzen: {
       knopf: [965, 24], paused: true, ziel: 'Schiebt eure Münze über die Kante!',
-      schritte: () => [
-        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: 'Geht auch während der Runde' },
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
         { bild: (g, u) => { wiese(g, 40); const x = 80 + (u / 3) * 140; A.box(g, x - 22, 14, 44, 26, 8, C.berry, 4); if (u > 1.1) A.blob(g, 131, Math.min(150, 40 + (u - 1.1) * 160), 17, 17, C.sun, 4); blase(g, 215, 100, '!wurf', auf(u, 0.7)); }, titel: 'Münze werfen', befehle: ['!wurf'], text: 'Sie fällt, wo der Werfer gerade steht. Denkt an die Verzögerung!' },
         { bild: (g, u) => { wiese(g, 40); A.box(g, 30, 60, 240, 34, 8, C.wood, 4); const y = 60 + Math.max(0, u - 0.6) * 90; A.blob(g, 90, Math.min(y, 220), 17, 17, C.sun, 4); A.box(g, 170, 150, 80, 40, 10, '#dfeaf5', 4); if (u > 2) A.label(g, 'Gewonnen!', 110, 130, 30, C.rose); }, titel: 'Gewinnen', text: 'Fällt deine Münze am Eimer vorbei, hast du gewonnen' },
       ],
@@ -163,8 +163,8 @@
     },
     ziehen: {
       knopf: [720, 78], paused: true, countdown: true, ziel: 'Zieht Aluna gemeinsam in den Matsch!',
-      schritte: () => [
-        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: 'Geht auch während der Runde' },
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
         { bild: (g, u, t) => { wiese(g); const k = Math.sin(u * 6) * 6; g.strokeStyle = C.ink; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 130); g.lineTo(180 + k, 130); g.stroke(); g.strokeStyle = '#f0c98b'; g.lineWidth = 6; g.stroke(); A.cow(g, 205 + k, 184, 104, { t, seed: 3, dir: -1 }); blase(g, 150, 36, '!zieh', auf(u, 0.2)); }, titel: 'Ziehen', befehle: ['!zieh'], text: 'Alle 3 Sekunden einmal' },
         { bild: (g, u, t) => { wiese(g); A.box(g, 40, 50, 220, 30, 14, '#fff', 4); A.box(g, 40, 50, Math.max(28, 220 * Math.min(1, u / 1.8)), 30, 14, C.berry, 4); if (u > 1.8) A.label(g, 'HAURUCK!', 150, 130, 46, C.rose); }, titel: 'Hauruck!', text: 'Ziehen viele zusammen, gibt es einen Ruck' },
       ],

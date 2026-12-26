@@ -8,12 +8,12 @@
   const seil = (g, x1, x2, y, t) => { for (const [w, c] of [[17, C.ink], [10, '#f0c98b']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y); g.quadraticCurveTo((x1 + x2) / 2, y + Math.sin(t * 9) * 5, x2, y); g.stroke(); } };
 
   M.games.push({
-    id: 'ziehen', cat: 'duell', order: 8, name: 'Tauziehen', late: true, min: 0, befehle: ['!zieh'],
+    id: 'ziehen', cat: 'duell', order: 8, name: 'Tauziehen', befehle: ['!zieh'],
     tagline: 'Aluna gegen die ganze Herde. Wer landet im Matsch?',
     rules: ['Der Chat zieht mit !zieh, alle 3 Sekunden einmal pro Person.', 'Ist die Hauruck-Leiste voll, gibt es einen kräftigen Ruck.', 'Die Kraft passt sich an: Viele Mitspieler sind nicht automatisch stärker.', 'Für Aluna: Drück so schnell du kannst die Taste, die leuchtet (A, S, D, F oder klicken).'],
     options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
     icon(g) { A.meadow(g, 3, 70); A.blob(g, 160, 182, 46, 14, '#8d5834', 4); seil(g, 70, 250, 140, 0); A.cow(g, 66, 186, 100, { seed: 3, mood: 'happy', dir: 1, bell: C.sun }); A.cow(g, 240, 190, 74, { seed: 5, dir: -1 }); A.cow(g, 286, 190, 74, { seed: 8, dir: -1, spots: '#3d9df2' }); },
-    start({ stage, players, opts, finish, keyword, alles }) {
+    start({ stage, players, opts, finish }) {
       const staerke = LEVEL[opts.level] || 1, fx = M.particles(), letzte = new Map(), zuege = new Map(), namen = new Map(players.map((p) => [p.id, p]));
       let lage = 0, tempo = 0, rest = 60, start = 3.9, ende = 0, fertig = false, taste = M.randInt(4), falsch = 0, treffer = 0, serie = 0, best = 0, ruckLeiste = new Set(), wackel = 0, sperre = 0, letzterRuck = -9;
       const zieher = [], pops = []; // lage: -100 Aluna gewinnt, +100 Chat gewinnt
@@ -77,7 +77,6 @@
         const soll = Math.max(2, Math.ceil(aktive() * 0.6)), voll = Math.min(1, ruckLeiste.size / soll);
         A.box(g, 1284, 400, 290, 92, 24, C.milk, 4); A.label(g, 'Hauruck!', 1429, 430, 30, C.ink, null); A.box(g, 1306, 454, 246, 20, 9, '#fff', 3); if (voll > 0.08) A.box(g, 1306, 454, 246 * voll, 20, 9, C.berry, 3);
         A.box(g, 470, 806, 660, 64, 22, C.milk, 4); A.label(g, 'Chat:  !zieh', 800, 839, 38, '#c92f66', null);
-        A.label(g, alles ? 'Mitmachen: Schreib irgendwas' : `Mitmachen: !${keyword}`, 1429, 520, 21);
         for (let i = pops.length - 1; i >= 0; i--) if ((pops[i].l -= dt) <= 0) pops.splice(i, 1);
         pops.slice(-2).forEach((p, i) => { g.globalAlpha = Math.min(1, p.l * 2); A.label(g, p.s, 800, 180 + i * 62, 56, p.c); g.globalAlpha = 1; });
         if (start > 0) A.label(g, start > 0.9 ? String(Math.floor(start)) : 'Zieh!', 800, 330, 150, C.rose);
@@ -85,7 +84,6 @@
       let sammel = 0;
       const form = M.rnd(0.82, 1.18); // Tagesform des Autopiloten
       return {
-        join(u) { namen.set(u.id, u); },
         chat(m) {
           if (m.cmd !== 'zieh' || start > 0 || ende || m.user.isStreamer) return;
           const id = m.user.id, vor = letzte.get(id); if (vor != null && jetzt - vor < RUHE) return;

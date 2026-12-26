@@ -12,7 +12,7 @@
   };
 
   M.games.push({
-    id: 'muenzen', cat: 'duell', order: 9, name: 'Muhnzschieber', late: true, min: 0, befehle: ['!wurf'],
+    id: 'muenzen', cat: 'duell', order: 9, name: 'Muhnzschieber', befehle: ['!wurf'],
     tagline: 'Schiebt eure Münze über die Kante, am Eimer vorbei!',
     rules: ['Der Münzwerfer fährt langsam hin und her. Mit !wurf fällt deine Münze genau dort herunter.', 'Der Schieber drückt alle Münzen nach vorn, bis welche über die Kante fallen.',
       'Fällt deine Münze am Eimer vorbei, hast du gewonnen. Fängt Aluna sie, gehört sie ihr.', 'Für Aluna: Beweg den Eimer mit der Maus. Ein Klick pustet Münzen über dir zurück, dann brauchst du kurz Luft.', 'Aluna muss einen großen Teil der Münzen fangen, sonst gewinnt der Chat. Graue Münzen zählen nicht.'],
@@ -21,7 +21,7 @@
       g.fillStyle = '#ffd3df'; g.fillRect(0, 0, 320, 208); A.box(g, 40, 18, 240, 104, 14, '#7a55c7', 5); A.box(g, 52, 18, 216, 34, 6, '#c9a6ff', 4);
       [[80, 72], [118, 80], [156, 70], [196, 82], [236, 72], [100, 106], [142, 110], [216, 112], [178, 146]].forEach(([x, y], i) => { A.blob(g, x, y, 18, 18, i % 3 ? C.sun : C.mint, 4); A.cowHead(g, x, y + 1, 20); }); g.save(); g.scale(0.75, 0.75); eimer(g, 160, 208, 130); g.restore();
     },
-    start({ stage, players, opts, finish, keyword, alles }) {
+    start({ stage, players, opts, finish }) {
       const breit = EIMER, quote = QUOTE[opts.level] || QUOTE.normal, fx = M.particles(), namen = new Map(players.map((p) => [p.id, p])), zuletzt = new Map(), gewinner = new Map(), bilder = new Map(), rad = 27;
       let muenzen = [], faellt = [], rest = DAUER, start = 3.5, jetzt = 0, a = 0, c = 0, bx = 800, luft = 0, wind = 0, fertig = false, hausIn = 0, flut = 0, bot = null; const feed = [], pops = [];
       for (let y = 340; y < KANTE - 8; y += rad * 1.8) for (let x = L + rad; x < R - rad; x += rad * 2.05) if (Math.random() < 0.9) muenzen.push({ x: x + M.rnd(-7, 7), y: y + M.rnd(-7, 7), p: null, hoch: 0, zeig: 0 });
@@ -76,13 +76,12 @@
         for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.l -= dt) <= 0) { pops.splice(i, 1); continue; } A.label(g, p.s + ' gewinnt!', M.clamp(p.x, 580, 1030), 700 + p.l * 20, 30, C.rose); }
         const pro = a + c ? a / (a + c) : 1; A.box(g, 330, 14, 480, 62, 20, C.milk, 4); A.label(g, `Aluna fängt ${Math.floor(pro * 100)} %`, 350, 46, 26, C.ink, null, 'left'); A.box(g, 590, 34, 200, 22, 9, '#fff', 3); if (pro > 0.1) A.box(g, 590, 34, 200 * pro, 22, 9, pro * 100 >= quote ? C.mint : C.rose, 3); g.fillStyle = C.ink; g.fillRect(588 + quote * 2, 26, 5, 38);
         A.box(g, 1120, 14, 130, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1185, 46, 32, C.ink, null);
-        A.box(g, 1270, 340, 316, 290, 24, C.milk, 4); A.label(g, 'Chat: !wurf', 1428, 374, 36, '#c92f66', null); A.label(g, alles ? 'Mitmachen: Schreib irgendwas' : `Mitmachen: !${keyword}`, 1428, 408, 20, C.ink, null);
+        A.box(g, 1270, 340, 316, 290, 24, C.milk, 4); A.label(g, 'Chat: !wurf', 1428, 374, 36, '#c92f66', null); A.label(g, `${players.length} Spieler`, 1428, 408, 20, C.ink, null);
         feed.forEach((f, i) => A.label(g, f.s, 1428, 446 + i * 27, Math.min(20, 520 / f.s.length), f.c, null));
         A.label(g, luft ? 'Aluna holt Luft …' : 'Aluna: Klick zum Pusten', 1428, 588, 19, C.ink, null); A.box(g, 1300, 602, 256, 14, 7, '#fff', 3); const k = 1 - luft / PUSTE; if (k > 0.06) A.box(g, 1300, 602, 256 * k, 14, 7, C.mint, 3);
         if (start > 0) A.label(g, start > 0.6 ? String(Math.ceil(start - 0.5)) : 'Los!', 800, 450, 150, C.rose);
       }, { down: () => { if (!M.paused && !bot) pusten(); } });
       return {
-        join(u) { namen.set(u.id, u); },
         chat(m) {
           if (m.cmd !== 'wurf' || start > 0 || fertig || m.user.isStreamer) return; const id = m.user.id, z = zuletzt.get(id);
           // In großen Chats etwas längere Pause, damit der Automat nicht überläuft

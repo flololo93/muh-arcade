@@ -64,27 +64,29 @@
     const call = el('p.call');
     const ruf = () => call.replaceChildren(...(allBox.checked ? ['Schreib ', el('span.word', null, 'irgendwas'), ' in den Chat'] : ['Schreib ', word, ' in den Chat']));
     ruf();
+    // Spiele mit late: true brauchen keinen Beitritt: Mehr Mitspieler machen sie nicht schwerer, jeder schreibt einfach mit
+    const frei = !!game.late;
 
     const chip = (p) => el('span.chip' + (p.isTest ? '.test' : ''), { style: { '--c': p.color }, title: 'Klicken zum Entfernen', onclick: () => { players.delete(p.id); render(); } }, p.name);
     const render = () => {
       count.textContent = players.size;
       chips.replaceChildren(...[...players.values()].slice(-140).reverse().map(chip));
       start.disabled = players.size < min;
-      hint.textContent = players.size < min ? (min === 1 ? 'Wartet auf Mitspieler' : `Mindestens ${min} nötig`) : '';
+      hint.textContent = !frei && players.size < min ? (min === 1 ? 'Wartet auf Mitspieler' : `Mindestens ${min} nötig`) : '';
     };
     const hint = el('p.hint');
 
     const off = [
       chat.on('message', (m) => {
-        if ((m.cmd !== keyword && !allBox.checked) || players.has(m.user.id)) return;
+        if (frei || (m.cmd !== keyword && !allBox.checked) || players.has(m.user.id)) return;
         if (m.user.isStreamer) return;
         players.set(m.user.id, m.user); M.sfx.plop(); render();
       }),
       chat.on('ban', (b) => { for (const p of players.values()) if (p.id === b.id || p.login === b.login) players.delete(p.id); render(); }),
       chat.on('testoff', () => { for (const p of [...players.values()]) if (p.isTest) players.delete(p.id); render(); }),
     ];
-    chat.demo = () => '!' + keyword;
-    M.test.place = { game, keyword: () => keyword };
+    chat.demo = frei ? null : () => '!' + keyword;
+    M.test.place = { game, keyword: () => (frei ? '' : keyword) };
 
     const options = (game.options || []).map((o) => {
       const saved = store.get('opt.' + game.id + '.' + o.id, o.def);
@@ -99,19 +101,19 @@
         store.set('keyword', keyword); word.textContent = '!' + keyword;
       },
     })));
-    options.push(el('label.opt.check', null, allBox, 'Jede Nachricht zählt als Beitritt'));
+    if (!frei) options.push(el('label.opt.check', null, allBox, 'Jede Nachricht zählt als Beitritt'));
 
     function go() {
       if (players.size < min) return;
-      play(game, [...players.values()], { ...opts }, { keyword, alles: allBox.checked });
+      play(game, frei ? [] : [...players.values()], { ...opts });
     }
     const log = isDraw && store.get('log', []);
     root.append(el('div.lobby.' + game.cat, null,
       el('div.info', null, drawIcon(game), el('div', null, el('a.back', { href: '#' }, 'Alle Spiele'), el('h1', null, game.name), el('p.tag', null, game.tagline))),
-      el('div.join', null, call,
-        el('p.num', null, count, isDraw ? ' im Lostopf' : ' dabei', game.late && el('small', null, ' (geht auch noch während der Runde)')),
-        chips,
-        el('div.go', null, start, M.hilfe(game), hint, el('button.quiet', { onclick: () => { players.clear(); render(); M.test.place = { ...M.test.place }; } }, 'Liste leeren')),
+      el('div.join' + (frei ? '.frei' : ''), null, frei ? el('p.call', null, 'Schreibt einfach mit, sobald es losgeht') : call,
+        !frei && el('p.num', null, count, isDraw ? ' im Lostopf' : ' dabei', !isDraw && el('small', null, ' (nur vor dem Start)')),
+        !frei && chips,
+        el('div.go', null, start, M.hilfe(game), hint, !frei && el('button.quiet', { onclick: () => { players.clear(); render(); M.test.place = { ...M.test.place }; } }, 'Liste leeren')),
         el('div.opts', null, options),
         log && log.length > 0 && el('details.log', null, el('summary', null, 'Letzte Ziehungen'), el('p', null, 'Nur in diesem Browser gespeichert, höchstens 30.'),
           el('ol', null, log.map((x) => el('li', null, `${x.when}: ${x.name}${x.weitere && x.weitere.length ? `, dann ${x.weitere.join(' und ')}` : ''} (${x.of} im Lostopf, ${x.game})${x.test ? ', Test' : ''}`))))),
@@ -121,7 +123,7 @@
   });
 
   /* ---------- Spiel läuft ---------- */
-  const play = (game, players, opts, bei) => show((root) => {
+  const play = (game, players, opts) => show((root) => {
     const stage = el('div.stage'); root.append(stage);
     document.body.classList.add('spielt');
     let ended = false, run = null, offMsg = null, probe = null;
@@ -133,18 +135,16 @@
       const w = order[0];
       store.set('log', [{ when: new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' }), name: w.name, weitere: order.slice(1, 3).map((p) => p.name), of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
     }
-    run = game.start({ stage, players, order, opts, finish, keyword: bei.keyword, alles: bei.alles }) || {};
+    run = game.start({ stage, players, order, opts, finish }) || {};
     M.hilfe(game, stage);
     probe = M.test.probe(game, players, opts, run);
     M.test.place = { game, run };
     const dabei = new Set(players.map((p) => p.id));
     offMsg = chat.on('message', (m) => {
-      // Spiele mit late: true lassen Nachzügler herein und bekommen nur Nachrichten von Mitspielern (und Aluna selbst)
-      if (game.late && !ended && !dabei.has(m.user.id)) {
-        const offen = game.offen ? game.offen(m) : (game.befehle || []).some((b) => b.trim().split(' ')[0] === '!' + m.cmd); // Spiele, in denen Mitspielen ohne Beitritt geht
-        const beitritt = (m.cmd === bei.keyword || bei.alles || offen) && !m.user.isStreamer;
-        if (beitritt) { dabei.add(m.user.id); players.push(m.user); if (run.join) run.join(m.user); }
-        if (!m.user.isStreamer && (!beitritt || m.cmd === bei.keyword)) return;
+      // late: true: Wer zum ersten Mal passend mitschreibt, ist dabei. Alle anderen Spiele hören nur auf Mitspieler vom Start.
+      if (!m.user.isStreamer && !ended && !dabei.has(m.user.id)) {
+        if (!game.late || !(game.offen ? game.offen(m) : (game.befehle || []).some((b) => b.trim().split(' ')[0] === '!' + m.cmd))) return;
+        dabei.add(m.user.id); players.push(m.user); if (run.join) run.join(m.user);
       }
       if (!ended) { probe.msg(m); if (run.chat) run.chat(m); } });
     chat.demo = run.demo || null;

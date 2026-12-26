@@ -178,8 +178,8 @@
   M.rallye = { Track, LANES, ROW, LEAD, LEVEL, run: null }; // für Tests
 
   M.games.push({
-    id: 'rallye', cat: 'duell', order: 6, name: 'Kuh-Rallye', late: true, min: 0,
-    befehle: ['!muh', '!heu 1', '!matsch 5', '!huhn 4', '!eis 2', '!stier 3', '!ufo 4', '!nebel', '!shaker 1'],
+    id: 'rallye', cat: 'duell', order: 6, name: 'Kuh-Rallye',
+    befehle: ['!heu 1', '!matsch 5', '!huhn 4', '!eis 2', '!stier 3', '!ufo 4', '!nebel', '!shaker 1'],
     tagline: 'Aluna rast durchs Dorf, und ihr stellt ihr alles in den Weg.',
     rules: [
       'Einmal beitreten, dann mitbauen. Das geht auch, wenn das Rennen schon läuft.',
@@ -201,7 +201,7 @@
       g.save(); g.translate(110, 134); g.scale(1.25, 1.25); cart(g, 0, 0, 1, { mood: 'happy', tilt: -0.05 }); g.restore();
     },
 
-    start({ stage, players, opts, finish, keyword = 'muh', alles = false }) {
+    start({ stage, players, opts, finish }) {
       const L = LEVEL[opts.level] || LEVEL.normal;
       const length = (L.v0 + L.v1) / 2 * L.sec, rows = Math.round(length / ROW), goal = rows * ROW;
       const track = new Track(rows, L.caps);
@@ -414,7 +414,7 @@
         A.label(g, !top ? 'Noch kein Rekord' : p > top && !autoFuhr ? 'Neuer Rekord!' : `Rekord: ${top}`, 1180, 234, 26, top && p > top ? '#c92f66' : C.ink, '#fff', 'right');
         // Befehle
         A.box(g, 430, 812, 750, 78, 20, 'rgba(255,250,243,.96)', 4);
-        A.label(g, `Mitmachen: ${alles ? 'Schreib irgendwas' : '!' + keyword}     Helfen: !shaker 1     (Zahl = Spur)`, 805, 834, 25, '#c92f66', null);
+        A.label(g, 'Aluna helfen: !shaker 1     (Zahl = Spur)', 805, 834, 25, '#c92f66', null);
         const say = '!heu 3   !matsch 2   !huhn 4   !eis 5   !stier 1   !ufo 3   !nebel';
         A.label(g, say, 805, 868, 26, C.ink, null);
         if (time < 0) A.label(g, String(Math.ceil(-time)), 800, 540, 230, C.sun, C.ink);
@@ -468,7 +468,6 @@
       M.rallye.run = { track, steer, state: () => ({ pos, lane, y, hearts, speed, time, over, won, horizon: horizon(), rows, chatters, muenzen, punkte: punkte(), coins, nebel, schild, rekord }) };
       return {
         autopilot,
-        join(user) { if (noticeT <= 0) { notice = `${user.name} ist dabei`; noticeT = 1.6; } },
         chat,
         demo: () => { const z = Math.random(); return z < 0.06 ? '!nebel' : (z < 0.16 ? '!shaker ' : '!' + M.pick(['heu', 'matsch', 'huhn', 'eis', 'stier', 'ufo']) + ' ') + (1 + M.randInt(LANES)); },
         stop() { scene.stop(); window.removeEventListener('keydown', key); M.rallye.run = null; },
