@@ -18,14 +18,14 @@
     start({ stage, players, opts, finish }) {
       const DAUER = +opts.dauer || 90, lahm = LAHM[opts.level] || 1;
       const quote = QUOTE[opts.level] || 75, namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), fx = M.particles(), diebe = new Map(), beulen = new Map(), pops = [];
-      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0, seite = 0;
+      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0, seite = 0, gezeigt = false;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), top = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
       const hau = (x, y) => {
         hx = x; hy = y; if (M.paused || start > 0 || ende || ruhe > 0) return; schlag = 0.22;
         const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < 92 && y > l.y - 135 && y < l.y + 34);
         if (i < 0) { ruhe = 0.32; M.sfx.tick(); return; }
         const k = kuh[i]; k.aus = 0.55; ruhe = 0.12; fx.burst(LOCH[i].x, LOCH[i].y - 90, { n: 18, speed: 240 });
-        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (seite <= 0 && M.ei(30)) seite = 5.4; pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
+        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (!gezeigt && M.ei(30)) { gezeigt = true; seite = 5.4; } pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
       };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) { rest -= dt; jetzt += dt; if (rest <= 0) ende = 1.6; }
