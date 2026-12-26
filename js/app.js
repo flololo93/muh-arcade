@@ -61,7 +61,7 @@
     const opts = {};
     let keyword = isDraw ? store.get('keyword', 'muh') : 'muh';
     const count = el('strong.count', null, '0'), chips = el('div.chips'), start = el('button.big', { onclick: go }, isDraw ? 'Auslosen' : 'Los geht’s');
-    const min = game.min ?? 1;
+    const min = game.min ?? 1, fertig = el('p.neben', { hidden: true }, M.extra.bereit); let gewuerfelt = false;
     const word = el('span.word', null, '!' + keyword);
     const call = el('p.call', null, 'Schreib ', word, ' in den Chat');
     // Spiele mit late: true brauchen keinen Beitritt: Mehr Mitspieler machen sie nicht schwerer, jeder schreibt einfach mit
@@ -72,6 +72,7 @@
       if (count.dataset.n !== String(players.size)) { count.dataset.n = players.size; count.replaceChildren(...M.zahlen(String(players.size))); }
       chips.replaceChildren(...[...players.values()].slice(-140).reverse().map(chip));
       start.disabled = players.size < min;
+      if (!start.disabled && !gewuerfelt) { gewuerfelt = true; fertig.hidden = !M.ei(6); }
       hint.textContent = !frei && players.size < min ? (min === 1 ? 'Wartet auf Mitspieler' : `Mindestens ${min} nötig`) : '';
     };
     const hint = el('p.hint');
@@ -112,7 +113,7 @@
       el('div.join' + (frei ? '.frei' : ''), null, frei ? el('p.call', null, 'Schreibt einfach mit, sobald es losgeht') : call,
         !frei && el('p.num', null, count, isDraw ? ' im Lostopf' : ' dabei', !isDraw && el('small', null, ' (nur vor dem Start)')),
         !frei && chips,
-        el('div.go', null, start, M.hilfe(game), hint, M.extra.abflug ? el('p.neben', null, M.extra.abflug) : null, !frei && el('button.quiet', { onclick: () => { players.clear(); render(); M.test.place = { ...M.test.place }; } }, 'Liste leeren')),
+        el('div.go', null, start, M.hilfe(game), hint, fertig, M.extra.abflug ? el('p.neben', null, M.extra.abflug) : null, !frei && el('button.quiet', { onclick: () => { players.clear(); render(); M.test.place = { ...M.test.place }; } }, 'Liste leeren')),
         el('div.opts', null, options),
         log && log.length > 0 && el('details.log', null, el('summary', null, 'Letzte Ziehungen'), el('p', null, 'Nur in diesem Browser gespeichert, höchstens 30.'),
           el('ol', null, log.map((x) => el('li', null, `${x.when}: ${x.name}${x.weitere && x.weitere.length ? `, dann ${x.weitere.join(' und ')}` : ''} (${x.of} im Lostopf, ${x.game})${x.test ? ', Test' : ''}`))))),
