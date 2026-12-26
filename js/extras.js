@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C, el } = M;
   const TAG = new Date().getDay();
   M.ei = (n) => !!(window.MUH_T || {}).ei || Math.random() < 1 / n; // etwa jedes n-te Mal
-  M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
+  M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', verloren: 'Lena hätte das geschafft', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
 
   /* ---------- Zahlen ----------
      Nur alleinstehende Zahlen, also keine Uhrzeiten, Kommazahlen oder Namen. */
