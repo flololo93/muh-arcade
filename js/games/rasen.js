@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const L = 436, R = 1256, OBEN = 176, BAHN = 118, HEIM = 512, BEET = 540, S = 60;
   const fuss = (b) => OBEN + b * BAHN + 98; // hier stehen die Kühe von Bahn 0 bis 4
-  const LEVEL = { leicht: { takt: 0.75, tempo: 64 }, normal: { takt: T.takt || 0.52, tempo: T.tempo || 83 }, schwer: { takt: 0.46, tempo: 91 } };
+  const LEVEL = { leicht: { takt: 0.75, tempo: 64, gas: 0.8 }, normal: { takt: T.takt || 0.52, tempo: T.tempo || 83, gas: T.gas || 0.7 }, schwer: { takt: 0.46, tempo: 91, gas: 0.7 } };
   const HIN = 760, HER = 620, PANNE = 3, ZWERG = 9;
   const ROT = ['#d3122f', '#b30d26', '#ef2f49'], BUNT = ['#ff6b98', '#ffd84d', '#2fd6b5', '#a14bff', '#3d9df2'];
   const RUFE = [null, null, 'Doppelt gemäht!', 'Hackbraten!', 'Gulasch für alle!', 'Totales Muhssaker!'];
@@ -51,7 +51,7 @@
       // Flecken bleiben für den Rest der Runde auf dem Rasen
       const rasen = M.el('canvas', { width: R - L, height: BAHN * 5 + 30 }), rg = rasen.getContext('2d');
       const fleck = (x, y, r) => { rg.globalAlpha = 0.85; A.blob(rg, x - L, y - OBEN, r, r * 0.45, M.pick(farben)); for (let i = 0; i < 3; i++) A.blob(rg, x - L + M.rnd(-2, 2) * r, y - OBEN + M.rnd(-0.8, 0.8) * r, r * 0.22, r * 0.12, M.pick(farben)); rg.globalAlpha = 1; };
-      const MENGE = M.clamp((players.length / 30) ** (T.hoch || 0.25), 1, 1.8); // große Chats: etwas mehr Luft zwischen den Herden
+      const MENGE = M.clamp((players.length / 30) ** (T.hoch || 0.55), 1, 2.4); // große Chats: etwas mehr Luft zwischen den Herden
       const mb = { x: HEIM, b: 2, y: fuss(2), art: 'heim', t: 0, serie: 0 }, gemaeht = Array(5).fill(HEIM);
       let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
@@ -82,12 +82,12 @@
         mb.t += dt;
         if (mb.art === 'heim') { mb.x = HEIM; mb.b = ziel; mb.y += (fuss(mb.b) - mb.y) * Math.min(1, dt * 16); }
         else if (mb.art === 'hin') {
-          mb.y = fuss(mb.b); mb.x += HIN * dt; gemaeht[mb.b] = Math.max(gemaeht[mb.b], mb.x);
+          mb.y = fuss(mb.b); mb.x += HIN * lv.gas * dt; gemaeht[mb.b] = Math.max(gemaeht[mb.b], mb.x);
           for (const k of kuehe) if (!k.tot && k.b === mb.b && k.x < mb.x + 78 && k.x > mb.x - 50) maehen(k);
           if (gnom && gnom.b === mb.b && mb.x + 70 > gnom.x) { mb.art = 'panne'; mb.t = 0; mb.zettel = M.ei(5); fx.burst(gnom.x, fuss(gnom.b) - 30, { n: 40, colors: ['#e8364f', '#3d6df2', '#fff', '#8d93a8'] }); pops.push({ s: `Zwerg von ${M.nm(gnom.p)}!`, l: mb.zettel ? 0.8 : 2 }); gnom = null; zwergIn = ZWERG; wackel = 1; M.sfx.bad(); }
           else if (mb.x > R - 70) mb.art = 'her';
         } else if (mb.art === 'panne') { if (mb.t > PANNE) mb.art = 'her'; }
-        else if ((mb.x -= HER * dt) <= HEIM) { mb.x = HEIM; mb.art = 'heim'; }
+        else if ((mb.x -= HER * lv.gas * dt) <= HEIM) { mb.x = HEIM; mb.art = 'heim'; }
         for (let i = kuehe.length - 1; i >= 0; i--) if (kuehe[i].tot) kuehe.splice(i, 1);
         if (ende && (ende -= dt) <= 0 && !fertig) { fertig = true; finish({ win: sieg, title: sieg ? 'Sauber gemäht!' : 'Der Salat ist weg!', text: `${tote} ${tote === 1 ? 'Kuh wurde' : 'Kühe wurden'} gemäht. ${sieg ? `Vom Salat ${blatt === 1 ? 'ist 1 Kopf' : `sind ${blatt} Köpfe`} übrig.` : 'Guten Appetit, Chat!'}`, lists: [{ title: 'Satt geworden', names: liste(satt) }, { title: 'Hackfleisch', names: liste(hack) }] }); }
         // Bild
