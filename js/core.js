@@ -1,0 +1,150 @@
+/* Gemeinsame Helfer. Alles hängt am globalen Objekt MUH (klassische Skripte, kein Build nötig). */
+window.MUH = { games: [] };
+(() => {
+  'use strict';
+  const M = window.MUH;
+
+  /* ---------- Echter Zufall (nur hierüber werden Gewinner bestimmt) ---------- */
+  // Gleichverteilte Ganzzahl 0..n-1. Verwirft Werte am Rand, damit kein Modulo-Bias entsteht.
+  M.randInt = (n) => {
+    if (!Number.isInteger(n) || n < 1 || n > 0x100000000) throw new RangeError('randInt: ungültiges n ' + n);
+    const limit = Math.floor(0x100000000 / n) * n;
+    const buf = new Uint32Array(1);
+    do crypto.getRandomValues(buf); while (buf[0] >= limit);
+    return buf[0] % n;
+  };
+  // Fisher-Yates mit kryptografischem Zufall, gibt eine neue Liste zurück.
+  M.shuffle = (list) => {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = M.randInt(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  M.pick = (list) => list[M.randInt(list.length)];
+
+  /* ---------- Zufall aus einem Text (gleicher Text = gleiche Folge, auf jedem Gerät) ---------- */
+  M.hash = (str) => {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    return a >>> 0;
+  };
+  M.seeded = (str) => {
+    let s = M.hash(str);
+    return () => {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /* ---------- Kleinkram ---------- */
+  M.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  M.lerp = (a, b, t) => a + (b - a) * t;
+  M.rnd = (lo, hi) => lo + Math.random() * (hi - lo); // nur für Optik und Spielverhalten, nie für Verlosungen
+  M.ease = (t) => 1 - Math.pow(1 - t, 3);
+  M.time = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  // el('div.klasse', {onclick, title, style:{}}, kind, 'text', ...). Texte werden nie als HTML gelesen.
+  M.el = (spec, attrs, ...kids) => {
+    const [tag, ...cls] = spec.split('.');
+    const node = document.createElement(tag || 'div');
+    if (cls.length) node.className = cls.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (k === 'style') Object.assign(node.style, v);
+      else if (k in node && k !== 'list') node[k] = v;
+      else node.setAttribute(k, v);
+    }
+    node.append(...kids.flat().filter((x) => x != null && x !== false));
+    return node;
+  };
+
+  M.store = {
+    get(key, def) { try { const v = localStorage.getItem('muh.' + key); return v == null ? def : JSON.parse(v); } catch { return def; } },
+    set(key, val) { try { localStorage.setItem('muh.' + key, JSON.stringify(val)); } catch { /* privater Modus */ } },
+  };
+
+  /* ---------- Töne (kurz, synthetisch, abschaltbar) ---------- */
+  let ac = null;
+  M.muted = M.store.get('muted', false);
+  M.setMuted = (m) => { M.muted = m; M.store.set('muted', m); };
+  const tone = (from, to, dur, type = 'sine', vol = 0.12, delay = 0) => {
+    if (M.muted) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ac.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch { /* ohne Ton weiterspielen */ }
+  };
+  M.sfx = {
+    plop: () => tone(300, 700, 0.12),
+    good: () => { tone(520, 540, 0.12, 'triangle'); tone(780, 800, 0.18, 'triangle', 0.12, 0.1); },
+    bad: () => tone(240, 90, 0.35, 'sawtooth', 0.06),
+    tick: () => tone(900, 850, 0.04, 'square', 0.03),
+    splash: () => tone(500, 120, 0.25, 'triangle'),
+    muh: () => { tone(165, 210, 0.25, 'sawtooth', 0.05); tone(210, 120, 0.7, 'sawtooth', 0.06, 0.22); },
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.28, 'triangle', 0.12, i * 0.12)),
+  };
+
+  /* ---------- Zeichenfläche: immer 1600x900 Einheiten, skaliert passend ---------- */
+  M.W = 1600; M.H = 900;
+  // frame(g, dt, t) wird pro Bild gerufen. Gibt {canvas, mouse:{x,y,down}, stop()} zurück.
+  M.scene = (stage, frame, on = {}) => {
+    const canvas = M.el('canvas.scene');
+    stage.append(canvas);
+    const g = canvas.getContext('2d');
+    const mouse = { x: 800, y: 450, down: false };
+    let scale = 1, raf = 0, last = 0, t = 0, dead = false;
+    const fit = () => {
+      const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+      const s = Math.min(w / M.W, h / M.H), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.width = M.W * s + 'px'; canvas.style.height = M.H * s + 'px';
+      canvas.width = Math.max(1, Math.round(M.W * s * dpr)); canvas.height = Math.max(1, Math.round(M.H * s * dpr));
+      scale = canvas.width / M.W;
+    };
+    const ro = new ResizeObserver(fit); ro.observe(stage); fit();
+    const move = (e) => {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = (e.clientX - r.left) / r.width * M.W; mouse.y = (e.clientY - r.top) / r.height * M.H;
+    };
+    const down = (e) => { if (e.button) return; move(e); mouse.down = true; on.down && on.down(mouse.x, mouse.y); };
+    const up = (e) => { if (!mouse.down) return; move(e); mouse.down = false; on.up && on.up(mouse.x, mouse.y); };
+    canvas.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    const loop = (now) => {
+      if (dead) return;
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; t += dt;
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.clearRect(0, 0, M.W, M.H);
+      g.lineJoin = g.lineCap = 'round';
+      frame(g, dt, t);
+    };
+    raf = requestAnimationFrame(loop);
+    return {
+      canvas, mouse,
+      stop() {
+        dead = true; cancelAnimationFrame(raf); ro.disconnect();
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        canvas.remove();
+      },
+    };
+  };
+})();

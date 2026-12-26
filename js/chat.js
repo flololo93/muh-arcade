@@ -1,0 +1,124 @@
+/* Liest den Twitch-Chat anonym mit (nur lesen, kein Login) und kann Testzuschauer simulieren. */
+(() => {
+  'use strict';
+  const M = window.MUH;
+  const BOTS = new Set(['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot',
+    'soundalerts', 'botrixoficial', 'kofistreambot', 'tangiabot', 'own3d', 'mixitupapp', 'pokemoncommunitygame', 'blerp', 'streamstickers']);
+  const FARBEN = ['#ff6b8b', '#ff9f43', '#e8b400', '#3fbf6b', '#22b8b0', '#3d9df2', '#7a6cf0', '#c45fe0', '#f0569a', '#8a9a2b'];
+  M.colorFor = (name) => FARBEN[M.hash(name) % FARBEN.length];
+
+  const unescapeTag = (v) => v.replace(/\\(.)/g, (_, c) => ({ s: ' ', ':': ';', r: '\r', n: '\n' }[c] || c));
+
+  // Zerlegt eine IRC-Zeile in {tags, prefix, command, params}
+  M.parseIrc = (line) => {
+    const tags = {};
+    let rest = line, prefix = '';
+    if (rest[0] === '@') {
+      const i = rest.indexOf(' ');
+      for (const part of rest.slice(1, i).split(';')) {
+        const e = part.indexOf('=');
+        tags[e < 0 ? part : part.slice(0, e)] = e < 0 ? '' : unescapeTag(part.slice(e + 1));
+      }
+      rest = rest.slice(i + 1).trimStart();
+    }
+    if (rest[0] === ':') { const i = rest.indexOf(' '); prefix = rest.slice(1, i); rest = rest.slice(i + 1); }
+    const t = rest.indexOf(' :');
+    const params = (t < 0 ? rest : rest.slice(0, t)).split(' ').filter(Boolean);
+    if (t >= 0) params.push(rest.slice(t + 2));
+    return { tags, prefix, command: params.shift() || '', params };
+  };
+
+  // Macht aus einer Zeile eine Nachricht für die Spiele (oder null).
+  M.toMessage = (irc, channel) => {
+    if (irc.command !== 'PRIVMSG') return null;
+    const login = irc.prefix.split('!')[0].toLowerCase();
+    // Unsichtbare Zeichen entfernen, die Erweiterungen wie 7TV an doppelte Nachrichten hängen
+    const text = (irc.params[1] || '').replace(/^\x01ACTION |\x01$/g, '').replace(/[\u{E0000}-\u{E007F}\u034f\u200b-\u200d\u2060\ufeff]/gu, '').trim();
+    if (!login || !text || BOTS.has(login)) return null;
+    const words = text.toLowerCase().split(/\s+/);
+    return {
+      user: {
+        id: irc.tags['user-id'] || login, login, name: irc.tags['display-name'] || login,
+        color: irc.tags.color || M.colorFor(login), isStreamer: login === channel, isTest: false,
+      },
+      text, cmd: words[0][0] === '!' ? words[0].slice(1) : '', args: words.slice(1),
+    };
+  };
+
+  /* ---------- Verteiler ---------- */
+  const subs = { message: new Set(), status: new Set(), ban: new Set(), testoff: new Set() };
+  const emit = (type, data) => { for (const fn of [...subs[type]]) fn(data); };
+  const chat = M.chat = {
+    channel: '', status: 'aus', testing: false, demo: null,
+    on(type, fn) { subs[type].add(fn); return () => subs[type].delete(fn); },
+    inject: (msg) => emit('message', msg),
+  };
+  const setStatus = (s) => { chat.status = s; emit('status', s); };
+
+  /* ---------- Verbindung ---------- */
+  let ws = null, retry = 0, timer = 0, joinTimer = 0;
+  chat.disconnect = () => {
+    clearTimeout(timer); clearTimeout(joinTimer);
+    if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; ws.close(); ws = null; }
+    setStatus('aus');
+  };
+  chat.connect = (input) => {
+    const channel = String(input || '').trim().toLowerCase().replace(/^(https?:\/\/)?(www\.|m\.)?twitch\.tv\//, '').replace(/^[@#]/, '').split(/[/?]/)[0];
+    chat.disconnect();
+    chat.channel = channel;
+    if (!/^[a-z0-9_]{2,25}$/.test(channel)) { setStatus('ungültig'); return; }
+    M.store.set('channel', channel);
+    open();
+  };
+  const open = () => {
+    setStatus('verbinde');
+    const sock = ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    sock.onopen = () => {
+      sock.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      sock.send('PASS SCHMOOPIIE');
+      sock.send('NICK justinfan' + (10000 + M.randInt(80000)));
+      sock.send('JOIN #' + chat.channel);
+      // Unbekannte Kanäle beantwortet Twitch einfach gar nicht
+      joinTimer = setTimeout(() => setStatus('nicht gefunden'), 8000);
+    };
+    sock.onmessage = (ev) => {
+      for (const line of String(ev.data).split('\r\n')) {
+        if (!line) continue;
+        const irc = M.parseIrc(line);
+        if (irc.command === 'PING') sock.send('PONG :' + (irc.params[0] || 'tmi.twitch.tv'));
+        else if (irc.command === 'ROOMSTATE') { clearTimeout(joinTimer); retry = 0; if (chat.status !== 'verbunden') setStatus('verbunden'); }
+        else if (irc.command === 'RECONNECT') sock.close();
+        else if (irc.command === 'CLEARCHAT' && irc.params[1]) emit('ban', { login: irc.params[1].toLowerCase(), id: irc.tags['target-user-id'] || '' });
+        else { const msg = M.toMessage(irc, chat.channel); if (msg) emit('message', msg); }
+      }
+    };
+    sock.onclose = () => {
+      clearTimeout(joinTimer);
+      setStatus('getrennt');
+      timer = setTimeout(open, Math.min(30000, 1000 * 2 ** retry++));
+    };
+  };
+
+  /* ---------- Testzuschauer ---------- */
+  const A = ['Milch', 'Glocken', 'Wiesen', 'Flecken', 'Heu', 'Sahne', 'Kuschel', 'Turbo', 'Mitternachts', 'Klee', 'Butter', 'Schoko'];
+  const B = ['Berta', 'Mieze', 'Baron', 'Hilde', 'Peter', 'Kalb', 'Ritter', 'Fee', 'Toast', 'Emma', 'Horst', 'Lotte'];
+  const PLAUSCH = ['hahaha', 'Muuuh!', 'gg', 'wie süß', 'LUL', 'los gehts', 'das war knapp', 'nochmal!', 'ich glaub an dich', 'KEKW', 'so eine schöne Kuh'];
+  let users = [], testTimer = 0;
+  chat.setTest = (on, count = 40, perSecond = 6) => {
+    clearInterval(testTimer);
+    const was = chat.testing;
+    chat.testing = on;
+    if (!on) { if (was) emit('testoff'); return; }
+    users = Array.from({ length: count }, (_, i) => {
+      const name = A[i % A.length] + B[Math.floor(i / A.length + i) % B.length] + (i >= 12 ? i : '');
+      return { id: 'test:' + i, login: name.toLowerCase(), name, color: M.colorFor(name), isStreamer: false, isTest: true };
+    });
+    testTimer = setInterval(() => {
+      const user = users[Math.floor(Math.random() * users.length)];
+      // chat.demo(user) liefert passenden Text für das laufende Spiel; sonst wird geplaudert
+      const text = (chat.demo && Math.random() < 0.85 && chat.demo(user)) || PLAUSCH[Math.floor(Math.random() * PLAUSCH.length)];
+      const words = text.toLowerCase().split(/\s+/);
+      emit('message', { user, text, cmd: words[0][0] === '!' ? words[0].slice(1) : '', args: words.slice(1) });
+    }, 1000 / perSecond);
+  };
+})();

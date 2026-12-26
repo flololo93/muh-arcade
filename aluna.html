@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geheime Karte für Aluna</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/seiten.css">
+</head>
+<body class="seite-body">
+<main class="seite karte-oben">
+  <canvas id="kuh" width="630" height="450" aria-hidden="true"></canvas>
+  <form class="box" id="form">
+    <h1>Alunas Geheimkarte</h1>
+    <p>Dieses Fenster nicht im Stream zeigen!</p>
+    <label id="pwfeld">Passwort<input id="pw" type="password" autocomplete="current-password"></label>
+    <label>Code vom Spiel<input id="code" class="code" placeholder="T-7KQ" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <p class="err" id="err" role="alert"></p>
+    <button class="big">Karte zeigen</button>
+    <button type="button" id="forget" hidden>Passwort auf diesem Gerät vergessen</button>
+  </form>
+  <section class="box geheim" id="out" aria-live="polite" hidden></section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/geheim.js"></script>
+<script>
+(() => {
+  'use strict';
+  const M = MUH, { el } = M, G = M.geheim, $ = (id) => document.getElementById(id);
+  const g = $('kuh').getContext('2d'); g.lineJoin = g.lineCap = 'round'; M.art.cowHead(g, 315, 240, 330, {});
+  let seen = '';
+  const pwUi = () => { const has = !!G.password(); $('pwfeld').hidden = has; $('forget').hidden = !has; };
+  const card = async (code) => {
+    const pw = G.password();
+    seen = code + '|' + pw;
+    const c = G.CARDS[await G.tabuIndex(pw, code)];
+    if (seen !== code + '|' + pw) return;
+    $('code').value = code; $('err').textContent = '';
+    $('out').replaceChildren(el('p', null, 'Bring den Chat dazu, das zu schreiben:'), el('p.wort', null, c.word), el('p', null, 'Diese Wörter darfst du nicht sagen, das geheime Wort natürlich auch nicht:'),
+      el('ul.tabuliste', null, c.tabu.map((w) => el('li', null, w))), el('p', null, 'Karte zu Code ' + code));
+    $('out').hidden = false; pwUi();
+  };
+  $('form').onsubmit = (e) => {
+    e.preventDefault();
+    if (!G.canCrypt()) { $('err').textContent = 'Bitte über https öffnen.'; return; }
+    const pw = G.password() || $('pw').value, code = G.cleanCode($('code').value);
+    if (pw.length < 8) { $('err').textContent = 'Gib das Passwort ein, das du im Spiel festgelegt hast (mindestens 8 Zeichen).'; return; }
+    if (code[0] !== 'T') { $('err').textContent = 'Der Code sieht aus wie T-7KQ und steht groß im Spiel.'; return; }
+    if (!G.password()) G.setPassword(pw);
+    $('pw').value = ''; card(code);
+  };
+  $('forget').onclick = () => { G.setPassword(''); $('out').hidden = true; seen = ''; pwUi(); };
+  // Im selben Browser wechselt die Karte von allein mit
+  let last = '';
+  const follow = () => { pwUi(); const code = G.cleanCode(M.store.get('geheim.code', '')); if (code && G.password() && G.canCrypt() && code + G.password() !== last) { last = code + G.password(); card(code); } };
+  G.follow(follow); follow();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zufallstest</title><link rel="stylesheet" href="../css/style.css">
+<style>body{display:block;overflow:auto;padding:24px;background:var(--sky)}main{max-width:860px;margin:auto;background:var(--milk);border:var(--line);border-radius:30px;padding:28px}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{text-align:left;padding:8px;border-bottom:2px solid var(--pink)}.ok{color:var(--leaf);font-weight:700}.no{color:#c02040;font-weight:700}#bars{display:flex;align-items:flex-end;gap:2px;height:150px}#bars i{flex:1;background:var(--rose)}</style></head>
+<body><main><h1>Ist die Auslosung wirklich zufällig?</h1>
+<p>Diese Seite lost sehr oft mit demselben Generator wie die Verlosungen und prüft per Chi-Quadrat-Test, ob alle gleich oft gewinnen. Ein einzelner fairer Test schlägt mit einer Chance von 1 zu 1000 trotzdem fehl. Dann einfach neu laden.</p>
+<table><thead><tr><th>Test</th><th>Ziehungen</th><th>Chi-Quadrat</th><th>Grenze</th><th>Ergebnis</th></tr></thead><tbody id="rows"></tbody></table>
+<h3>Gewinne je Startplatz bei 50 Namen</h3><p id="range"></p><div id="bars"></div><p id="sum" role="status">Rechnet …</p></main>
+<script src="../js/core.js"></script>
+<script>
+const wait = () => new Promise((r) => setTimeout(r));
+// Grenze für 99,9 % (Näherung nach Wilson und Hilferty)
+const limit = (df) => df * Math.pow(1 - 2 / (9 * df) + 3.0902 * Math.sqrt(2 / (9 * df)), 3);
+const results = [];
+async function run(name, cells, draws, one) {
+  const c = new Array(cells).fill(0);
+  for (let i = 0; i < draws; i++) { c[one()]++; if (i % 5000 === 0) await wait(); }
+  return check(name, cells, draws, c);
+}
+function check(name, cells, draws, c) {
+ 
+  const e = draws / cells, chi = c.reduce((s, x) => s + (x - e) ** 2 / e, 0), lim = limit(cells - 1), ok = chi < lim;
+  results.push({ name, chi, lim, ok });
+  const tr = MUH.el('tr', null, ...[name, draws.toLocaleString('de-DE'), chi.toFixed(1), lim.toFixed(1)].map((x) => MUH.el('td', null, x)), MUH.el('td.' + (ok ? 'ok' : 'no'), null, ok ? 'gleichmäßig' : 'auffällig'));
+  document.getElementById('rows').append(tr);
+  return c;
+}
+(async () => {
+  for (const n of [2, 6, 50, 1000]) await run(`Zahl aus ${n}`, n, 300000, () => MUH.randInt(n));
+  const list = [...Array(50).keys()];
+  const last = new Array(50).fill(0); // Erster und letzter Platz aus denselben 60.000 Ziehungen
+  const c = await run('Gewinner aus 50 Namen', 50, 60000, () => { const o = MUH.shuffle(list); last[o[49]]++; return o[0]; });
+  check('Letzter Platz aus 50 Namen', 50, 60000, last);
+  const perms = {}; let k = 0; const all = []; const rec = (a, r) => r.length ? r.forEach((x, i) => rec([...a, x], r.filter((_, j) => j !== i))) : all.push(a.join('')); rec([], [0, 1, 2, 3]); all.forEach((p) => { perms[p] = k++; });
+  await run('Alle 24 Reihenfolgen von 4 Namen', 24, 120000, () => perms[MUH.shuffle([0, 1, 2, 3]).join('')]);
+  document.getElementById('range').textContent = `Erwartet sind je 1200 Gewinne. Gemessen: ${Math.min(...c)} bis ${Math.max(...c)}.`;
+  const max = Math.max(...c); document.getElementById('bars').append(...c.map((x) => MUH.el('i', { style: { height: x / max * 100 + '%' }, title: String(x) })));
+  const ok = results.every((r) => r.ok); const s = document.getElementById('sum'); s.textContent = ok ? 'Alle Tests bestanden.' : 'Mindestens ein Test ist auffällig.'; s.className = ok ? 'ok' : 'no'; window.RESULT = { ok, results };
+})();
+</script></body></html>
