@@ -24,7 +24,7 @@
         const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < 92 && y > l.y - 135 && y < l.y + 34);
         if (i < 0) { ruhe = 0.32; M.sfx.tick(); return; }
         const k = kuh[i]; k.aus = 0.55; ruhe = 0.12; fx.burst(LOCH[i].x, LOCH[i].y - 90, { n: 18, speed: 240 });
-        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
+        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); if (beulen.get(k.p.id) > 1 && !pops.some((p) => p.g) && M.ei(8)) pops.push({ s: M.extra.beule, x: 805, y: 838, l: 2.6, c: C.berry, g: 27 }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
       };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) { rest -= dt; jetzt += dt; if (rest <= 0) ende = 1.6; }
@@ -48,7 +48,7 @@
           }
           A.box(g, l.x - 24, l.y + 18, 48, 42, 13, C.milk, 4); A.label(g, String(i + 1), l.x, l.y + 40, 30, C.rose, null);
         }
-        fx.draw(g, dt); for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.l -= dt) <= 0) { pops.splice(i, 1); continue; } A.label(g, p.s, p.x, p.y - (1 - p.l) * 20, 34, p.c); }
+        fx.draw(g, dt); for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.l -= dt) <= 0) { pops.splice(i, 1); continue; } A.label(g, p.s, p.x, p.g ? p.y : p.y - (1 - p.l) * 20, p.g || 34, p.c); }
         hx = botAn ? hx : scene.mouse.x; hy = botAn ? hy : scene.mouse.y; hammer(g, hx, hy, schlag > 0 ? Math.sin(schlag / 0.22 * Math.PI) : 0);
         const pro = a + c ? a / (a + c) : 1; A.box(g, 330, 14, 410, 62, 20, C.milk, 4); A.label(g, `Erwischt ${Math.floor(pro * 100)} %`, 350, 46, 26, C.ink, null, 'left'); A.box(g, 555, 34, 170, 22, 9, '#fff', 3); if (pro > 0.12) A.box(g, 555, 34, 170 * pro, 22, 9, pro * 100 >= quote ? C.mint : C.rose, 3); g.fillStyle = C.ink; g.fillRect(553 + quote * 1.7, 26, 5, 38);
         A.box(g, 1120, 14, 130, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1185, 46, 32, C.ink, null);
