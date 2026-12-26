@@ -80,7 +80,7 @@
         if (stark > 0) { d.tot = true; fx.burst(d.x, d.y - 15, { n: 20 }); M.sfx.plop(); return; }
         if (heil > 0 || jubel || ende) return;
         if (T.log) (M.kongLog = M.kongLog || []).push([d.art, a.leiter ? 'Leiter' : a.luft ? 'Sprung' : 'Boden', d.leiter ? 'fL' : d.fall ? 'fF' : ''].join(' '));
-        herzen--; heil = T.heil || 0.75; if (d.p !== BULLE) plus(treffer, d.p); d.tot = true; a.leiter = null; a.luft = true; a.vy = -260; fx.burst(a.x, a.y - 30, { n: 30 }); M.sfx.bad(); pops.push({ s: `${M.nm(d.p)} trifft!`, x: a.x, y: a.y - 90, l: 1.8 });
+        herzen--; heil = T.heil || 1.1; if (d.p !== BULLE) plus(treffer, d.p); d.tot = true; a.leiter = null; a.luft = true; a.vy = -260; fx.burst(a.x, a.y - 30, { n: 30 }); M.sfx.bad(); pops.push({ s: `${M.nm(d.p)} trifft!`, x: a.x, y: a.y - 90, l: 1.8 });
         if (herzen <= 0) { ende = 2.4; M.sfx.muh(); }
       };
       // Was auf der Etage darüber rollt, trifft weder beim Springen noch weit unten auf der Leiter
@@ -123,14 +123,14 @@
           fassPause -= dt; // zwischen zwei Fässern bleibt Platz für einen Sprung
           if ((naechster -= dt) <= 0) { const w = [...will].filter(([, q]) => q.art !== 'fass' || fassPause <= 0).sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0))[0]; if (w) { wirf(w); still = 0; naechster = lv.takt * M.rnd(0.8, 1.2); } }
           if ((still += dt) > lv.takt * 3 && fassPause <= 0) { still = 0; wurfT = 0.5; wurf = null; fassPause = T.fass || 2; neuesFass(BULLE, 5, 545, 0.4); }
-          if (jubel) { if ((jubel -= dt) <= 0) { jubel = 0; Object.assign(a, { x: 500, etage: 0, luft: false, leiter: null, vy: 0 }); a.y = boden(0, 500); heil = 0.5; fuellen(); neuerShaker(); } }
+          if (jubel) { if ((jubel -= dt) <= 0) { jubel = 0; Object.assign(a, { x: 500, etage: 0, luft: false, leiter: null, vy: 0 }); a.y = boden(0, 500); heil = 0.75; fuellen(); neuerShaker(); } }
           else bewege(dt);
           for (let i = dinge.length - 1; i >= 0; i--) {
             const d = dinge[i]; rolle(d, dt); const my = d.art === 'kanne' ? d.y : d.y - d.r;
             if (!d.tot && !(d.warte > 0) && !drueber(d) && Math.abs(d.x - a.x) < d.r + 11 && my + d.r > a.y - FEST && my - d.r < a.y - 4) getroffen(d);
             if (d.tot) dinge.splice(i, 1);
           }
-          if (shaker && !a.leiter && Math.abs(a.x - shaker.x) < 30 && Math.abs(a.y - boden(shaker.i, shaker.x)) < 50) { shaker = null; stark = T.stark || 1.75; M.sfx.good(); pops.push({ s: 'Shaker-Power!', x: a.x, y: a.y - 90, l: 1.4 }); }
+          if (shaker && !a.leiter && Math.abs(a.x - shaker.x) < 30 && Math.abs(a.y - boden(shaker.i, shaker.x)) < 50) { shaker = null; stark = T.stark || 2.6; M.sfx.good(); pops.push({ s: 'Shaker-Power!', x: a.x, y: a.y - 90, l: 1.4 }); }
           if (!jubel && !ende && a.etage === 5 && !a.leiter && a.x < KALB + 40) { kaelber++; M.sfx.win(); fx.burst(KALB, 200, { n: 80 }); jubel = 2; dinge.length = 0; if (kaelber >= ZIEL) { sieg = true; ende = 2.4; } }
           if (rest <= 0 && !ende) { ende = 1.8; M.sfx.bad(); }
         }
