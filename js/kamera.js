@@ -17,6 +17,14 @@
 canvas.ka-greif { cursor: grab; } canvas.ka-zieht { cursor: grabbing; }`));
 
   const klar = (s) => s.toLowerCase().replace(/^@/, '').trim();
+  // Platz 2 und 3 unter dem Banner des Gewinners; null = noch offen oder nicht vorhanden
+  M.platz23 = (g, namen, y, w = 367) => namen.forEach((name, k) => {
+    if (!name) return;
+    const x = k ? 1180 - w : 430, A = M.art, nm = name.length > 20 ? name.slice(0, 19) + '…' : name;
+    A.box(g, x, y, w, 62, 22, M.C.milk, 4); A.label(g, k + 2 + '.', x + 34, y + 33, 30, '#c92f66', null);
+    A.label(g, nm, x + 64, y + 33, Math.min(28, (w - 80) * 1.75 / nm.length), M.C.ink, null, 'left');
+  });
+
   M.kamera = (o) => {
     const { stage } = o, [AX, AY] = o.anker, ab = new AbortController(), sig = { signal: ab.signal };
     const canvas = () => stage.querySelector('canvas.scene');

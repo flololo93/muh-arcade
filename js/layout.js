@@ -12,7 +12,7 @@
     unten: [430, 790, 750, 96],   // Befehle für den Chat
     rechts: [1270, 340, 316, 290], // schmale Listen
   };
-  let zonen = M.store.get('zonen', null) || structuredClone(STANDARD), an = false, brett = null;
+  let an = false, brett = null;
 
   const zeigen = () => {
     if (brett) { brett.remove(); brett = null; }
@@ -22,26 +22,8 @@
     const passe = () => {
       const w = main.clientWidth, h = main.clientHeight, s = Math.min(w / M.W, h / M.H), r = main.getBoundingClientRect();
       Object.assign(brett.style, { left: r.left + (w - M.W * s) / 2 + 'px', top: r.top + (h - M.H * s) / 2 + 'px', width: M.W * s + 'px', height: M.H * s + 'px' });
-      return s;
     };
-    for (const z of Object.values(zonen)) {
-      const setze = () => Object.assign(box.style, { left: z[1] / 16 + '%', top: z[2] / 9 + '%', width: z[3] / 16 + '%', height: z[4] / 9 + '%' });
-      const zieh = (groesse) => (e) => {
-        e.preventDefault(); e.stopPropagation();
-        const s = passe(), x0 = e.clientX, y0 = e.clientY, a = z.slice();
-        const weiter = (m) => {
-          const dx = (m.clientX - x0) / s, dy = (m.clientY - y0) / s;
-          if (groesse) { z[3] = M.clamp(a[3] + dx, 60, M.W - z[1]); z[4] = M.clamp(a[4] + dy, 40, M.H - z[2]); }
-          else { z[1] = M.clamp(a[1] + dx, 0, M.W - z[3]); z[2] = M.clamp(a[2] + dy, 0, M.H - z[4]); }
-          setze();
-        };
-        const los = () => { removeEventListener('pointermove', weiter); removeEventListener('pointerup', los); M.store.set('zonen', zonen); };
-        addEventListener('pointermove', weiter); addEventListener('pointerup', los);
-      };
-      const box = el('div.zone', null, el('span', { title: 'Ziehen zum Verschieben', onpointerdown: zieh(false) }, z[0]), el('i', { title: 'Ziehen für die Größe', onpointerdown: zieh(true) }));
-      setze(); brett.append(box);
-    }
-    brett.append(el('button.zurueck', { onclick: () => { zonen = structuredClone(STANDARD); M.store.set('zonen', zonen); zeigen(); } }, 'Flächen zurücksetzen'));
+    for (const [name, x, y, w, h] of Object.values(STANDARD)) brett.append(el('div.zone', { style: { left: x / 16 + '%', top: y / 9 + '%', width: w / 16 + '%', height: h / 9 + '%' } }, el('span', null, name)));
     document.body.append(brett); passe();
     const ro = new ResizeObserver(() => brett && passe()); ro.observe(main);
   };

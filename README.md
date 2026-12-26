@@ -14,10 +14,10 @@ In der grünen Leiste darunter:
 
 - **Testchat öffnen:** zweites Fenster, in dem du selbst als ein oder mehrere erfundene Zuschauer schreibst. Beide Fenster nebeneinander
   legen, denn ein verdecktes Spielfenster hält der Browser an. Die Streamverzögerung (0 bis 15 s) hält deine Nachrichten zurück.
-- **Zuschauer:** wie viele erfundene Zuschauer mitlaufen. „keine“, wenn nur du den Chat spielst.
+- **Mitspieler:** wie viele erfundene Mitspieler mitlaufen. „keine“, wenn nur du den Chat spielst.
 - **Aluna spielt:** ein Autopilot in drei Stufen übernimmt Alunas Seite, sobald die Runde läuft. Er sieht nur, was auch sie sieht.
-  In der Tabu-Falle kann er nicht locken wie ein Mensch und gibt stattdessen Buchstabenhinweise. In Nur Einmal versteht er nur Tipps,
-  die als Tabuwort auf einer Karte stehen. Bei beiden sagt die Siegquote deshalb wenig über echte Runden.
+  In der Tabu-Falle kann er nicht locken wie ein Mensch und gibt stattdessen Buchstabenhinweise. In Doppelt gemuht versteht er nur Tipps,
+  die als Tabu-Wort auf einer Karte stehen. Bei beiden sagt die Siegquote deshalb wenig über echte Runden.
 - **Messwerte:** Dauer, Ergebnis, Beteiligung und Befehle jeder Testrunde, Siegquoten je Spiel, mit Kopierknopf.
 
 ## Verlosungen
@@ -32,9 +32,10 @@ Ordnerinhalt in ein Repository schieben, dann *Settings → Pages → Deploy fro
 
 ## Geheime Rollen und Wörter
 
-Der Chat öffnet `mitspielen.html` und gibt Rundencode und Twitch-Namen ein (Lügenstall, Nur Einmal). Aluna sieht ihre
-Tabu-Karte im geheimen Fenster oder am Handy über `aluna.html`. Ihr Passwort bleibt im jeweiligen Browser und steht nie im Code.
-Lügenstall und Nur Einmal beruhen auf Fairness: Wer den Code kennt, kann das Wort oder fremde Rollen nachsehen.
+Der Chat öffnet `mitspielen.html` und gibt Rundencode (drei Buchstaben) und Twitch-Namen ein (Lügenstall, Doppelt gemuht).
+In der Tabu-Falle öffnet das Spiel ein eigenes Fenster für Aluna. Es zeigt erst etwas, wenn sie bestätigt, dass es auf dem
+anderen Monitor liegt. Gespeichert wird nichts. Lügenstall und Doppelt gemuht beruhen auf Fairness: Wer den Code kennt,
+kann das Wort oder fremde Hinweise nachsehen.
 
 ## Entwickeln
 

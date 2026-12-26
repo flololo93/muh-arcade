@@ -10,6 +10,7 @@
   const show = (build) => {
     if (view && view.stop) view.stop();
     view = null; chat.demo = null; M.test.place = null;
+    document.body.classList.remove('spielt');
     $('main').replaceChildren();
     view = build($('main')) || {};
   };
@@ -19,10 +20,11 @@
     $('status').textContent = TEXT[chat.status];
     $('status').dataset.s = chat.status;
     $('testbanner').hidden = !chat.testing;
+    document.body.classList.toggle('testet', chat.testing);
     $('test').setAttribute('aria-pressed', chat.testing);
   };
   const initBar = () => {
-    $('channel').value = params.get('channel') || store.get('channel', '');
+    $('channel').value = params.get('channel') || store.get('channel', '') || 'alunahime';
     $('connect').addEventListener('submit', (e) => { e.preventDefault(); chat.connect($('channel').value); });
     $('test').onclick = () => { M.test.toggle(); status(); };
     const mute = () => { $('mute').textContent = M.muted ? 'Ton an' : 'Ton aus'; };
@@ -71,12 +73,11 @@
       hint.textContent = players.size < min ? (min === 1 ? 'Wartet auf Mitspieler' : `Mindestens ${min} nötig`) : '';
     };
     const hint = el('p.hint');
-    const ownBox = el('input', { type: 'checkbox', checked: store.get('own', false), onchange: (e) => store.set('own', e.target.checked) });
 
     const off = [
       chat.on('message', (m) => {
         if ((m.cmd !== keyword && !allBox.checked) || players.has(m.user.id)) return;
-        if (m.user.isStreamer && !ownBox.checked) return;
+        if (m.user.isStreamer) return;
         players.set(m.user.id, m.user); M.sfx.plop(); render();
       }),
       chat.on('ban', (b) => { for (const p of players.values()) if (p.id === b.id || p.login === b.login) players.delete(p.id); render(); }),
@@ -98,11 +99,11 @@
         store.set('keyword', keyword); word.textContent = '!' + keyword;
       },
     })));
-    options.push(el('label.opt.check', null, allBox, 'Jede Nachricht zählt als Beitritt'), el('label.opt.check', null, ownBox, 'Eigener Account darf mitmachen'));
+    options.push(el('label.opt.check', null, allBox, 'Jede Nachricht zählt als Beitritt'));
 
     function go() {
       if (players.size < min) return;
-      play(game, [...players.values()], { ...opts }, { keyword, alles: allBox.checked, eigener: ownBox.checked });
+      play(game, [...players.values()], { ...opts }, { keyword, alles: allBox.checked });
     }
     const log = isDraw && store.get('log', []);
     root.append(el('div.lobby.' + game.cat, null,
@@ -110,10 +111,10 @@
       el('div.join', null, call,
         el('p.num', null, count, isDraw ? ' im Lostopf' : ' dabei', game.late && el('small', null, ' (geht auch noch während der Runde)')),
         chips,
-        el('div.go', null, start, M.hilfe(game), hint, el('button.quiet', { onclick: () => { players.clear(); render(); } }, 'Liste leeren')),
+        el('div.go', null, start, M.hilfe(game), hint, el('button.quiet', { onclick: () => { players.clear(); render(); M.test.place = { ...M.test.place }; } }, 'Liste leeren')),
         el('div.opts', null, options),
-        log && log.length > 0 && el('details.log', null, el('summary', null, 'Letzte Ziehungen'),
-          el('ol', null, log.map((x) => el('li', null, `${x.when}: ${x.name} (1 von ${x.of}, ${x.game})${x.test ? ', Test' : ''}`))))),
+        log && log.length > 0 && el('details.log', null, el('summary', null, 'Letzte Ziehungen'), el('p', null, 'Nur in diesem Browser gespeichert, höchstens 30.'),
+          el('ol', null, log.map((x) => el('li', null, `${x.when}: ${x.name}${x.weitere && x.weitere.length ? `, dann ${x.weitere.join(' und ')}` : ''} (${x.of} im Lostopf, ${x.game})${x.test ? ', Test' : ''}`))))),
       el('div.info.regeln', null, el('ul.rules', null, game.rules.map((r) => el('li', null, r))))));
     render();
     return { stop: () => off.forEach((f) => f()) };
@@ -122,14 +123,15 @@
   /* ---------- Spiel läuft ---------- */
   const play = (game, players, opts, bei) => show((root) => {
     const stage = el('div.stage'); root.append(stage);
+    document.body.classList.add('spielt');
     let ended = false, run = null, offMsg = null, probe = null;
-    const finish = (res) => { if (ended) return; ended = true; M.test.place = { game, run, ende: true }; result(stage, game, players, res, probe); };
+    const finish = (res) => { if (ended) return; ended = true; M.test.place = { game, run, ende: true, sieger: res.winner }; result(stage, game, players, res, probe, order); };
     // Verlosung: Reihenfolge steht hier fest, bevor irgendeine Animation beginnt. order[0] gewinnt.
     let order = null;
     if (game.cat === 'los') {
       order = M.shuffle(players);
       const w = order[0];
-      store.set('log', [{ when: new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' }), name: w.name, of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
+      store.set('log', [{ when: new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' }), name: w.name, weitere: order.slice(1, 3).map((p) => p.name), of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
     }
     run = game.start({ stage, players, order, opts, finish, keyword: bei.keyword, alles: bei.alles }) || {};
     M.hilfe(game, stage);
@@ -139,7 +141,7 @@
     offMsg = chat.on('message', (m) => {
       // Spiele mit late: true lassen Nachzügler herein und bekommen nur Nachrichten von Mitspielern (und Aluna selbst)
       if (game.late && !ended && !dabei.has(m.user.id)) {
-        const beitritt = (m.cmd === bei.keyword || bei.alles) && (!m.user.isStreamer || bei.eigener);
+        const beitritt = (m.cmd === bei.keyword || bei.alles) && !m.user.isStreamer;
         if (beitritt) { dabei.add(m.user.id); players.push(m.user); if (run.join) run.join(m.user); }
         if (!m.user.isStreamer && (!beitritt || m.cmd === bei.keyword)) return;
       }
@@ -149,16 +151,16 @@
   });
 
   /* res für Duelle: {win:true|false (Aluna gewinnt?), title, text, lists:[{title, names:[...]}]}; für Verlosungen: nichts */
-  const result = (stage, game, players, res = {}, probe) => {
+  const result = (stage, game, players, res = {}, probe, order) => {
     M.sfx.win();
     const again = (list) => () => lobby(game, list);
     const panel = el('div.panel');
     if (game.cat === 'los') {
       const w = res.winner;
-      const said = el('p.said', null, `Wartet auf eine Nachricht von ${w.name} …`);
+      const said = el('p.said', null, `${w.name}, bist du da? Schreib was in den Chat!`);
+      const platz = (i) => order[i] && el('div.platz', null, el('span', null, `Platz ${i + 1}`), el('strong', null, order[i].name));
       stage._off = chat.on('message', (m) => { if (m.user.id === w.id) said.textContent = `${w.name}: ${m.text}`; });
-      panel.append(el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', null, w.name), w.isTest && el('p.testnote', null, 'Testzuschauer'),
-        el('p', null, players.length === 1 ? 'War allein im Lostopf' : `Eine Chance von 1 zu ${players.length}`), said,
+      panel.append(el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', null, w.name), order.length > 1 && el('div.plaetze', null, platz(1), platz(2)), said,
         el('div.btns', null, el('button.big', { onclick: again(players.filter((p) => p.id !== w.id)) }, 'Weiter ohne ' + w.name),
           el('button.quiet', { onclick: again(players) }, 'Gleicher Lostopf'), el('button.quiet', { onclick: again() }, 'Neuer Lostopf')));
     } else {

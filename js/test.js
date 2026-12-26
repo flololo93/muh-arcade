@@ -16,12 +16,12 @@
   const closeList = () => { if (list) { list.remove(); list = null; } };
   addEventListener('DOMContentLoaded', () => {
     document.getElementById('testbanner').replaceChildren(
-      el('span', null, 'Testmodus: Die Zuschauer sind erfunden'),
+      el('span', null, 'Testmodus: Die Mitspieler sind erfunden'),
       el('button', { onclick: openChat }, 'Testchat öffnen'),
-      choose('Zuschauer', [0, 10, 40, 100, 200, 400].map((n) => [n, n ? String(n) : 'keine']), T.crowd, (n) => {
+      choose('Mitspieler', [0, 10, 40, 100, 200, 400].map((n) => [n, n ? String(n) : 'keine']), T.crowd, (n) => {
         T.crowd = n; store.set('test.crowd', n); chat.setTest(false); chat.setTest(true, n);
       }),
-      choose('Machen mit', [['wenig', 'wenige (15 %)'], ['mittel', 'mittel (30 %)'], ['viel', 'viele (60 %)']], T.aktiv, (v) => { T.aktiv = v; store.set('test.aktiv', v); chat.setTest(false); chat.setTest(true, T.crowd); }),
+      choose('Spielen aktiv', [['wenig', 'wenige (15 %)'], ['mittel', 'mittel (30 %)'], ['viel', 'viele (60 %)']], T.aktiv, (v) => { T.aktiv = v; store.set('test.aktiv', v); chat.setTest(false); chat.setTest(true, T.crowd); }),
       choose('Aluna spielt', [[-1, 'selbst'], ...STUFEN.map((s, i) => [i, 'automatisch, ' + s])], T.level, (v) => { T.level = v; store.set('test.autopilot', v); }),
       el('button', { onclick: (e) => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); M.zonenVorschau(v); } }, 'Einblendungen zeigen'),
       el('button', { onclick: () => { if (list) closeList(); else document.getElementById('main').parentElement.append(list = el('div.testlist', null, el('div.panel', null, overview(), el('button.big', { onclick: closeList }, 'Schließen')))); } }, 'Messwerte'));

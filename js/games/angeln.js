@@ -5,9 +5,10 @@
   const LI = 440, RE = 1240;                 // Schwimmbereich zwischen Alunas Einblendungen
   const TAU = Math.PI * 2, SURF = 252, FLOOR = 850, WEED = 775, TIP = 118, TOP = SURF + 26;
   // Rundenlänge nach Fischzahl, gemessen mit dem Autopiloten: [Fische, Sekunden]
-  const DAUER = [[1, 18], [5, 24], [12, 27], [20, 28], [40, 28], [70, 39], [100, 43], [200, 64], [400, 90], [1000, 130]];
+  const DAUER = [[1, 18], [5, 24], [12, 27], [20, 28], [40, 28], [70, 39], [100, 43], [200, 72], [400, 99], [1000, 143]];
   const dauer = (n) => { const i = Math.max(1, DAUER.findIndex(([k]) => k >= n)), [a, s] = DAUER[i - 1] || DAUER[0], [b, u] = DAUER[i] || DAUER[DAUER.length - 1]; return Math.round(s + (u - s) * clamp((n - a) / (b - a), 0, 1)); };
-  const QUOTA = { leicht: 0.5, normal: 0.65, schwer: 0.76 };
+  const BLASE = 12; // so viele Sekunden schützt ein geklauter Köder
+  const QUOTA = { leicht: 0.5, normal: 0.62, schwer: 0.7 };
 
   // Die Anglerkuh im Boot, Wasserlinie bei (x,y)
   const boat = (g, x, y, o) => {
@@ -59,10 +60,10 @@
       'Nur beim Einholen beißen Fische an.',
       'Der Chat weicht aus mit !links, !rechts, !hoch und !tief.',
       '!versteck taucht kurz ins Seegras ab.',
-      '!klau stibitzt den Köder. Wer dabei zu nah am Haken ist, landet schnell im Boot.',
+      '!klau stibitzt den Köder. Wer es schafft, ist 12 Sekunden lang in einer Schutzblase sicher.',
       'Aluna gewinnt, wenn sie rechtzeitig genug Fische fängt.',
     ],
-    options: [{ id: 'level', label: 'Schwierigkeit', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: die Hälfte fangen'], ['normal', 'Normal: 62 % fangen'], ['schwer', 'Schwer: 70 % fangen']] }],
 
     icon(g) {
       const gr = g.createLinearGradient(0, 80, 0, 208); gr.addColorStop(0, '#6fd9f2'); gr.addColorStop(1, '#3a8fd0');
@@ -76,7 +77,7 @@
 
     start({ stage, players, opts, finish }) {
       const n = players.length, size = n <= 12 ? 80 : n <= 40 ? 60 : n <= 120 ? 44 : n <= 220 ? 34 : 28;
-      const quota = Math.max(1, Math.ceil(n * (QUOTA[opts.level] || 0.65)));
+      const quota = Math.max(1, Math.ceil(n * (QUOTA[opts.level] || 0.62)));
       const cap = Math.max(1, Math.round(n / (14 + n / 25))), active = new Map();
       // Der Köder hält umso mehr aus, je mehr Zuschauer zuletzt wirklich mitgespielt haben
       let clock = 0, bites = 3;
@@ -85,7 +86,7 @@
       const bg = backdrop(), fx = M.particles();
       const fish = players.map((p, i) => ({
         p, x: rnd(LI + 20, RE - 20), y: rnd(SURF + 90, WEED), vx: rnd(35, 85) * wild * (i % 2 ? 1 : -1), vy: 0, dir: i % 2 ? 1 : -1, ph: rnd(0, 9), turn: rnd(2, 7), ty: rnd(SURF + 90, WEED),
-        state: 'frei', dash: 0, dx: 0, dy: 0, hide: 0, hideCd: 0, bite: 0, biteCd: 0, dizzy: 0, flash: 3, loot: 0,
+        state: 'frei', dash: 0, dx: 0, dy: 0, hide: 0, hideCd: 0, bite: 0, biteCd: 0, dizzy: 0, flash: 3, loot: 0, blase: 0,
       }));
       const byId = new Map(fish.map((f) => [f.p.id, f]));
       const hook = { x: 800, y: TOP, state: 'oben', bait: bites, load: [] };
@@ -98,7 +99,7 @@
       const inWater = () => hook.state !== 'oben';
 
       const swim = (f, dt, t) => {
-        for (const k of ['dash', 'hide', 'hideCd', 'bite', 'biteCd', 'dizzy', 'flash']) f[k] = Math.max(0, f[k] - dt);
+        for (const k of ['dash', 'hide', 'hideCd', 'bite', 'biteCd', 'dizzy', 'flash', 'blase']) f[k] = Math.max(0, f[k] - dt);
         let vx = f.vx, vy = clamp((f.ty - f.y) * 0.4, -35, 35);
         if ((f.turn -= dt) < 0) { f.turn = rnd(3, 8); f.ty = rnd(SURF + 80, WEED); if (Math.random() < 0.4) f.vx *= -1; }
         if (f.dizzy) { vx = Math.sin(t * 9) * 20; vy = 0; }
@@ -108,9 +109,9 @@
           const dx = hook.x - f.x, dy = hook.y - f.y, d = Math.hypot(dx, dy) || 1;
           vx = dx / d * 340; vy = dy / d * 340;
           if (d < 24) {
-            hook.bait--; f.loot++; f.bite = 0; f.dizzy = 1.3; f.flash = 4;
-            pop('Schmatz!', f.x, f.y - 30, C.mango); fx.burst(f.x, f.y, { n: 8, colors: [C.rose, '#fff'], speed: 130, gravity: 0 }); M.sfx.plop();
-            say(`${f.p.name} klaut Köder`, '#c96a00');
+            hook.bait--; f.loot++; f.bite = 0; f.dizzy = 0.5; f.blase = BLASE; f.flash = 6;
+            pop('Schmatz! Schutzblase!', f.x, f.y - 30, C.mango); fx.burst(f.x, f.y, { n: 8, colors: [C.rose, '#fff'], speed: 130, gravity: 0 }); M.sfx.plop();
+            say(`${f.p.name.slice(0, 13)} klaut: ${BLASE} s sicher`, '#c96a00');
             if (!hook.bait) { pop('Köder weg!', hook.x, hook.y - 60, C.rose, 46); feel('sad', 1.6); M.sfx.bad(); }
           }
         }
@@ -138,8 +139,8 @@
         const names = (l) => l.map((f) => f.p.name), win = caught >= quota;
         const got = fish.filter((f) => f.state === 'weg'), free = fish.filter((f) => f.state !== 'weg'), thieves = fish.filter((f) => f.loot).sort((a, b) => b.loot - a.loot);
         finish({
-          win, title: win ? 'Petri Heil!' : 'Entwischt!', text: `${caught} von ${n} gefangen, nötig waren ${quota}.`,
-          lists: [{ title: 'Gefangen', names: names(got) }, { title: 'Entkommen', names: names(free) }, { title: 'Köderdiebe', names: names(thieves.slice(0, 10)) }],
+          win, title: win ? 'Volles Boot!' : 'Entwischt!', text: `${caught} von ${n} gefangen, nötig waren ${quota}.`,
+          lists: [{ title: 'Gefangen', names: names(got) }, { title: 'Entkommen', names: names(free) }, { title: 'Köderdiebe', names: thieves.slice(0, 10).map((f) => `${f.p.name} (${f.loot}×)`) }],
         });
       };
 
@@ -166,7 +167,7 @@
           const limit = turbo ? cap * 2 : cap, r = reach * (turbo ? 1.4 : 1);
           if (hook.bait) for (const f of fish) {
             if (hook.load.length >= limit) break;
-            if (f.state !== 'frei' || (f.hide && f.y > WEED - 10) || Math.hypot(f.x - hook.x, f.y - hook.y) > r) continue;
+            if (f.state !== 'frei' || f.blase || (f.hide && f.y > WEED - 10) || Math.hypot(f.x - hook.x, f.y - hook.y) > r) continue;
             f.state = 'haken'; f.flash = 9; hook.load.push(f); M.sfx.plop();
             fx.burst(f.x, f.y, { n: 8, speed: 170, gravity: 0 }); if (n <= 60 || hook.load.length === 1) pop('Haps!', f.x, f.y - 30);
           }
@@ -216,6 +217,10 @@
         const hooked = f.state === 'haken', hid = f.hide && f.y > WEED - 10;
         g.globalAlpha = hid ? 0.5 : 1;
         paint(g, f.x, f.y, f.p.color, { dir: f.dir, phase: f.ph, cow: M.hash(f.p.id) % 3 === 0, mood: hooked || f.dizzy ? 'dizzy' : hid || f.loot ? 'happy' : 'normal', rot: hooked ? -f.dir * (1.1 + Math.sin(f.ph) * 0.2) : f.dash ? f.dir * f.dy * 0.6 : 0 });
+        if (f.blase && !hooked) { // Schutzblase, blinkt kurz vor dem Platzen
+          const r = size * (0.62 + Math.sin(t * 4 + f.ph) * 0.02);
+          if (f.blase > 2 || Math.sin(t * 16) > -0.2) { g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke(); A.blob(g, f.x - r * 0.45, f.y - r * 0.5, r * 0.2, r * 0.12, '#fff', 0, -0.7); }
+        }
         if (f.bite && !f.dizzy) A.label(g, '!', f.x, f.y - size * 0.55, size * 0.5, C.rose);
         g.globalAlpha = 1;
       };
@@ -263,13 +268,13 @@
 
         // Anzeige
         A.box(g, 320, 14, 330, 52, 20, C.milk, 4); A.fish(g, 354, 40, 44, C.mango, { phase: t * 5 });
-        A.label(g, `${caught} von ${quota}`, 386, 41, 26, C.ink, null, 'left');
+        A.label(g, caught < quota ? `Noch ${quota - caught}` : "Geschafft", 386, 41, 26, C.ink, null, 'left');
         A.box(g, 516, 32, 118, 17, 8, '#fff', 3); if (caught) A.box(g, 516, 32, Math.max(17, 118 * Math.min(1, caught / quota)), 17, 8, C.rose, 3);
         const hot = left < 10 && !end; A.box(g, 1130, 14, 124, 52, 20, hot ? C.rose : C.milk, 4);
         A.label(g, M.time(left), 1192, 41, 34 + (hot ? Math.sin(t * 10) * 2 : 0), C.ink, null);
         A.box(g, 868, 14, 250, 52, 20, C.milk, 4); A.label(g, turbo ? 'Turbo' : 'Köder', 884, 41, 24, turbo ? '#7a2fd0' : C.ink, null, 'left');
-        A.box(g, 962, 32, 140, 17, 8, '#fff', 3); const fill = turbo ? turbo / 9 : hook.bait / bites; if (fill > 0) A.box(g, 962, 32, Math.max(17, 140 * fill), 17, 8, turbo ? C.berry : C.pink, 3);
-        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, m.text.length > 27 ? m.text.slice(0, 26) + '…' : m.text, 1290, 362 + i * 34, 20, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
+        A.box(g, 962, 32, 140, 17, 8, '#fff', 3); if (!hook.bait && !turbo && hook.state !== 'oben') A.label(g, 'Köder leer: Erst hochziehen!', 800, 818, 34, C.rose); const fill = turbo ? turbo / 9 : hook.bait / bites; if (fill > 0) A.box(g, 962, 32, Math.max(17, 140 * fill), 17, 8, turbo ? C.berry : C.pink, 3);
+        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, m.text.length > 32 ? m.text.slice(0, 31) + '…' : m.text, 1286, 362 + i * 34, 19, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
         A.box(g, 430, 846, 750, 42, 18, C.milk, 4); A.label(g, 'Chat:  !links   !rechts   !hoch   !tief   !versteck   !klau', 805, 868, 25, C.ink, null);
         if (count > 0) {
           A.label(g, count >= 1 ? String(Math.floor(count)) : 'Los!', 800, 440, 170 + (count % 1) * 40, C.rose);
@@ -282,7 +287,7 @@
       const autopilot = (dt, lv) => {
         const m = scene.mouse;
         if (lv < 0 || count > 0 || left <= 0 || end) { m.down = false; return; }
-        const miss = [80, 45, 28][lv], seen = fish.filter((f) => f.state === 'frei' && !(f.hide && f.y > WEED - 10));
+        const miss = [80, 45, 28][lv], seen = fish.filter((f) => f.state === 'frei' && !f.blase && !(f.hide && f.y > WEED - 10));
         const put = (x) => { m.x = clamp(x, LI, RE); };
         if (hook.state === 'oben') {
           m.down = false;

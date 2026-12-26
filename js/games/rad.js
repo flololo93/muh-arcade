@@ -32,7 +32,7 @@
   M.games.push({
     id: 'rad', cat: 'los', order: 3, name: 'Glücksrad', min: 1,
     tagline: 'Einmal drehen, ein Name bleibt stehen.',
-    rules: ['Jeder Name bekommt genau ein Feld, und alle Felder sind gleich groß.', 'Die Felder werden vor jeder Drehung neu gemischt.', 'Wo das Rad anhält, wird vor dem Drehen ausgelost.'],
+    rules: ['Alle Felder sind gleich groß.', 'Der Name am Zeiger gewinnt.'],
     icon(g) {
       g.fillStyle = C.sky; g.fillRect(0, 0, 320, 208); A.blob(g, 160, 230, 230, 60, C.grass, 4);
       const n = 10; for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(160, 104); g.arc(160, 104, 90, i * TAU / n + 0.3, (i + 1) * TAU / n + 0.3); g.closePath(); g.fillStyle = colorOf(i, n); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke(); }
@@ -102,7 +102,8 @@
 
         if (stopped && !boom) { boom = true; M.sfx.win(); for (const x of [500, 800, 1100]) fx.burst(x, 400, { n: 60, speed: 480 }); }
         fx.draw(g, dt);
-        if (t > WAIT + D + 2.4 && !over) { over = true; finish({ winner: order[0] }); }
+        if (t > WAIT + D + 1) M.platz23(g, [1, 2].map((k) => (order[k] ? order[k].name : null)), 188, 325);
+        if (t > WAIT + D + 3.4 && !over) { over = true; finish({ winner: order[0] }); }
       });
       return { stop: () => { kam.stop(); scene.stop(); }, kam, marke: () => mark, shown: () => list[idx], info: () => ({ seconds: D }) };
     },

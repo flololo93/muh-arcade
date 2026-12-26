@@ -96,7 +96,7 @@
         else if (irc.command === 'ROOMSTATE') { clearTimeout(joinTimer); retry = 0; if (chat.status !== 'verbunden') setStatus('verbunden'); }
         else if (irc.command === 'RECONNECT') sock.close();
         else if (irc.command === 'CLEARCHAT' && irc.params[1]) emit('ban', { login: irc.params[1].toLowerCase(), id: irc.tags['target-user-id'] || '' });
-        else { const msg = M.toMessage(irc, chat.channel); if (msg) emit('message', msg); }
+        else { const msg = M.toMessage(irc, chat.channel); if (msg && !chat.testing) emit('message', msg); }
       }
     };
     sock.onclose = () => {
@@ -127,7 +127,7 @@
       const lage = () => {
         const p = M.test.place;
         if (!p) return { phase: 'ruhe', runde: ruheKennung };
-        if (p.ende) { p.seit = p.seit || Date.now(); return { phase: Date.now() - p.seit < M.SIM.danachSekunden * 1000 ? 'danach' : 'ruhe', runde: p }; }
+        if (p.ende) { p.seit = p.seit || Date.now(); return { phase: Date.now() - p.seit < M.SIM.danachSekunden * 1000 ? 'danach' : 'ruhe', runde: p, sieger: p.sieger }; }
         return { phase: p.run ? 'spiel' : 'lobby', runde: p };
       };
       const schritt = M.simulation(users, lage, M.test.aktiv);

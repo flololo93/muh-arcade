@@ -23,11 +23,9 @@
 
   M.games.push({
     id: 'ufo', cat: 'los', order: 2, name: 'UFO-Entführung', min: 1,
-    tagline: 'Ein UFO klaut eine Kuh nach der anderen. Die letzte auf der Wiese gewinnt.',
+    tagline: 'Ein UFO klaut eine Kuh nach der anderen.',
     rules: [
-      'Jeder Name ist eine Kuh auf der Wiese.',
-      'Erst geht es schnell, bei den letzten drei wird es spannend.',
-      'Wer übrig bleibt, wird vor dem Start ausgelost. Alle haben die gleiche Chance.',
+      'Die letzte Kuh auf der Wiese gewinnt.',
     ],
     icon(g) {
       const gr = g.createLinearGradient(0, 0, 0, 208); gr.addColorStop(0, '#7b6ad8'); gr.addColorStop(1, '#ffc4dc'); g.fillStyle = gr; g.fillRect(0, 0, 320, 208);
@@ -163,6 +161,7 @@
         if (boom) {
           for (let i = 0; i < 6; i++) A.shaker(g, 480 + i * 130, 880, 95, i, Math.sin(t * 5 + i) * 0.18);
           A.box(g, 430, 140, 750, 160, 44, C.sun, 6); A.label(g, 'Die letzte Kuh auf der Wiese', 805, 178, 30, C.ink, null); const nm = short(cows[0].p.name, 25); A.label(g, nm, 805, 242, Math.min(62, 1150 / nm.length));
+          M.platz23(g, [1, 2].map((k) => (cows[k] ? cows[k].p.name : null)), 314);
           if (Math.random() < dt * 4) fx.burst(M.rnd(200, 1400), M.rnd(150, 450), { n: 22 });
         }
         if (t > end + 3.2 && !over) { over = true; finish({ winner: order[0] }); }

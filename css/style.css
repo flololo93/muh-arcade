@@ -89,12 +89,10 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .runden-log { max-height: 240px; overflow: auto; background: #fff; border-radius: 12px; padding: 8px 12px; } .runden-log p + p { border-top: 2px dotted var(--pink); margin-top: 6px; padding-top: 6px; }
 .testlist { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(74, 44, 77, .55); padding: 16px; }
 
-/* Vorschau von Alunas Einblendungen (nur Testmodus). Nur die Griffe fangen Klicks ab. */
+/* Vorschau von Alunas Einblendungen (nur Testmodus).  */
 .zonen { position: fixed; z-index: 60; pointer-events: none; }
 .zone { position: absolute; background: rgba(60, 50, 70, .62); border: 3px dashed #fff; border-radius: 10px; }
-.zone span { pointer-events: auto; cursor: move; touch-action: none; display: inline-block; background: #3a2140; color: #fff; padding: 2px 12px; border-radius: 6px 0 10px 0; font-weight: 600; }
-.zone i { pointer-events: auto; cursor: nwse-resize; touch-action: none; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; background: #fff; border-radius: 8px 0 6px 0; }
-.zonen .zurueck { position: absolute; left: 6px; top: 6px; pointer-events: auto; font-size: 14px; padding: 2px 12px; }
+.zone span { display: inline-block; background: #3a2140; color: #fff; padding: 2px 12px; border-radius: 6px 0 10px 0; font-weight: 600; }
 
 /* Lobby: alles Wichtige in der freien Mitte zwischen Webcam, Chat und Logos */
 .lobby { grid-template-columns: minmax(0, 1fr); gap: 14px; width: min(47%, 900px); min-width: min(100%, 560px); padding: 16px 0 40px; }
@@ -109,3 +107,11 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 @media (max-width: 860px) { .lobby { width: 100%; padding: 12px; } .join { order: 0; } .lobby .info canvas { width: 110px; } }
 /* Ergebnis ebenfalls in der freien Mitte */
 @media (min-width: 861px) { .overlay .panel { width: 46.5vw; min-width: 560px; padding-inline: 28px; } .overlay .panel .winner { font-size: clamp(40px, 5.4vw, 92px); } }
+
+/* Im Spiel bleiben nur Startseite, Ton und Vollbild. Der Verbindungsstatus erscheint nur bei Problemen. */
+.spielt #test, .spielt #testbanner, .spielt #connect > :not(#status), .spielt #status[data-s=verbunden], .testet.spielt #status { display: none; }
+/* Feste Höhe, damit die Knöpfe darunter nie verrutschen */
+.lobby .chips { height: 190px; max-height: none; align-content: flex-start; }
+.hint { flex-basis: 100%; min-height: 1.45em; } .hint:empty { display: block; }
+.plaetze { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.platz { background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 4px 20px; font-size: 22px; } .platz span { display: block; font-size: 15px; }

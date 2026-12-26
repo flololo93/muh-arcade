@@ -1,17 +1,18 @@
-/* Geheime Infos ohne Server: Beide Seiten rechnen aus Rundencode (+ Name oder Passwort) dasselbe aus. */
+/* Geheime Infos ohne Server: Bühne und Handyseite rechnen aus dem Rundencode (und dem Namen) dasselbe aus.
+   Alunas Tabu-Wort geht nur direkt an das Fenster, das ihr Spiel geöffnet hat. */
 (() => {
   'use strict';
   const M = window.MUH, { el } = M;
   const G = M.geheim = {};
 
-  /* ---------- Rundencodes, z. B. "S-7KQ". Der erste Buchstabe sagt, welches Spiel. ---------- */
-  const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // ohne 0/O und 1/I
-  G.newCode = (prefix) => prefix + '-' + Array.from({ length: 3 }, () => M.pick(ABC)).join('');
-  // Akzeptiert auch "s7kq" oder "S 7KQ". Ungültig = ''.
-  G.cleanCode = (input) => {
-    const c = String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    return /^[TSE][2-9A-HJ-NP-Z]{3}$/.test(c) ? c[0] + '-' + c.slice(1) : '';
-  };
+  /* ---------- Rundencodes: genau drei Buchstaben. Der erste sagt, welches Spiel. ---------- */
+  // Keine Vokale, damit keine Wörter entstehen, und nichts, was man verwechselt (I/L, O/Q, C/G, M/N, U/V, Y)
+  const ABC = 'BDFGHKMPRSTVWXZ', ERSTE = { stall: 'BFKSW', einmal: 'DGHMT' };
+  const PFUI = /SS|KK|HH|XX|SX|KZ|FTZ|FKT|FKF|FGT|SHT|WTF|GTF|KMS|BMS|BDM|BDS|STD|TDS|SDS|WHR|HRS|MTF|KPD|SPD|FDP|DKP|GHB|SHZ|SBH/;
+  G.newCode = (spiel) => { let c; do c = M.pick(ERSTE[spiel]) + M.pick(ABC) + M.pick(ABC); while (PFUI.test(c)); return c; };
+  // Groß, klein und Leerzeichen sind egal. Ungültig = ''.
+  G.cleanCode = (input) => { const c = String(input || '').toUpperCase().replace(/[^A-Z]/g, ''); return c.length === 3 && [...c].every((x) => ABC.includes(x)) && G.codeGame(c) ? c : ''; };
+  G.codeGame = (code) => Object.keys(ERSTE).find((k) => code && ERSTE[k].includes(code[0])) || '';
   G.cleanLogin = (name) => String(name || '').trim().toLowerCase().replace(/^@/, '');
 
   /* ---------- Wörter vergleichen ---------- */
@@ -32,7 +33,7 @@
   };
   G.tooClose = (clue, card) => {
     const c = G.stem(clue);
-    return card.forms.some((f) => { const w = G.stem(f); return c.includes(w) || (c.length >= 4 && w.includes(c)); });
+    return card.forms.some((f) => { const w = G.stem(f); return (w.length < 4 ? c.startsWith(w) : c.includes(w)) || (c.length >= 4 && w.includes(c)); });
   };
 
   /* ---------- Karten: "Wort/weitere Formen: fünf Tabuwörter | weitere erfundene Tipps (nur für Testzuschauer und Autopilot)" ---------- */
@@ -115,33 +116,209 @@ Flugzeug: fliegen, Pilot, Flughafen, Himmel, Flügel | Boeing, Stewardess, Turbu
 Fahrrad/Fahrräder: treten, Pedale, Helm, Reifen, Klingel | Sattel, Kette, Sport, Speiche, Holland, Drahtesel, Lenker, platt
 Trampolin: springen, hüpfen, Garten, hoch, Netz | Kinder, Salto, Sprung, Federn, Sport, Turnen, Spaß, Hof
 Gitarre: Saiten, Musik, spielen, Lagerfeuer, Rock | Akkord, zupfen, Hero, Solo, akustisch, Band, Wonderwall, Plektrum
-Karaoke: singen, Mikrofon, Musik, Text, Bar | schief, Japan, betrunken, Bühne, Freunde, Party, Duett, peinlich`
+Karaoke: singen, Mikrofon, Musik, Text, Bar | schief, Japan, betrunken, Bühne, Freunde, Party, Duett, peinlich
+Traktor: Bauer, Feld, fahren, Reifen, Acker | Anhänger, laut, grün, ziehen
+Heu: Gras, trocken, Scheune, Stroh, Ballen | Futter, Pferd, Sommer
+Glocke: läuten, Kirche, Kuh, Hals, bimmeln | Turm, Ton, Ostern
+Joghurt: Becher, Löffel, Milch, Frucht, Kühlregal | Müsli, natur, Deckel
+Butter: Brot, streichen, Milch, Fett, gelb | Messer, schmelzen, Brezel
+Sahne: Torte, schlagen, Milch, Kuchen, weiß | Kakao, süß, Sprühdose
+Spaghetti: Nudeln, Italien, Tomatensoße, lang, Gabel | Bolognese, drehen, Teller
+Pommes: Kartoffel, Ketchup, frittieren, Salz, Mayo | Freibad, rotweiß, Burger
+Burger: Fleisch, Brötchen, Pommes, Käse, McDonalds | Salat, Patty, Fastfood
+Sushi: Fisch, Reis, Japan, roh, Stäbchen | Lachs, Wasabi, Rolle
+Suppe: Löffel, heiß, Teller, flüssig, Brühe | krank, Nudeln, Topf
+Salat: grün, Gurke, Blätter, Dressing, gesund | Tomate, Schüssel, Essig
+Tomate: rot, Ketchup, Gemüse, rund, Salat | Strauch, Soße, Pizza
+Gurke: grün, Salat, Gemüse, sauer, lang | Glas, Scheibe, Wasser
+Kartoffel: Pommes, Knolle, Püree, schälen, Erde | Chips, Acker, Klöße
+Möhre: orange, Hase, Gemüse, Karotte, knabbern | Augen, Schneemann, Erde
+Knoblauch: Vampir, Zehe, stinken, Geruch, würzen | Döner, Brot, Atem
+Ananas: Pizza, Hawaii, gelb, Frucht, stachelig | Tropen, süß, Dose
+Apfel/Äpfel: Baum, rot, Obst, Schneewittchen, Kern | Mus, Saft, grün
+Zitrone: sauer, gelb, Frucht, Saft, Limo | Tequila, auspressen, Tee
+Kirsche: rot, Kern, Baum, Frucht, Sommer | Paar, Saft, Torte
+Marmelade: Brot, Erdbeere, Frühstück, süß, Glas | Toast, kochen, Oma
+Honig: Biene, süß, Tee, gelb, Bär | klebrig, Brot, Glas
+Nutella: Brot, Schokolade, Haselnuss, streichen, Glas | Frühstück, Löffel, braun
+Waffel: Eisen, Puderzucker, Teig, Eis, süß | Kirschen, Herz, Duft
+Lebkuchen: Weihnachten, Haus, Hexe, Gewürz, Nürnberg | Herz, Dezember, süß
+Kaugummi: kauen, Blase, kleben, Minze, Mund | Schuh, Schule, Automat
+Lolli: lutschen, Stiel, süß, Zucker, rund | Kind, Mund, bunt
+Gummibärchen: Haribo, bunt, süß, Tüte, kauen | Goldbär, weich, naschen
+Chips: Tüte, Kartoffel, knuspern, Paprika, Fernsehen | Sofa, salzig, krümeln
+Brezel: Bayern, Salz, Bäcker, Knoten, Lauge | Bier, Butter, Oktoberfest
+Toast: Brot, Scheibe, rösten, Frühstück, knusprig | Butter, viereckig, braun
+Ei/Eier: Huhn, Ostern, Schale, Frühstück, kochen | gelb, Pfanne, Karton
+Limonade: trinken, süß, Zitrone, Sprudel, Flasche | Sommer, kalt, Fanta
+Tee: heiß, Beutel, Tasse, trinken, Kräuter | England, krank, Kanne
+Maus/Mäuse: Käse, Katze, klein, Computer, grau | Falle, Loch, piepsen
+Hamster: Rad, Backen, Käfig, klein, Haustier | nagen, Nacht, Fell
+Hase: Ostern, Ohren, Möhre, hoppeln, Kaninchen | Fell, Wiese, schnell
+Fuchs/Füchse: rot, schlau, Wald, Schwanz, Hühner | orange, Gans, Bau
+Wolf/Wölfe: Rudel, heulen, Mond, Rotkäppchen, Wald | Schaf, böse, grau
+Bär: Honig, braun, Wald, Winterschlaf, Tatze | groß, Teddy, Fell
+Löwe: König, Mähne, Afrika, brüllen, Raubkatze | Zirkus, Zoo, Simba
+Tiger: Streifen, orange, Raubkatze, Dschungel, Asien | Zoo, schwarz, gefährlich
+Giraffe: Hals, lang, Flecken, Afrika, groß | Zoo, Blätter, gelb
+Affe: Banane, klettern, Zoo, Baum, Schimpanse | lustig, Dschungel, Fell
+Krokodil: Zähne, grün, Fluss, Maul, Reptil | gefährlich, Kasperle, Nil
+Schildkröte: Panzer, langsam, alt, Reptil, Meer | Ninja, grün, Salat
+Schlange: beißen, Gift, zischen, lang, warten | Kasse, Zunge, kriechen
+Schnecke: langsam, Haus, Schleim, kriechen, Garten | Salat, Spur, Regen
+Igel: Stacheln, Winterschlaf, Laub, klein, Garten | Kugel, Nacht, süß
+Eule: Nacht, Harry, Vogel, Augen, weise | Wald, fliegen, Kopf
+Papagei: bunt, sprechen, Vogel, Pirat, Feder | Käfig, Schulter, laut
+Ente: Teich, quaken, Badewanne, Vogel, Brot | gelb, schwimmen, Donald
+Delfin: Meer, springen, schlau, Flipper, schwimmen | Sprung, grau, Show
+Wal: groß, Meer, Säugetier, blau, Fontäne | Orca, Free, schwimmen
+Krake: Tentakel, Arme, acht, Meer, Tinte | Tintenfisch, Saugnapf, Paul
+Qualle: Meer, glibberig, brennen, Strand, durchsichtig | Spongebob, schweben, Tentakel
+Dinosaurier: ausgestorben, Rex, Urzeit, Jurassic, Fossil | Knochen, Meteorit, riesig
+Panda: Bambus, China, schwarz, weiß, Bär | süß, Zoo, faul
+Koala: Australien, Eukalyptus, schlafen, Baum, grau | faul, süß, klettern
+Känguru: Australien, Beutel, springen, hüpfen, boxen | Baby, Schwanz, Schnapspralinen
+Faultier: langsam, Baum, hängen, schlafen, träge | Krallen, Dschungel, süß
+Waschbär: Maske, Müll, Pfoten, nachts, waschen | klauen, Dachboden, süß
+Kamel: Wüste, Höcker, Wasser, reiten, Sand | Oase, spucken, heiß
+Lama: Spucke, Wolle, Anden, Peru, Alpaka | Fell, frech, Fortnite
+Marienkäfer: Punkte, rot, Glück, Insekt, klein | fliegen, schwarz, Läuse
+Mücke: stechen, jucken, Sommer, Blut, summen | Nacht, Spray, See
+Ameise: klein, Haufen, krabbeln, fleißig, Insekt | Straße, stark, Picknick
+Vampir: Blut, Zähne, Knoblauch, Sarg, Fledermaus | Dracula, Nacht, Sonne
+Hexe: Besen, Zauber, Warze, Kessel, Hut | Hänsel, Märchen, Katze
+Geist: Laken, spuken, Schloss, weiß, unsichtbar | Buh, Halloween, Pacman
+Meerjungfrau: Flosse, Arielle, Wasser, Fisch, singen | Haare, Muschel, Prinz
+Prinzessin: Krone, Schloss, König, Kleid, Märchen | Peach, rosa, Kuss
+König: Krone, Thron, Schloss, herrschen, Königin | Reich, Schach, Zepter
+Pirat: Schiff, Schatz, Augenklappe, Säbel, Meer | Haken, Jack, Papagei
+Ninja: Japan, schwarz, Schwert, leise, Kämpfer | Maske, Wurfstern, Schatten
+Detektiv: Lupe, Fall, Sherlock, ermitteln, Spur | Conan, Mord, Hut
+Superheld: Umhang, Marvel, retten, Kräfte, Batman | Maske, fliegen, Film
+Clown: Nase, Zirkus, rot, lustig, schminken | Grusel, Schuhe, Ballon
+Astronaut: Weltall, Mond, Rakete, Helm, Nasa | schwerelos, Anzug, Sterne
+Alien: Ufo, Weltall, grün, Planet, außerirdisch | Antennen, Area, Film
+Ufo: Alien, fliegen, Weltall, Untertasse, unbekannt | Licht, Kuh, Strahl
+Mond: Nacht, Himmel, Sterne, Astronaut, rund | Käse, voll, Wolf
+Sonne: warm, Himmel, gelb, scheinen, Sommer | Brille, hell, Brand
+Stern: Himmel, Nacht, funkeln, leuchten, Mond | Schnuppe, Wunsch, gelb
+Vulkan: Lava, ausbrechen, Berg, heiß, Asche | Island, rot, Rauch
+Wüste: Sand, heiß, Kamel, trocken, Sahara | Oase, Durst, Kaktus
+Kaktus/Kakteen: stachelig, Wüste, grün, Pflanze, Wasser | pieksen, Topf, Lied
+Insel: Meer, Palme, einsam, Strand, Wasser | Schatz, Urlaub, Mallorca
+Dschungel: Urwald, Tarzan, Affe, Lianen, Tropen | grün, Camp, feucht
+Wald/Wälder: Bäume, Pilze, spazieren, grün, Reh | Förster, dunkel, Moos
+Pilz: Wald, giftig, sammeln, Hut, Mario | Pizza, Champignon, Herbst
+Schnee: kalt, weiß, Winter, Flocke, Ski | Ball, Schlitten, Dezember
+Regen: nass, Wolke, Wetter, Tropfen, Schirm | Pfütze, grau, Herbst
+Sturm/Stürme: Wind, Wetter, wehen, Blitz, stark | Baum, Dach, Orkan
+Wolke: Himmel, Regen, weiß, weich, fliegen | grau, flauschig, Form
+Blume: Garten, blühen, Vase, gießen, Rose | Strauß, Biene, Duft
+Rose: rot, Dornen, Liebe, Blume, Valentinstag | Strauß, Duft, Bachelor
+Minecraft: Blöcke, Creeper, bauen, Spitzhacke, Würfel | Steve, Diamant, Mojang
+Mario: Luigi, Klempner, Nintendo, Peach, Pilz | Schnurrbart, rot, springen
+Pokémon: Pikachu, fangen, Ball, Ash, Nintendo | Arena, Karten, Trainer
+Tetris: Steine, Reihe, drehen, Blöcke, fallen | russisch, Musik, Gameboy
+Sims: Leben, Haus, Pool, simulieren, bauen | Simoleons, Leiter, grün
+Fortnite: Battle, Royale, bauen, Bus, Skin | Tanz, Epic, Insel
+Among: Impostor, Crewmate, sus, Raumschiff, Verräter | vent, Meeting, Weltall
+Konsole: Playstation, spielen, Controller, Xbox, Nintendo | Fernseher, Switch, zocken
+Computer: Tastatur, Maus, Rechner, Bildschirm, PC | Technik, arbeiten, Laptop
+Laptop: tragbar, Computer, klappen, Akku, Tastatur | Uni, Tasche, Mac
+Mikrofon: sprechen, Ton, singen, laut, aufnehmen | Stream, Podcast, Bühne
+Kopfhörer: Musik, Ohren, hören, Kabel, Headset | Bluetooth, laut, Bus
+Twitch: Stream, lila, Chat, Follower, Sub | live, Emote, Aluna
+Youtube: Video, Kanal, Abo, Klicken, Google | Daumen, Werbung, rot
+Raid: Zuschauer, Stream, überfallen, schicken, Twitch | Ende, Kanal, WoW
+Moderator: Chat, bannen, Schwert, aufpassen, Regeln | timeout, grün, Twitch
+Meme: lustig, Bild, Internet, Witz, teilen | Reddit, Katze, Humor
+Selfie: Foto, Handy, Arm, Kamera, Gesicht | Instagram, Stange, lächeln
+Cosplay: Kostüm, Anime, verkleiden, Convention, Figur | nähen, Perücke, Messe
+Anime: Japan, Zeichentrick, Manga, Naruto, Serie | Augen, Opening, Haare
+Tattoo: Haut, Nadel, stechen, Farbe, Arm | Tinte, Motiv, Rose
+Netflix: Serie, streamen, Filme, chillen, Abo | rot, Tudum, Folge
+Kino: Film, Popcorn, Leinwand, Karten, dunkel | Sitz, Cola, Premiere
+Fernseher: gucken, Bildschirm, Wohnzimmer, Sender, Fernbedienung | Sofa, Netflix, Programm
+Sofa: sitzen, Wohnzimmer, gemütlich, Couch, Kissen | Fernsehen, liegen, Decke
+Stuhl/Stühle: sitzen, Tisch, Beine, Lehne, Holz | Büro, kippeln, Gaming
+Tisch: Stuhl, essen, Platte, Beine, Holz | Decke, Küche, Tennis
+Lampe: Licht, hell, leuchten, Birne, Strom | Schalter, Decke, Ikea
+Tür: öffnen, Klinke, schließen, Eingang, klopfen | Schloss, Holz, Klingel
+Schlüssel: Schloss, Tür, öffnen, verlieren, Bund | Auto, Haus, Metall
+Fenster: Glas, putzen, öffnen, rausschauen, Scheibe | Vorhang, Windows, Licht
+Toilette: Klo, Papier, spülen, Bad, sitzen | Pinkeln, Deckel, Bürste
+Dusche: nass, waschen, Bad, singen, Wasser | Shampoo, warm, morgens
+Seife: waschen, Hände, Schaum, sauber, rutschig | Duft, Bad, Blase
+Waschmaschine: Wäsche, Socken, schleudern, sauber, drehen | Trommel, Pulver, Keller
+Mikrowelle: heiß, Essen, aufwärmen, piepen, Küche | Popcorn, drehen, schnell
+Topf/Töpfe: kochen, Herd, Deckel, Küche, Suppe | Nudeln, Blumen, Metall
+Messer: schneiden, scharf, Gabel, Küche, Besteck | Brot, Klinge, spitz
+Schere: schneiden, Papier, Stein, scharf, Friseur | basteln, Haare, Spiel
+Rucksack/Rucksäcke: tragen, Schule, Rücken, Wandern, Tasche | packen, Inventar, Reise
+Koffer: Reise, packen, Urlaub, Flughafen, Rollen | Kleidung, schwer, Hotel
+Hut/Hüte: Kopf, Zauberer, tragen, Cowboy, Krempe | Zylinder, Stroh, Sonne
+Schuh: Füße, laufen, Socken, anziehen, binden | Paar, Absatz, Sneaker
+Hose: anziehen, Beine, Jeans, Gürtel, Kleidung | kurz, Tasche, blau
+Schlafanzug/Schlafanzüge: Bett, Nacht, gemütlich, Pyjama, anziehen | müde, Couch, Kuschel
+Perücke: Haare, Kopf, falsch, Cosplay, verkleiden | Karneval, blond, Kostüm
+Lippenstift: rot, Mund, schminken, küssen, Makeup | Kosmetik, Tasche, matt
+Ring: Finger, Hochzeit, Gold, Verlobung, Schmuck | Sauron, Herr, Diamant
+Diamant: Edelstein, teuer, glitzern, Ring, Minecraft | hart, blau, Schmuck
+Geld: Euro, Bank, bezahlen, reich, Münzen | Scheine, sparen, kaufen
+Supermarkt/Supermärkte: einkaufen, Kasse, Rewe, Wagen, Lebensmittel | Aldi, Regal, Liste
+Schule: lernen, Lehrer, Noten, Klasse, Kinder | Pause, Tafel, Ferien
+Hausaufgaben: Schule, Lehrer, vergessen, lernen, Heft | Mathe, Hund, abschreiben
+Mathe: rechnen, Zahlen, Schule, plus, Formel | Taschenrechner, schwer, Pi
+Bibliothek: Bücher, leise, lesen, ausleihen, Regal | Uni, lernen, Ausweis
+Buch/Bücher: lesen, Seiten, Autor, Geschichte, Papier | Regal, Roman, Harry
+Stift: schreiben, Papier, malen, Kugelschreiber, Mine | bunt, Federmappe, Tinte
+Zahnarzt/Zahnärzte: Bohrer, Mund, Schmerzen, Angst, Karies | Praxis, putzen, Spritze
+Krankenhaus/Krankenhäuser: Arzt, krank, Bett, Operation, Notfall | Pfleger, weiß, Spritze
+Polizei: Verbrecher, Blaulicht, Streife, verhaften, Uniform | Handschellen, Auto, Notruf
+Feuerwehr: löschen, Brand, Schlauch, rot, Leiter | Blaulicht, Helm, Katze
+Auto: fahren, Reifen, Lenkrad, Straße, Motor | Tanken, Hupe, Stau
+Bus/Busse: fahren, Haltestelle, Schule, Fahrer, Ticket | voll, gelb, Linie
+Zug/Züge: Bahn, Schienen, Verspätung, Bahnhof, fahren | Lok, Ticket, Gleis
+Schiff: Meer, Kapitän, Wasser, Hafen, Titanic | Anker, Segel, Boot
+Achterbahn: Looping, schnell, Freizeitpark, schreien, Schienen | Europapark, Angst, übel
+Zirkus: Clown, Zelt, Manege, Artist, Akrobat | Löwe, Popcorn, Tiere
+Kegeln: Kugel, Bahn, neun, umwerfen, Verein | Bowling, Kneipe, rollen
+Fußball/Fußbälle: Tor, Ball, Stadion, elf, WM | Verein, Rasen, Trikot
+Schach: König, Dame, Brett, Bauer, matt | Turm, Figuren, denken
+Puzzle: Teile, zusammensetzen, Bild, tausend, Rand | Geduld, Tisch, suchen
+Würfel: sechs, Zahl, rollen, Spiel, Augen | Kniffel, eckig, Glück
+Lego: Steine, bauen, bunt, treten, Dänemark | Kinder, Barfuß, Noppen
+Feuerwerk: Silvester, Rakete, knallen, bunt, Himmel | laut, Böller, Neujahr
+Ostern: Hase, Eier, suchen, bunt, Frühling | Nest, Schokolade, Lamm`
     .split('\n').map((line) => {
       const [forms, rest] = line.split(': '), [tabu, ideen] = rest.split(' | ');
       const f = forms.split('/');
       return { word: f[0], forms: f, tabu: tabu.split(', '), ideen: ideen.split(', ') };
     });
 
-  /* ---------- Tabu-Karte: Passwort + Code. Das Passwort steht nirgends im Quelltext. ---------- */
-  const enc = new TextEncoder();
-  let keyFor = null, key = null;
-  G.canCrypt = () => !!(window.crypto && crypto.subtle);
-  G.tabuIndex = async (password, code) => {
-    if (keyFor !== password) {
-      const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-      key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('muh-arcade-tabu-v1'), iterations: 300000 },
-        base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']);
-      keyFor = password;
-    }
-    const mac = new DataView(await crypto.subtle.sign('HMAC', key, enc.encode(code)));
-    return mac.getUint32(0) % G.CARDS.length;
+  /* ---------- Alunas geheimes Fenster ----------
+     Das Wort steht nur im Speicher des Spiels. Es geht erst an das selbst geöffnete Fenster, wenn Aluna dort bestätigt hat. */
+  for (const k of ['geheim.pw', 'geheim.code', 'tabu.recent']) try { localStorage.removeItem('muh.' + k); } catch { /* Reste früherer Versionen */ }
+  // Bei file:// kennt der Browser keine Herkunft, dort zählt nur, welches Fenster es ist
+  G.herkunft = location.protocol === 'file:' ? '*' : location.origin;
+  let win = null, bestaetigt = false, karte = null;
+  const senden = () => { if (win && !win.closed && bestaetigt) win.postMessage({ muh: 'karte', karte }, G.herkunft); };
+  G.fenster = {
+    bereit: () => !!win && !win.closed && bestaetigt,
+    // false = Browser hat das Fenster blockiert
+    oeffnen() {
+      if (win && !win.closed) { win.focus(); return true; }
+      bestaetigt = false; win = window.open('aluna.html', 'muh-geheim', 'popup,width=460,height=760');
+      return !!win;
+    },
+    zeige(k) { karte = k; senden(); },
   };
-  G.password = () => M.store.get('geheim.pw', '');
-  G.setPassword = (pw) => { M.store.set('geheim.pw', pw); G.announce(); };
-  // Meldet dem Geheimfenster im selben Browser den aktuellen Code (Passwort wird nie gesendet)
-  let bc = null; try { bc = new BroadcastChannel('muh-geheim'); } catch { /* egal, localStorage reicht */ }
-  G.announce = (code) => { if (code !== undefined) M.store.set('geheim.code', code); if (bc) bc.postMessage('neu'); };
-  G.follow = (fn) => { if (bc) bc.onmessage = fn; addEventListener('storage', fn); setInterval(fn, 1500); };
+  addEventListener('message', (e) => {
+    if (!win || e.source !== win || !e.data) return;
+    if (e.data.muh === 'neu') { bestaetigt = false; win.postMessage({ muh: 'hallo' }, G.herkunft); }
+    if (e.data.muh === 'bereit') { bestaetigt = true; senden(); }
+  });
+  addEventListener('pagehide', () => { if (win && !win.closed) win.close(); });
 
   /* ---------- Lügenstall ---------- */
   G.STALL = [
@@ -151,33 +328,26 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar | schief, Japan, betrunken, Bühne, 
     { id: 'schaum', name: 'Schaum', opts: ['erdbeer', 'vanille', 'minze', 'mango'] },
     { id: 'massage', name: 'Massage', opts: ['kraulen', 'kreisen', 'klopfen', 'kitzeln'] },
   ];
-  G.LUEGE = [0.29, 0.64]; // Anteil Schwindler: normal und bei der einen Einstellung mit Verschwörung
-  // Pro Runde: richtige Einstellung, gemeinsame Lüge und eine Einstellung mit Verschwörung (dort lügen viele)
-  G.stallPlan = (code) => {
-    const r = M.seeded('stall|' + code);
-    const right = G.STALL.map(() => Math.floor(r() * 4));
-    return { right, lie: right.map((x) => (x + 1 + Math.floor(r() * 3)) % 4), plot: Math.floor(r() * 5) };
-  };
+  // Jeder Mitspieler kennt einen Regler. Ob er Aluna hilft oder sie anlügt, entscheidet er selbst.
+  G.stallPlan = (code) => { const r = M.seeded('stall|' + code); return { right: G.STALL.map(() => Math.floor(r() * 4)) }; };
   G.stallRole = (code, login, plan = G.stallPlan(code)) => {
-    const r = M.seeded('rolle|' + code + '|' + G.cleanLogin(login));
-    const s = Math.floor(r() * 5);
-    return { s, liar: r() < (s === plan.plot ? G.LUEGE[1] : G.LUEGE[0]), right: plan.right[s], lie: plan.lie[s] };
+    const s = Math.floor(M.seeded('rolle|' + code + '|' + G.cleanLogin(login))() * 5);
+    return { s, right: plan.right[s] };
   };
-  // Sucht einen Code, bei dem die Mitspieler möglichst alle Einstellungen ehrlich abdecken
+  // Sucht einen Code, bei dem sich die Mitspieler möglichst gleichmäßig auf die Regler verteilen
   G.stallCode = (logins) => {
-    let best = null;
-    const want = Math.min(5, logins.length), tries = Math.max(60, Math.min(2500, Math.floor(400000 / Math.max(1, logins.length))));
-    for (let i = 0; i < tries; i++) {
-      const code = G.newCode('S'), plan = G.stallPlan(code), honest = new Set(); let liars = 0;
-      for (const l of logins) { const x = G.stallRole(code, l, plan); if (x.liar) liars++; else honest.add(x.s); }
-      const score = honest.size * 10 + (liars > 0 && logins.length > 3 ? 5 : 0);
-      if (!best || score > best.score) best = { code, score, missing: [0, 1, 2, 3, 4].filter((s) => !honest.has(s)) };
-      if (honest.size >= want && (liars > 0 || logins.length < 6)) break;
+    let best = null; const ideal = Math.floor(logins.length / 5);
+    for (let i = 0; i < 150; i++) {
+      const code = G.newCode('stall'), n = [0, 0, 0, 0, 0];
+      for (const l of logins) n[G.stallRole(code, l, { right: n }).s]++;
+      const missing = [0, 1, 2, 3, 4].filter((s) => !n[s]), score = Math.min(...n) - missing.length;
+      if (!best || score > best.score) best = { code, score, missing };
+      if (score >= ideal * 0.85 && (ideal || missing.length <= 5 - logins.length)) break;
     }
     return best;
   };
 
-  /* ---------- Nur Einmal: Wörter einer Partie, gleich auf Bühne und Handy ---------- */
+  /* ---------- Doppelt gemuht: Wörter einer Partie, gleich auf Bühne und Handy ---------- */
   G.EINMAL_RUNDEN = 5;
   G.einmalCards = (code) => {
     const r = M.seeded('einmal|' + code), a = G.CARDS.slice();
@@ -199,7 +369,7 @@ Karaoke: singen, Mikrofon, Musik, Text, Bar | schief, Japan, betrunken, Bühne, 
     const b = el('button', { onclick: async () => { b.textContent = await G.copy(G.url(code)) ? 'Kopiert, ab in den Chat!' : 'Kopieren ging nicht'; setTimeout(() => { b.textContent = 'Link kopieren'; }, 2500); } }, 'Link kopieren');
     const adresse = G.url().replace(/^https?:\/\//, '');
     return el('div.g-link', null, el('strong', null, code), el('div', null,
-      el('span.g-url', { style: { fontSize: M.clamp(Math.floor(1120 / adresse.length), 17, 30) + 'px' } }, local ? 'Link klappt erst, wenn die Seite online ist' : adresse), el('div.g-link-fuss', null, el('span', null, 'Hier Code eingeben'), b)));
+      el('span.g-url', { style: { fontSize: M.clamp(Math.floor(1120 / adresse.length), 17, 30) + 'px' } }, local ? 'Link klappt erst, wenn die Seite online ist' : adresse), el('div.g-link-fuss', null, b)));
   };
   // DOM-Fläche mit denselben 1600x900 Einheiten wie MUH.scene
   G.board = (stage) => {

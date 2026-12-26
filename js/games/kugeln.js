@@ -12,43 +12,49 @@
     const segs = [], pegs = [], spins = [], gates = [], signs = [];
     const R = Math.random;
     const plank = (x1, y1, x2, y2) => segs.push({ x1, y1, x2, y2, r: 9 });
+    // Keile an beiden Wänden schicken Randläufer zurück ins Hindernis
+    const keile = (yy, w) => { plank(0, yy, w, yy + w * 0.6); plank(CW, yy, CW - w, yy + w * 0.6); };
     let y = 330;
     const gate = () => { gates.push({ y, open: null, first: null }); y += 90; };
     const S = {
       blumen() {
         for (let row = 0; row < 7; row++) for (let i = 0; i <= 8; i++) {
           const x = 60 + i * 110 + (row % 2 ? 55 : 0);
-          if (x < 970) pegs.push({ x: x + (R() - 0.5) * 14, y: y + 40 + row * 105, r: 13, e: 0.5, kind: 'daisy', c: (row + i) % 3 });
+          // Randblumen so weit von der Wand, dass auch die größte Kugel nicht klemmt
+          pegs.push({ x: x > 970 ? 995 : x < 70 ? 80 : x > 930 ? 920 : x + (R() - 0.5) * 14, y: y + 40 + row * 105, r: 13, e: 0.5, kind: 'daisy', c: (row + i) % 3 });
         }
+        for (const row of [1, 3, 5]) pegs.push({ x: 5, y: y + 40 + row * 105, r: 13, e: 0.5, kind: 'daisy', c: row % 3 });
         y += 7 * 105 + 60;
       },
       rutschen() {
         const flip = R() < 0.5;
         for (let i = 0; i < 4; i++) {
-          const left = (i % 2 === 0) !== flip, yy = y + 20 + i * 225;
-          if (left) plank(0, yy, 820, yy + 165); else plank(1000, yy, 180, yy + 165);
+          const left = (i % 2 === 0) !== flip, yy = y + 20 + i * 265;
+          if (left) plank(0, yy, 820, yy + 220); else plank(1000, yy, 180, yy + 220);
         }
-        y += 4 * 225 + 40;
+        y += 4 * 265 + 40;
       },
       buersten() {
+        y += 40; for (let row = 0; row < 3; row++) keile(y - 100 + row * 320, row % 2 ? 165 : 80);
         for (let row = 0; row < 3; row++) for (let i = 0; i < (row % 2 ? 2 : 3); i++)
-          spins.push({ x: (row % 2 ? 330 : 170) + i * (row % 2 ? 340 : 330), y: y + 130 + row * 260, len: 108, w: (i % 2 ? -1 : 1) * (1.5 + R() * 0.9), p: R() * TAU, c: [C.rose, C.mint, C.berry][(row + i) % 3] });
-        y += 3 * 260 + 40;
+          spins.push({ x: (row % 2 ? 330 : 170) + i * (row % 2 ? 340 : 330), y: y + 130 + row * 320, len: 122, w: (i % 2 ? -1 : 1) * (1.5 + R() * 0.9), p: R() * TAU, c: [C.rose, C.mint, C.berry][(row + i) % 3] });
+        y += 3 * 320 - 20;
       },
       trichter() {
         plank(0, y + 20, 415, y + 250); plank(1000, y + 20, 585, y + 250);
-        pegs.push({ x: 500 + (R() < 0.5 ? -8 : 8), y: y + 440, r: 58, e: 0.7, kind: 'can' });
+        pegs.push({ x: 500 + (R() < 0.5 ? -8 : 8), y: y + 440, r: 76, e: 0.7, kind: 'can' });
         pegs.push({ x: 250, y: y + 560, r: 34, e: 0.9, kind: 'flower' }, { x: 750, y: y + 560, r: 34, e: 0.9, kind: 'flower' });
         y += 660;
       },
       flipper() {
-        for (let row = 0; row < 4; row++) for (let i = 0; i < (row % 2 ? 3 : 4); i++)
-          pegs.push({ x: (row % 2 ? 250 : 125) + i * 250 + (R() - 0.5) * 40, y: y + 90 + row * 190, r: 36, e: 1.15, kind: 'flower', c: (row + i) % 3 });
+        for (let row = 0; row < 4; row++) for (let i = 0; i < (row % 2 ? 4 : 5); i++)
+          pegs.push({ x: (row % 2 ? 200 : 100) + i * 200 + (R() - 0.5) * 24, y: y + 90 + row * 190, r: 36, e: 0.95, kind: 'flower', c: (row + i) % 3 });
+        for (const row of [1, 3]) for (const x of [0, 1000]) pegs.push({ x, y: y + 90 + row * 190, r: 58, e: 0.95, kind: 'flower', c: row % 3 });
         y += 4 * 190 + 50;
       },
       bretter() {
         for (let row = 0; row < 5; row++) for (let i = 0; i < 3; i++) {
-          const x = 170 + i * 330 + (row % 2 ? -75 : 75), a = (0.28 + R() * 0.3) * (R() < 0.5 ? -1 : 1), l = 88;
+          const x = 170 + i * 330 + (row % 2 ? -75 : 75), a = (0.28 + R() * 0.3) * (x < 200 ? 1 : x > 800 ? -1 : R() < 0.5 ? -1 : 1), l = 88; // am Rand immer nach innen geneigt
           plank(x - Math.cos(a) * l, y + 60 + row * 150 - Math.sin(a) * l, x + Math.cos(a) * l, y + 60 + row * 150 + Math.sin(a) * l);
         }
         y += 5 * 150 + 60;
@@ -86,6 +92,7 @@
     const cell = rad * 2 + 1, cols = Math.ceil(CW / cell) + 2, rows = Math.ceil((K.H + 400) / cell) + 4;
     const head = new Int32Array(cols * rows).fill(-1), next = new Int32Array(n), cellOf = new Int32Array(n);
     const frames = [], places = [];
+    const stau = Math.min(450, 110 + n / per * rad * 4); // so hoch stapeln sich Kugeln vor einem Gatter
     let step = 0, endAt = Infinity;
     const hit = (i, px, py, min, e, svx, svy) => {
       const dx = x[i] - px, dy = y[i] - py, d2 = dx * dx + dy * dy;
@@ -101,7 +108,7 @@
       hit(i, px, py, rad + r, e, w ? -(py - cy) * w : 0, w ? (px - cx) * w : 0);
     };
     const one = () => {
-      const t = step * DT, rescue = t > 52; // Notbremse: danach fallen alle frei ins Ziel
+      const t = step * DT, rescue = t > 70; // Notbremse: danach fallen alle frei ins Ziel
       for (const g of K.gates) if (g.open == null) {
         if (g.start) { if (t > 0.5) g.open = t; continue; }
         let c = 0; for (let i = 0; i < n; i++) if (y[i] > g.y - 230) c++;
@@ -149,12 +156,12 @@
         for (const g of shut) if (y[i] > g.y - rad - 9 && y[i] < g.y + 60) { y[i] = g.y - rad - 9; if (vy[i] > 0) vy[i] *= -0.25; }
         if (x[i] < rad) { x[i] = rad; vx[i] = Math.abs(vx[i]) * 0.5; } else if (x[i] > CW - rad) { x[i] = CW - rad; vx[i] = -Math.abs(vx[i]) * 0.5; }
         // Festgeklemmt? Erst schubsen, dann kurz durchfallen lassen
-        if (y[i] > best[i] + 25 || shut.some((g) => y[i] > g.y - 450 && y[i] < g.y)) { best[i] = Math.max(best[i], y[i]); bestT[i] = t; }
+        if (y[i] > best[i] + 25 || shut.some((g) => y[i] > g.y - stau && y[i] < g.y)) { best[i] = Math.max(best[i], y[i]); bestT[i] = t; }
         else if (!done[i]) {
           const s = t - bestT[i];
-          if (s > 3) { ghost[i] = 0.5; bestT[i] = t; } else if (s > 1.1 && step % 60 === 0) { vx[i] += (Math.random() - 0.5) * 600; vy[i] -= 160; }
+          if (s > 4.5) { ghost[i] = 0.5; bestT[i] = t; } else if (s > 1.1 && step % 60 === 0 && Math.hypot(vx[i], vy[i]) < 70) { vx[i] += (Math.random() - 0.5) * 600; vy[i] -= 160; }
         }
-        if (!done[i] && y[i] >= K.finish) { done[i] = 1; places.push({ i, t }); if (places.length === 1) endAt = t + 3; }
+        if (!done[i] && y[i] >= K.finish) { done[i] = 1; places.push({ i, t }); if (places.length === 1) endAt = t + 6; if (places.length === Math.min(3, n)) endAt = Math.min(endAt, t + 1.5); }
       }
       if (step % REC === 0) { const f = new Float32Array(n * 2); for (let i = 0; i < n; i++) { f[i * 2] = x[i]; f[i * 2 + 1] = y[i]; } frames.push(f); }
       step++;
@@ -235,11 +242,10 @@
 
   M.games.push({
     id: 'kugeln', cat: 'los', order: 1, name: 'Kuhgelrennen', min: 1,
-    tagline: 'Alle Namen rollen als Kuh-Kugeln ins Tal. Wer zuerst unten ist, gewinnt.',
+    tagline: 'Alle Namen rollen als Kuhgeln ins Tal.',
     rules: [
-      'Die Reihenfolge wird vor dem Start ausgelost. Die Physik entscheidet also nicht, wer Glück hat.',
-      'Erst wird das Rennen mit lauter gleichen Kugeln ohne Namen berechnet, dann bekommt jeder Platz seinen ausgelosten Namen.',
-      `Bei mehr als ${MAX} Namen lost eine Vorrunde aus, wer auf die Strecke darf. Auch dort haben alle die gleiche Chance.`,
+      'Wer zuerst unten ist, gewinnt.',
+      `Bei mehr als ${MAX} Namen entscheidet eine Vorrunde, wer startet.`,
     ],
     icon(g) {
       g.fillStyle = '#a9ea93'; g.fillRect(0, 0, 320, 208);
@@ -252,7 +258,7 @@
       const race = simulate(n), { K, rad } = race;
       const intro = qualify ? 6 : 3.2, fx = M.particles();
       const crowd = qualify ? order.slice(0, 400).sort(() => Math.random() - 0.5) : [];
-      let phase = 'intro', rt = 0, owner = null, sprites = null, ranks = [], rankIn = 0, won = 0, lastTick = -1, opened = 0, over = false;
+      let phase = 'intro', rt = 0, owner = null, sprites = null, ranks = [], rankIn = 0, won = 0, lastTick = -1, opened = 0, over = false, fertig = 0;
       let leadY = 0, tailY = 0, finale = false, pos = () => ({ x: 500, y: 400 }), zeilen = [], wunsch = null;
       const FIT = 750 / CW; // ganze Streckenbreite passt in die freie Mitte
       const kam = M.kamera({
@@ -389,16 +395,19 @@
               const p = crowd[(i + Math.floor(t * 7) * 24) % crowd.length];
               A.label(g, short(p.name, 13), 530 + (i % 4) * 183, 385 + Math.floor(i / 4) * 33, 20, C.ink, null);
             }
-            A.label(g, `${n} von ${order.length} Namen werden zugelost, alle mit gleicher Chance`, 805, 625, 25, C.ink, null);
+            A.label(g, `${n} von ${order.length} dürfen starten`, 805, 625, 25, C.ink, null);
           } else {
             A.label(g, String(Math.max(1, Math.ceil(intro - t))), 805, 395, 190, C.rose);
-            A.label(g, n === 1 ? 'Eine Kugel, freie Bahn' : `${n} Kugeln am Start`, 805, 545, 40);
-            A.label(g, 'Die Reihenfolge ist ausgelost, das Rennen zeigt sie', 805, 605, 25, C.ink, null);
+            A.label(g, n === 1 ? 'Eine Kuhgel, freie Bahn' : `${n} Kuhgeln am Start`, 805, 570, 44);
           }
         }
         if (crossed.length && !won) { won = t; M.sfx.win(); for (const x of [150, 500, 850]) fx.burst(x, K.finish - 60, { n: 60, speed: 480 }); }
         if (won) { const p = owner[crossed[0]]; A.box(g, 430, 70, 750, 150, 40, C.sun, 6); A.label(g, 'Erster im Ziel', 805, 105, 28, C.ink, null); const nm = short(p.name, 25); A.label(g, nm, 805, 165, Math.min(58, 1150 / nm.length)); }
-        if (won && t > won + 2.8 && !over) { over = true; finish({ winner: order[0] }); }
+        // Platz 2 und 3 erscheinen, sobald sie im Ziel sind, spätestens am Ende der Aufzeichnung
+        const zuEnde = rt >= (race.frames.length - 1) * DT * REC;
+        if (won) M.platz23(g, [1, 2].map((k) => (k < n && (k < crossed.length || zuEnde) ? owner[race.rank[k]].name : null)), 234);
+        if (zuEnde && !fertig) fertig = t;
+        if (won && fertig && t > won + 2.8 && t > fertig + 0.8 && !over) { over = true; finish({ winner: order[0] }); }
       });
       return {
         stop: () => { kam.stop(); scene.stop(); }, kam,

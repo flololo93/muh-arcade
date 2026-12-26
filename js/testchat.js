@@ -51,7 +51,7 @@
     const key = JSON.stringify([on, stand && [stand.ort, stand.id, stand.join, stand.code], me, ids]); if (key === drawn) return; drawn = key;
     let cmds = !on ? [] : stand.ort === 'lobby' ? (stand.join ? [stand.join] : []) : stand.ort === 'spiel' ? stand.befehle : [];
     $('rolle').replaceChildren();
-    if (on && stand.ort === 'spiel' && stand.code && 'SE'.includes(stand.code[0])) {
+    if (on && stand.ort === 'spiel' && stand.code) {
       if (stand.id === 'stall') cmds = G.STALL[G.stallRole(stand.code, me).s].opts.map((o) => '!' + o); // nur der eigene Regler zählt
       const url = new URL(G.url(stand.code)); url.searchParams.set('name', me);
       $('rolle').append(el('a', { href: url.href, target: 'muh-mitspielen' }, `Geheimnis von ${me} öffnen (Code ${stand.code})`));

@@ -33,12 +33,13 @@
     const waehle = () => { let r = Math.random() * summe; for (let i = 0; i < n; i++) if ((r -= gewicht[i]) <= 0) return plauderer[i]; return plauderer[0]; };
     let runde = null, plan = new Map(), t = 0;
     return (dt) => {
-      const { phase, runde: r } = lage();
+      const { phase, runde: r, sieger } = lage();
       if (r !== runde) {
         runde = r; t = 0; plan = new Map();
         if (phase === 'lobby') for (const u of users) plan.set(u, warte(S.beitritt));
         if (phase === 'spiel') for (const u of users) if (Math.random() < S.mitmachen[stufe]) plan.set(u, warte(S.befehlAlle));
       }
+      if (phase === 'danach' && sieger && t < 4 && t + dt >= 4 && users.some((u) => u.id === sieger.id)) chat.say(sieger, 'Muuuh, ich bin da! Danke!');
       t += dt;
       if (chat.demo) for (const [u, wann] of plan) if (t >= wann) {
         const text = chat.demo(u);
