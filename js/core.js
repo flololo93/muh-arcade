@@ -156,6 +156,7 @@ window.MUH = { games: [] };
       g.clearRect(0, 0, M.W, M.H);
       g.lineJoin = g.lineCap = 'round';
       frame(g, dt, t);
+      if (M.nachBild) { g.setTransform(scale, 0, 0, scale, 0, 0); M.nachBild(g); }
     };
     raf = requestAnimationFrame(loop);
     return {

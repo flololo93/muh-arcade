@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const L = 436, R = 1256, OBEN = 176, BAHN = 118, HEIM = 512, BEET = 540, S = 60;
   const fuss = (b) => OBEN + b * BAHN + 98; // hier stehen die Kühe von Bahn 0 bis 4
-  const LEVEL = { leicht: { takt: 0.95, tempo: 50 }, normal: { takt: T.takt || 0.7, tempo: T.tempo || 64 }, schwer: { takt: 0.5, tempo: 84 } };
+  const LEVEL = { leicht: { takt: 0.85, tempo: 57 }, normal: { takt: T.takt || 0.6, tempo: T.tempo || 74 }, schwer: { takt: 0.48, tempo: 88 } };
   const HIN = 760, HER = 620, PANNE = 3, ZWERG = 9;
   const ROT = ['#d3122f', '#b30d26', '#ef2f49'], BUNT = ['#ff6b98', '#ffd84d', '#2fd6b5', '#a14bff', '#3d9df2'];
   const RUFE = [null, null, 'Doppelt gemäht!', 'Hackbraten!', 'Gulasch für alle!', 'Totales Muhssaker!'];
@@ -84,7 +84,7 @@
         else if (mb.art === 'hin') {
           mb.y = fuss(mb.b); mb.x += HIN * dt; gemaeht[mb.b] = Math.max(gemaeht[mb.b], mb.x);
           for (const k of kuehe) if (!k.tot && k.b === mb.b && k.x < mb.x + 78 && k.x > mb.x - 50) maehen(k);
-          if (gnom && gnom.b === mb.b && mb.x + 70 > gnom.x) { mb.art = 'panne'; mb.t = 0; fx.burst(gnom.x, fuss(gnom.b) - 30, { n: 40, colors: ['#e8364f', '#3d6df2', '#fff', '#8d93a8'] }); pops.push({ s: `Zwerg von ${M.nm(gnom.p)}!`, l: 2 }); gnom = null; zwergIn = ZWERG; wackel = 1; M.sfx.bad(); }
+          if (gnom && gnom.b === mb.b && mb.x + 70 > gnom.x) { mb.art = 'panne'; mb.t = 0; mb.zettel = M.ei(5); fx.burst(gnom.x, fuss(gnom.b) - 30, { n: 40, colors: ['#e8364f', '#3d6df2', '#fff', '#8d93a8'] }); pops.push({ s: `Zwerg von ${M.nm(gnom.p)}!`, l: mb.zettel ? 0.8 : 2 }); gnom = null; zwergIn = ZWERG; wackel = 1; M.sfx.bad(); }
           else if (mb.x > R - 70) mb.art = 'her';
         } else if (mb.art === 'panne') { if (mb.t > PANNE) mb.art = 'her'; }
         else if ((mb.x -= HER * dt) <= HEIM) { mb.x = HEIM; mb.art = 'heim'; }
@@ -103,6 +103,7 @@
           const y = fuss(b); if (gnom && gnom.b === b) { zwerg(g, gnom.x, y, 66 * Math.min(1, gnom.t * 4)); A.label(g, M.nm(gnom.p), gnom.x, y + 12, 16); }
           for (const k of kuehe) if (k.b === b) { const s = A.sprite(k.p.color, mb.art === 'hin' && mb.b === b && k.x > mb.x ? 'sad' : 'normal', Math.floor(k.ph) % 4, S); g.save(); g.translate(k.x, y); g.scale(-1, 1); g.drawImage(s, -S, -S * 1.35, S * 2, S * 1.5); g.restore(); if (!na.some(([x, z]) => z === b && Math.abs(x - k.x) < 105)) { na.push([k.x, b]); A.label(g, M.nm(k.p) + (k.mehr ? ` +${k.mehr}` : ''), M.clamp(k.x, L + 60, R - 55), y - 90, 17); } }
           if (mb.b === b) maeher(g, mb.x, mb.y, 92, t, { an: mb.art === 'hin', panne: mb.art === 'panne', mood: mb.art === 'panne' ? 'sad' : ende && !sieg ? 'dizzy' : mb.art === 'hin' ? 'happy' : 'normal', rot: Math.min(1, tote / 25), farben });
+          if (mb.b === b && mb.art === 'panne' && mb.zettel && mb.t > 0.8) { g.save(); g.translate(mb.x - 8, mb.y - 30); g.rotate(-0.09); A.box(g, -82, -30, 164, 60, 3, '#fff', 3); A.box(g, -14, -37, 28, 13, 2, 'rgba(255,216,77,.85)'); M.extra.techniker.forEach((s, i) => A.label(g, s, 0, -11 + i * 24, 23, C.ink, null)); g.restore(); }
           for (const q of teile) if (bahn(q.boden - 20) === b) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, q.l * 2); if (q.art === 'tropfen') A.blob(g, 0, 0, q.s, q.s, q.farbe); else stueck(g, q.art, q.s, q.farbe); g.restore(); }
         }
         for (let i = teile.length - 1; i >= 0; i--) {

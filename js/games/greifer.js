@@ -49,11 +49,11 @@
           else if ((u -= q.ab) < q.zu) { gx = T.x; gy = tief; zu = u / q.zu; text = '…'; ton('zu' + i, M.sfx.plop); }
           else if ((u -= q.zu) < q.auf) {
             const e = u / q.auf; gx = T.x + Math.sin(t * 9) * 3; gy = M.lerp(tief, RUHE, e * e * (3 - 2 * e)); zu = 1; name = T.p;
-            if (!q.platz && e > q.hoch) { if (!gefallen) { gefallen = { y: gy + 34 + S * 1.2, v: 0 }; M.sfx.bad(); } zu = Math.max(0, 1 - (e - q.hoch) * 8); text = 'Abgerutscht!'; } else last = T;
+            if (!q.platz && e > q.hoch) { if (!gefallen) { gefallen = { y: gy + 34 + S * 1.2, v: 0 }; q.ups = M.ei(5) ? M.extra.schere : 'Abgerutscht!'; M.sfx.bad(); } zu = Math.max(0, 1 - (e - q.hoch) * 8); text = q.ups; } else last = T;
           } else {
             u -= q.auf; zu = 1; const e = Math.min(1, u / q.weg);
             if (q.platz) { gx = M.lerp(T.x, SCHACHT, e * e * (3 - 2 * e)); gy = RUHE; name = T.p; if (e < 1) last = T; else { zu = 0; if (!T.platz) { T.platz = q.platz; T.fy = RUHE + 34 + S * 1.2; T.v = 0; raus.push(T); q.platz === 1 ? (M.sfx.win(), fx.burst(805, 420, { n: 140, speed: 620 })) : M.sfx.good(); fx.burst(SCHACHT, 620, { n: 40 }); } } gold = !!T.platz; if (T.platz) text = `Platz ${T.platz}`; }
-            else { gx = T.x; gy = RUHE; zu = 0; text = 'Abgerutscht!'; }
+            else { gx = T.x; gy = RUHE; zu = 0; text = q.ups || 'Abgerutscht!'; }
           }
         } else if (!q) { name = order[0]; gold = true; }
         if (gefallen && q) { const T = q.tier; gefallen.v += 1900 * dt; gefallen.y = Math.min(T.y, gefallen.y + gefallen.v * dt); }
@@ -73,7 +73,7 @@
         for (let k = 3; k >= 1; k--) if (k <= sieger) { const x = [0, 805, 565, 1045][k], T = raus.find((e) => e.platz === k); A.box(g, x - 112, 748, 224, 110, 16, T ? (k === 1 ? C.sun : C.milk) : 'rgba(74,44,77,.45)', 4); A.label(g, k + '.', x - 88, 774, 28, T ? '#c92f66' : '#fff', null); if (T && T.fy > UNTEN + 60) { g.save(); g.translate(x, 830); g.scale(66 / S * 0.62, 66 / S * 0.62); g.drawImage(A.sprite(T.p.color, 'happy', -1, S), -S, -S * 1.35, S * 2, S * 1.5); g.restore(); const nm = T.p.name.length > 18 ? T.p.name.slice(0, 17) + '…' : T.p.name; A.label(g, M.nm(T.p, nm), x, 844, Math.min(24, 370 / nm.length)); } }
         // Anzeige
         A.box(g, 480, 48, 640, 92, 28, gold ? C.sun : C.milk, 5);
-        if (name) { const nm = name.name.length > 25 ? name.name.slice(0, 24) + '…' : name.name; A.label(g, M.nm(name, nm), 800, text ? 106 : 96, Math.min(text ? 38 : 50, 1050 / nm.length), C.ink, gold ? '#fff' : null); if (text) A.label(g, text, 800, 70, 22, text === 'Abgerutscht!' ? '#c92f66' : C.ink, null); } else A.label(g, text, 800, 96, 36, C.ink, null);
+        if (name) { const nm = name.name.length > 25 ? name.name.slice(0, 24) + '…' : name.name; A.label(g, M.nm(name, nm), 800, text ? 106 : 96, Math.min(text ? 38 : 50, 1050 / nm.length), C.ink, gold ? '#fff' : null); if (text) A.label(g, text, 800, 70, 22, q && text === q.ups ? '#c92f66' : C.ink, null); } else A.label(g, text, 800, 96, 36, C.ink, null);
         fx.draw(g, dt); if (t > SCHLUSS + 1.6 && !fertig) { fertig = true; finish({ winner: order[0] }); }
       });
       return { stop() { scene.stop(); } };

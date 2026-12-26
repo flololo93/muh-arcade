@@ -54,7 +54,7 @@
         // Anzeigen
         const lead = z > 0 ? reihe[0] : null, [rx, ry, rw] = M.frei.rechts;
         A.box(g, 480, 48, 640, 92, 28, jubel ? C.sun : C.milk, 5);
-        if (!lead) A.label(g, z > -1.6 ? 'Festhalten!' : n === 1 ? 'Eine Kuh im Katapult' : `${n} Kühe im Katapult`, 800, 96, 38, C.ink, null); else { const nm = kurz(lead.p.name, 25); A.label(g, M.nm(lead.p, nm), 800, 82, Math.min(42, 1000 / nm.length), C.ink, jubel ? '#fff' : null); A.label(g, meter(lead.x), 800, 120, 24, C.ink, null); }
+        if (!lead) A.label(g, z > (M.extra.abflug ? -2.4 : -1.6) ? M.extra.abflug || 'Festhalten!' : n === 1 ? 'Eine Kuh im Katapult' : `${n} Kühe im Katapult`, 800, 96, 38, C.ink, null); else { const nm = kurz(lead.p.name, 25); A.label(g, M.nm(lead.p, nm), 800, 82, Math.min(42, 1000 / nm.length), C.ink, jubel ? '#fff' : null); A.label(g, meter(lead.x), 800, 120, 24, C.ink, null); }
         A.box(g, rx, ry, rw, 290, 26, C.milk, 4); A.label(g, 'Am weitesten', rx + rw / 2, ry + 28, 26, C.ink, null);
         if (lead) reihe.slice(0, 6).forEach((k, i) => { const y = ry + 64 + i * 38; if (!i) A.box(g, rx + 8, y - 18, rw - 16, 36, 12, C.sun); A.label(g, String(i + 1), rx + 28, y, 21, C.ink, null); A.label(g, M.nm(k.p, kurz(k.p.name, 14)), rx + 48, y, 19, C.ink, i ? null : '#fff', 'left'); A.label(g, meter(k.x), rx + rw - 16, y, 17, C.ink, null, 'right'); });
         if (jubel && t > ENDE + 0.8) M.platz23(g, [1, 2].map((k) => (order[k] ? order[k].name : null)), 152);

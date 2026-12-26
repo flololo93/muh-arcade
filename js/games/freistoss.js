@@ -41,7 +41,7 @@
     start({ stage, opts, finish }) {
       const ZEIT = +opts.zeit || 20;
       const deckt = T.deckt || DECKT[opts.level] || 2, fx = M.particles(), zu = new Set(), schuetzen = new Map();
-      let phase = 'wahl', seit = 0, wahl = [], stimmen = new Map(), schuss = 0, gehalten = 0, tore = 0, ziel = 0, drin = false, zeit = ZEIT, held = null, wackel = 0, fertig = false, zahlen = [];
+      let phase = 'wahl', seit = 0, wahl = [], stimmen = new Map(), schuss = 0, gehalten = 0, tore = 0, ziel = 0, drin = false, zeit = ZEIT, held = null, wackel = 0, fertig = false, zahlen = [], lob = false;
       const verlauf = [];
       const offen = () => F.map((_, i) => i + 1).filter((z) => !zu.has(z)), braucht = () => Math.min(deckt, offen().length - 1);
       const decke = (z) => { if (phase !== 'wahl' || zu.has(z) || wahl.includes(z) || !(z >= 1 && z <= 8)) return; wahl.push(z); M.sfx.tick(); if (wahl.length >= braucht()) { phase = 'stimmen'; seit = 0; zeit = ZEIT; stimmen = new Map(); M.sfx.muh(); } };
@@ -50,7 +50,7 @@
         ziel = beste[M.randInt(beste.length)]; held = M.pick([...stimmen.values()].filter((s) => s.z === ziel)).user; drin = !wahl.includes(ziel); phase = 'anlauf'; seit = 0;
       };
       const ergebnis = () => {
-        phase = 'jubel'; seit = 0; schuss++; verlauf.push(drin); const f = F[ziel - 1];
+        phase = 'jubel'; seit = 0; schuss++; lob = !drin && wahl.some((z) => z <= 3) && M.ei(3); verlauf.push(drin); const f = F[ziel - 1];
         if (drin) { tore++; wackel = 1; zu.add(ziel); schuetzen.set(held.name, (schuetzen.get(held.name) || 0) + 1); M.sfx.win(); fx.burst(f.x, f.y, { n: 70, speed: 420 }); } else { gehalten++; M.sfx.plop(); fx.burst(f.x, f.y, { n: 24, speed: 200 }); }
       };
       const vorbei = () => schuss >= SCHUESSE || gehalten >= HALTEN || tore > SCHUESSE - HALTEN;
@@ -80,6 +80,7 @@
         if (held && !zeigen) A.label(g, M.nm(held), M.lerp(560, 700, an), 795, 23);
         if (!zeigen) { F.forEach((q, i) => { if (zahlen[i]) A.label(g, `${zahlen[i]}`, q.x + 78, q.y - 34, 22 + 14 * zahlen[i] / max, i + 1 === ziel ? C.rose : C.ink); }); }
         if (phase === 'jubel') A.label(g, drin ? 'TOR!' : 'Gehalten!', 805, 655, 90 * Math.min(1, 0.4 + seit * 3), drin ? C.rose : '#1f8a5b');
+        if (phase === 'jubel' && lob && seit > 0.7) { const s = kx > 805 ? -1 : 1; g.save(); g.translate(kx + s * 205, ky + 62); g.rotate(-0.06 * s); g.globalAlpha = Math.min(1, (seit - 0.7) * 3); A.label(g, M.extra.parade, 0, 0, 23, C.berry); g.restore(); }
         fx.draw(g, dt);
         // Anzeigen
         A.box(g, 330, 14, 400, 66, 22, C.milk, 4); A.label(g, `Schuss ${Math.min(SCHUESSE, schuss + (phase === 'jubel' ? 0 : 1))} von ${SCHUESSE}`, 430, 48, 25, C.ink, null);

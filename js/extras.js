@@ -1,0 +1,51 @@
+/* Kleinigkeiten für mehrere Spiele. Reine Anzeige, ändert nie etwas am Spiel. */
+(() => {
+  'use strict';
+  const M = window.MUH, { art: A, C, el } = M;
+  const TAG = new Date().getDay();
+  M.ei = (n) => !!(window.MUH_T || {}).ei || Math.random() < 1 / n; // etwa jedes n-te Mal
+  M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
+
+  /* ---------- Zahlen ----------
+     Nur alleinstehende Zahlen, also keine Uhrzeiten, Kommazahlen oder Namen. */
+  const ZAHL = /(?<![\w.,:])(67|69|77)(?![\w:]|[.,]\d)/, bild = new Image(); bild.src = 'img/77.webp';
+  const DAUER = 2200, gesehen = new Map(), oben = [], label = A.label;
+  A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
+    const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
+    if (!m) return label(g, text, x, y, size, fill, outline, align);
+    const jetzt = performance.now(); let q = gesehen.get(text);
+    if (!q || jetzt - q.zuletzt > 1000) { if (gesehen.size > 60) gesehen.clear(); gesehen.set(text, q = { ab: jetzt, an: m[1] === '67' || M.ei(2) }); }
+    q.zuletzt = jetzt; const u = (jetzt - q.ab) / DAUER;
+    if (!q.an || u >= 1) return label(g, text, x, y, size, fill, outline, align);
+    g.font = `600 ${size}px Fredoka, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const vor = text.slice(0, m.index), ganz = g.measureText(text).width, ab = x - (align === 'center' ? ganz / 2 : align === 'right' ? ganz : 0), zx = ab + g.measureText(vor).width;
+    if (m[1] !== '67') { const p = g.getTransform().transformPoint({ x: zx + g.measureText(m[1]).width, y }), k = g.canvas.width / M.W; oben.push({ art: m[1], x: p.x / k, y: p.y / k - size * 0.55, u }); return label(g, text, x, y, size, fill, outline, align); }
+    const hub = Math.sin(u * Math.PI * 8) * size * 0.2 * (1 - u), stueck = [[vor, ab, 0], ['6', zx, hub], ['7', zx + g.measureText('6').width, -hub], [text.slice(m.index + 2), zx + g.measureText('67').width, 0]];
+    if (outline) { g.lineJoin = 'round'; g.strokeStyle = outline; g.lineWidth = size * 0.28; for (const [s, a, d] of stueck) g.strokeText(s, a, y + d); }
+    g.fillStyle = fill; for (const [s, a, d] of stueck) g.fillText(s, a, y + d); g.textAlign = align;
+  };
+  // Kommt nach dem Bild dran, damit nichts darüber gemalt wird
+  M.nachBild = (g) => {
+    for (const { art, x, y, u } of oben.splice(0)) {
+      g.save(); g.translate(M.clamp(x + 26, 40, M.W - 40), M.clamp(y - 12, 30, M.H - 30)); g.rotate(0.14); g.globalAlpha = Math.min(1, u * 8, (1 - u) * 4); const k = Math.min(1, u * 8);
+      if (art === '69') label(g, 'Nice', 6, 0, 24 * k, C.rose); else if (bild.complete && bild.naturalWidth) g.drawImage(bild, -26 * k, -26 * k, 58 * k, 58 * k);
+      g.restore();
+    }
+  };
+  // Dasselbe für Text in der Seite: gibt eine Liste für el() oder replaceChildren() zurück
+  M.zahlen = (text) => {
+    const m = ZAHL.exec(text); if (!m) return [text]; const z = m[1], an = z === '67' || M.ei(2);
+    return [text.slice(0, m.index), !an ? z : el('span.z' + z, null, z === '67' ? [el('i', null, '6'), el('i', null, '7')] : [z, z === '77' && el('img', { src: bild.src, alt: '' })]), ...M.zahlen(text.slice(m.index + 2))];
+  };
+
+  /* ---------- Startseite ---------- */
+  M.frosch = () => {
+    if (TAG !== 3) return null;
+    const c = el('canvas', { width: 144, height: 112 }), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; g.translate(72, 108); g.scale(1.25, 1.25);
+    for (const d of [-1, 1]) { A.blob(g, d * 31, -14, 17, 13, '#5fbf4a', 4); A.blob(g, d * 33, -3, 14, 5, '#5fbf4a', 3.5); }
+    A.blob(g, 0, -28, 33, 27, '#7bd15f', 4); A.blob(g, 0, -17, 20, 13, '#e2f7b8');
+    for (const d of [-1, 1]) { A.blob(g, d * 17, -58, 12, 12, '#7bd15f', 4); A.blob(g, d * 17, -58, 6.5, 7.5, '#fff', 2); A.blob(g, d * 16, -57, 3.5, 5, C.ink); A.blob(g, d * 24, -37, 5, 3, 'rgba(255,107,152,.55)'); }
+    g.strokeStyle = C.ink; g.lineWidth = 3.5; g.beginPath(); g.arc(0, -46, 14, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+    return el('div.frosch', { tabIndex: 0, role: 'img', 'aria-label': M.extra.mittwoch }, c, el('span', null, M.extra.mittwoch));
+  };
+})();
