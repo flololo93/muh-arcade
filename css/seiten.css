@@ -1,4 +1,4 @@
-/* mitspielen.html (Handy) und aluna.html (Alunas Fenster) */
+/* aluna.html (Alunas Fenster) */
 .seite { max-width: 560px; margin: auto; padding: 18px 16px 40px; display: grid; gap: 16px; }
 .seite-body { display: block; overflow: auto; min-height: 100%; background: linear-gradient(var(--sky), #e6f8ff 230px, var(--grass) 231px, #6cc763) fixed; }
 .seite canvas { display: block; width: 210px; height: 150px; margin: 0 auto -34px; }
@@ -14,6 +14,3 @@
 .tabuliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .tabuliste li { background: #fff; border: 2.5px solid var(--pink); border-radius: 14px; padding: 6px; font-size: 24px; font-weight: 600; }
 .tabuliste li small { font-size: 16px; font-weight: 500; margin-left: 10px; } .tabuliste li.jetzt { background: var(--rose); color: #fff; border-color: var(--ink); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
-.rolle { border-radius: 18px; padding: 10px 14px; font-size: 24px; font-weight: 700; border: var(--line); background: #ffe9a8; }
-.runden { display: flex; gap: 8px; justify-content: center; } .runden button { flex: 1; padding: 6px 0; } .runden [aria-pressed=true] { background: var(--sun); }
-.tipps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; } .tipps div { display: grid; gap: 2px; font-weight: 600; } .tipps button { font-size: 22px; padding: 6px 4px; } .tipps .wahr button { background: #b9f0c1; }

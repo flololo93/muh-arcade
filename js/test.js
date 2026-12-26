@@ -23,7 +23,6 @@
       }),
       choose('Spielen aktiv', [['wenig', 'wenige (15 %)'], ['mittel', 'mittel (30 %)'], ['viel', 'viele (60 %)']], T.aktiv, (v) => { T.aktiv = v; store.set('test.aktiv', v); chat.setTest(false); chat.setTest(true, T.crowd); }),
       choose('Aluna spielt', [[-1, 'selbst'], ...STUFEN.map((s, i) => [i, 'automatisch, ' + s])], T.level, (v) => { T.level = v; store.set('test.autopilot', v); }),
-      el('button', { onclick: (e) => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); M.zonenVorschau(v); } }, 'Einblendungen zeigen'),
       el('button', { onclick: () => { if (list) closeList(); else document.getElementById('main').parentElement.append(list = el('div.testlist', null, el('div.panel', null, overview(), el('button.big', { onclick: closeList }, 'Schließen')))); } }, 'Messwerte'));
   });
 
@@ -41,7 +40,7 @@
   const state = () => {
     const p = T.place || {}, run = p.run;
     post({ type: 'stand', testing: chat.testing, ort: p.game ? (run ? 'spiel' : 'lobby') : 'start', id: p.game ? p.game.id : '', name: p.game ? p.game.name : '', befehle: (p.game && p.game.befehle) || [],
-      join: p.game && !run ? '!' + p.keyword() : '', code: run && run.code ? run.code() : '', pilot: T.level >= 0 ? STUFEN[T.level] : '' });
+      join: p.game && !run ? '!' + p.keyword() : '', pilot: T.level >= 0 ? STUFEN[T.level] : '' });
   };
   const receive = (d) => {
     if (!d || d.von !== 'testchat' || typeof d.nr !== 'number' || seen.has(d.nr)) return;

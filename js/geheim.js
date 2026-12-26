@@ -1,19 +1,8 @@
-/* Geheime Infos ohne Server: Bühne und Handyseite rechnen aus dem Rundencode (und dem Namen) dasselbe aus.
-   Alunas Tabu-Wort geht nur direkt an das Fenster, das ihr Spiel geöffnet hat. */
+/* Wortkarten, Wortvergleich und Alunas geheimes Fenster. Das Wort geht nur direkt an das Fenster, das ihr Spiel geöffnet hat. */
 (() => {
   'use strict';
   const M = window.MUH, { el } = M;
   const G = M.geheim = {};
-
-  /* ---------- Rundencodes: genau drei Buchstaben. Der erste sagt, welches Spiel. ---------- */
-  // Keine Vokale, damit keine Wörter entstehen, und nichts, was man verwechselt (I/L, O/Q, C/G, M/N, U/V, Y)
-  const ABC = 'BDFGHKMPRSTVWXZ', ERSTE = { stall: 'BFKSW', einmal: 'DGHMT' };
-  const PFUI = /SS|KK|HH|XX|SX|KZ|FTZ|FKT|FKF|FGT|SHT|WTF|GTF|KMS|BMS|BDM|BDS|STD|TDS|SDS|WHR|HRS|MTF|KPD|SPD|FDP|DKP|GHB|SHZ|SBH/;
-  G.newCode = (spiel) => { let c; do c = M.pick(ERSTE[spiel]) + M.pick(ABC) + M.pick(ABC); while (PFUI.test(c)); return c; };
-  // Groß, klein und Leerzeichen sind egal. Ungültig = ''.
-  G.cleanCode = (input) => { const c = String(input || '').toUpperCase().replace(/[^A-Z]/g, ''); return c.length === 3 && [...c].every((x) => ABC.includes(x)) && G.codeGame(c) ? c : ''; };
-  G.codeGame = (code) => Object.keys(ERSTE).find((k) => code && ERSTE[k].includes(code[0])) || '';
-  G.cleanLogin = (name) => String(name || '').trim().toLowerCase().replace(/^@/, '');
 
   /* ---------- Wörter vergleichen ---------- */
   G.norm = (s) => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -320,57 +309,7 @@ Ostern: Hase, Eier, suchen, bunt, Frühling | Nest, Schokolade, Lamm`
   });
   addEventListener('pagehide', () => { if (win && !win.closed) win.close(); });
 
-  /* ---------- Lügenstall ---------- */
-  G.STALL = [
-    { id: 'buerste', name: 'Bürste', opts: ['flausch', 'borste', 'noppen', 'schwamm'] },
-    { id: 'tempo', name: 'Tempo', opts: ['schnecke', 'trab', 'galopp', 'turbo'] },
-    { id: 'wasser', name: 'Wasser', opts: ['eis', 'frisch', 'warm', 'dampf'] },
-    { id: 'schaum', name: 'Schaum', opts: ['erdbeer', 'vanille', 'minze', 'mango'] },
-    { id: 'massage', name: 'Massage', opts: ['kraulen', 'kreisen', 'klopfen', 'kitzeln'] },
-  ];
-  // Jeder Mitspieler kennt einen Regler. Ob er Aluna hilft oder sie anlügt, entscheidet er selbst.
-  G.stallPlan = (code) => { const r = M.seeded('stall|' + code); return { right: G.STALL.map(() => Math.floor(r() * 4)) }; };
-  G.stallRole = (code, login, plan = G.stallPlan(code)) => {
-    const s = Math.floor(M.seeded('rolle|' + code + '|' + G.cleanLogin(login))() * 5);
-    return { s, right: plan.right[s] };
-  };
-  // Sucht einen Code, bei dem sich die Mitspieler möglichst gleichmäßig auf die Regler verteilen
-  G.stallCode = (logins) => {
-    let best = null; const ideal = Math.floor(logins.length / 5);
-    for (let i = 0; i < 150; i++) {
-      const code = G.newCode('stall'), n = [0, 0, 0, 0, 0];
-      for (const l of logins) n[G.stallRole(code, l, { right: n }).s]++;
-      const missing = [0, 1, 2, 3, 4].filter((s) => !n[s]), score = Math.min(...n) - missing.length;
-      if (!best || score > best.score) best = { code, score, missing };
-      if (score >= ideal * 0.85 && (ideal || missing.length <= 5 - logins.length)) break;
-    }
-    return best;
-  };
-
-  /* ---------- Doppelt gemuht: Wörter einer Partie, gleich auf Bühne und Handy ---------- */
-  G.EINMAL_RUNDEN = 5;
-  G.einmalCards = (code) => {
-    const r = M.seeded('einmal|' + code), a = G.CARDS.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a.slice(0, G.EINMAL_RUNDEN);
-  };
-
   /* ---------- Bausteine für die Bühne ---------- */
-  G.url = (code) => { const u = new URL('mitspielen.html', location.href); u.search = code ? '?code=' + code : ''; u.hash = ''; return u.href; };
-  G.copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* zweiter Weg */ }
-    const ta = el('textarea', { value: text, style: { position: 'fixed', opacity: 0 } });
-    document.body.append(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* nein */ }
-    ta.remove(); return ok;
-  };
-  G.linkBox = (code) => {
-    const local = location.protocol === 'file:';
-    const b = el('button', { onclick: async () => { b.textContent = await G.copy(G.url(code)) ? 'Kopiert, ab in den Chat!' : 'Kopieren ging nicht'; setTimeout(() => { b.textContent = 'Link kopieren'; }, 2500); } }, 'Link kopieren');
-    const adresse = G.url().replace(/^https?:\/\//, '');
-    return el('div.g-link', null, el('strong', null, code), el('div', null,
-      el('span.g-url', { style: { fontSize: M.clamp(Math.floor(1120 / adresse.length), 17, 30) + 'px' } }, local ? 'Link klappt erst, wenn die Seite online ist' : adresse), el('div.g-link-fuss', null, b)));
-  };
   // DOM-Fläche mit denselben 1600x900 Einheiten wie MUH.scene
   G.board = (stage) => {
     if (!document.getElementById('g-style')) document.head.append(el('style', { id: 'g-style' }, CSS));
@@ -385,9 +324,6 @@ Ostern: Hase, Eier, suchen, bunt, Frühling | Nest, Schokolade, Lamm`
 .g-card{background:var(--milk);border:4px solid var(--ink);border-radius:28px;padding:22px 30px}
 .g-center{left:805px;top:50%;transform:translate(-50%,-50%);width:742px;max-height:640px;overflow:auto;text-align:center;display:grid;gap:18px;justify-items:center}
 .g-center h1{font-size:46px}.g-center input{font-size:28px;width:480px}
-.g-link{left:320px;top:12px;width:940px;height:112px;display:flex;align-items:center;gap:20px;background:var(--milk);border:4px solid var(--ink);border-radius:24px;padding:0 20px;white-space:nowrap}
-.g-link strong{font-size:78px;letter-spacing:2px;line-height:1;color:var(--rose-dark)}.g-link>div{display:grid;gap:4px;min-width:0;flex:1}
-.g-link .g-url{font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.g-link-fuss{display:flex;gap:16px;align-items:center;font-size:20px}.g-link-fuss button{font-size:20px;padding:3px 14px}
 .g-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center}
 .g-pill{background:var(--milk);border:4px solid var(--ink);border-radius:99px;padding:4px 24px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .g-err{color:#b3123b;font-weight:600}.g-err:empty{display:none}

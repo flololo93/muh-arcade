@@ -44,7 +44,7 @@
   const home = () => show((root) => {
     const section = (cat, title, sub) => el('section.shelf.' + cat, null,
       el('h2', null, title), el('p', null, sub),
-      el('div.cards', null, M.games.filter((x) => x.cat === cat).map((game) =>
+      el('div.cards', null, M.games.filter((x) => x.cat === cat && !x.versteckt).map((game) =>
         el('a.card', { href: '#' + game.id }, drawIcon(game), el('h3', null, game.name), el('p', null, game.tagline)))));
     root.append(el('div.home', null,
       section('duell', 'Aluna gegen den Chat', 'Eine gegen alle. Mitspielen geht direkt im Chat.'),
@@ -141,7 +141,8 @@
     offMsg = chat.on('message', (m) => {
       // Spiele mit late: true lassen Nachzügler herein und bekommen nur Nachrichten von Mitspielern (und Aluna selbst)
       if (game.late && !ended && !dabei.has(m.user.id)) {
-        const beitritt = (m.cmd === bei.keyword || bei.alles) && !m.user.isStreamer;
+        const offen = game.offen ? game.offen(m) : (game.befehle || []).some((b) => b.trim().split(' ')[0] === '!' + m.cmd); // Spiele, in denen Mitspielen ohne Beitritt geht
+        const beitritt = (m.cmd === bei.keyword || bei.alles || offen) && !m.user.isStreamer;
         if (beitritt) { dabei.add(m.user.id); players.push(m.user); if (run.join) run.join(m.user); }
         if (!m.user.isStreamer && (!beitritt || m.cmd === bei.keyword)) return;
       }
@@ -182,7 +183,7 @@
     M.games.sort((a, b) => (a.order || 0) - (b.order || 0));
     initBar();
     if (params.has('test')) chat.setTest(true, +params.get('test') || 100, +params.get('tempo') || 0);
-    else if ($('channel').value) chat.connect($('channel').value);
+    else if (params.get('channel')) chat.connect(params.get('channel'));
     status(); route();
     addEventListener('hashchange', route);
     $('home').onclick = () => { if (!location.hash) home(); };

@@ -90,9 +90,6 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .testlist { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(74, 44, 77, .55); padding: 16px; }
 
 /* Vorschau von Alunas Einblendungen (nur Testmodus).  */
-.zonen { position: fixed; z-index: 60; pointer-events: none; }
-.zone { position: absolute; background: rgba(60, 50, 70, .62); border: 3px dashed #fff; border-radius: 10px; }
-.zone span { display: inline-block; background: #3a2140; color: #fff; padding: 2px 12px; border-radius: 6px 0 10px 0; font-weight: 600; }
 
 /* Lobby: alles Wichtige in der freien Mitte zwischen Webcam, Chat und Logos */
 .lobby { grid-template-columns: minmax(0, 1fr); gap: 14px; width: min(47%, 900px); min-width: min(100%, 560px); padding: 16px 0 40px; }

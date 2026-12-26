@@ -33,8 +33,8 @@
       const feld = (i) => [452 + i * 180, 640, 156, 130];
       const schluss = () => {
         if (fertig) return; fertig = true;
-        const win = lage < 0, top = [...zuege].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => namen.get(id).name);
-        finish({ win, title: win ? 'Die Herde liegt im Matsch!' : 'Aluna liegt im Matsch!', text: `Aluna hat ${treffer} Mal gezogen, beste Serie: ${best}. Der Chat hat ${[...zuege.values()].reduce((a, b) => a + b, 0)} Mal gezogen.`, lists: [{ title: 'Stärkste Kühe', names: top }] });
+        const win = lage < 0, top = [...zuege].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, k]) => `${namen.get(id).name} (${k}×)`);
+        finish({ win, title: win ? 'Der Chat landet im Matsch!' : 'Aluna landet im Matsch!', text: win ? `Aluna war stärker als ${zuege.size === 1 ? 'eine Kuh' : zuege.size + ' Kühe'} zusammen. Dafür hat sie ${treffer}-mal die richtige Taste gedrückt.` : `${zuege.size === 1 ? 'Eine Kuh hat' : zuege.size + ' Kühe haben zusammen'} stärker gezogen als Aluna.`, lists: [{ title: 'Am häufigsten gezogen', names: top }] });
       };
       const scene = M.scene(stage, (g, dt, t) => {
         jetzt = t;

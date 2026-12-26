@@ -11,7 +11,12 @@
   const buildCourse = () => {
     const segs = [], pegs = [], spins = [], gates = [], signs = [];
     const R = Math.random;
-    const plank = (x1, y1, x2, y2) => segs.push({ x1, y1, x2, y2, r: 9 });
+    const plank = (x1, y1, x2, y2) => {
+      const o = { x1, y1, x2, y2, r: 9 }, l = Math.hypot(x2 - x1, y2 - y1);
+      // Bretter an der Wand reichen hinter die Wand, damit dort keine Lücke bleibt
+      if (x1 <= 0 || x1 >= CW) { o.x1 -= (x2 - x1) / l * 90; o.y1 -= (y2 - y1) / l * 90; }
+      segs.push(o);
+    };
     // Keile an beiden Wänden schicken Randläufer zurück ins Hindernis
     const keile = (yy, w) => { plank(0, yy, w, yy + w * 0.6); plank(CW, yy, CW - w, yy + w * 0.6); };
     let y = 330;
@@ -82,7 +87,7 @@
     const K = buildCourse();
     const rad = n <= 20 ? 27 : n <= 60 ? 23 : n <= 120 ? 19 : 15;
     const x = new Float64Array(n), y = new Float64Array(n), vx = new Float64Array(n), vy = new Float64Array(n);
-    const best = new Float64Array(n), bestT = new Float64Array(n), ghost = new Float64Array(n), done = new Uint8Array(n);
+    const best = new Float64Array(n), bestT = new Float64Array(n), ghost = new Float64Array(n), ox = new Float64Array(n), oy = new Float64Array(n), done = new Uint8Array(n);
     const per = Math.floor((CW - 30) / (rad * 2 + 4));
     for (let i = 0; i < n; i++) {
       const row = Math.floor(i / per), inRow = Math.min(per, n - row * per);
@@ -93,6 +98,7 @@
     const head = new Int32Array(cols * rows).fill(-1), next = new Int32Array(n), cellOf = new Int32Array(n);
     const frames = [], places = [];
     const stau = Math.min(450, 110 + n / per * rad * 4); // so hoch stapeln sich Kugeln vor einem Gatter
+    let vorn = 0, vornT = 0; // weiteste Kugel. Nur wenn das ganze Rennen steht, darf eine Kugel durchfallen
     let step = 0, endAt = Infinity;
     const hit = (i, px, py, min, e, svx, svy) => {
       const dx = x[i] - px, dy = y[i] - py, d2 = dx * dx + dy * dy;
@@ -107,6 +113,13 @@
       const px = x1 + ex * t, py = y1 + ey * t;
       hit(i, px, py, rad + r, e, w ? -(py - cy) * w : 0, w ? (px - cx) * w : 0);
     };
+    // Brett: Auf welcher Seite war die Kugel vorher? Dort bleibt sie, egal wie sehr die anderen drücken
+    const brett = (i, o) => {
+      const ex = o.x2 - o.x1, ey = o.y2 - o.y1, l = Math.hypot(ex, ey), nx = -ey / l, ny = ex / l;
+      const vor = (ox[i] - o.x1) * nx + (oy[i] - o.y1) * ny, d = (x[i] - o.x1) * nx + (y[i] - o.y1) * ny, t = ((x[i] - o.x1) * ex + (y[i] - o.y1) * ey) / (l * l), tv = ((ox[i] - o.x1) * ex + (oy[i] - o.y1) * ey) / (l * l);
+      if (t > 0 && t < 1 && tv > 0 && tv < 1 && vor * d < 0) { const s = Math.sign(vor); x[i] += (s * 0.5 - d) * nx; y[i] += (s * 0.5 - d) * ny; }
+      segHit(i, o.x1, o.y1, o.x2, o.y2, o.r, 0.3, 0);
+    };
     const one = () => {
       const t = step * DT, rescue = t > 70; // Notbremse: danach fallen alle frei ins Ziel
       for (const g of K.gates) if (g.open == null) {
@@ -119,6 +132,7 @@
       for (let i = 0; i < n; i++) {
         vy[i] += 760 * DT; vx[i] *= 1 - 0.5 * DT; vy[i] *= 1 - 0.5 * DT;
         const sp = Math.hypot(vx[i], vy[i]); if (sp > 640) { vx[i] *= 640 / sp; vy[i] *= 640 / sp; }
+        ox[i] = x[i]; oy[i] = y[i];
         x[i] += vx[i] * DT; y[i] += vy[i] * DT;
         if (y[i] > K.H - rad) { y[i] = K.H - rad; vy[i] *= -0.3; }
       }
@@ -147,7 +161,7 @@
         else if (!rescue) {
           const b = K.bands[M.clamp(Math.floor(y[i] / K.band), 0, K.bands.length - 1)];
           for (const o of b.p) hit(i, o.x, o.y, rad + o.r, o.e, 0, 0);
-          for (const o of b.s) segHit(i, o.x1, o.y1, o.x2, o.y2, o.r, 0.3, 0);
+          for (const o of b.s) brett(i, o);
           for (const o of b.w) for (let a = 0; a < 2; a++) {
             const an = o.p + o.w * t + a * Math.PI / 2, cx = Math.cos(an) * o.len, cy = Math.sin(an) * o.len;
             segHit(i, o.x - cx, o.y - cy, o.x + cx, o.y + cy, 11, 0.4, o.w, o.x, o.y);
@@ -155,11 +169,11 @@
         }
         for (const g of shut) if (y[i] > g.y - rad - 9 && y[i] < g.y + 60) { y[i] = g.y - rad - 9; if (vy[i] > 0) vy[i] *= -0.25; }
         if (x[i] < rad) { x[i] = rad; vx[i] = Math.abs(vx[i]) * 0.5; } else if (x[i] > CW - rad) { x[i] = CW - rad; vx[i] = -Math.abs(vx[i]) * 0.5; }
-        // Festgeklemmt? Erst schubsen, dann kurz durchfallen lassen
-        if (y[i] > best[i] + 25 || shut.some((g) => y[i] > g.y - stau && y[i] < g.y)) { best[i] = Math.max(best[i], y[i]); bestT[i] = t; }
+        // Festgeklemmt? Schubsen. Durchfallen nur als letzte Rettung, wenn niemand mehr vorankommt
+        if (y[i] > best[i] + 25 || shut.some((g) => y[i] > g.y - stau && y[i] < g.y)) { best[i] = Math.max(best[i], y[i]); bestT[i] = t; if (best[i] > vorn + 20) { vorn = best[i]; vornT = t; } }
         else if (!done[i]) {
           const s = t - bestT[i];
-          if (s > 4.5) { ghost[i] = 0.5; bestT[i] = t; } else if (s > 1.1 && step % 60 === 0 && Math.hypot(vx[i], vy[i]) < 70) { vx[i] += (Math.random() - 0.5) * 600; vy[i] -= 160; }
+          if (s > 6 && t - vornT > 6) { ghost[i] = 0.5; bestT[i] = t; race.geister++; race.orte.push([Math.round(x[i]), Math.round(y[i])]); } else if (s > 1.1 && step % 60 === 0 && Math.hypot(vx[i], vy[i]) < 70) { vx[i] += (Math.random() - 0.5) * 600; vy[i] -= 160; }
         }
         if (!done[i] && y[i] >= K.finish) { done[i] = 1; places.push({ i, t }); if (places.length === 1) endAt = t + 6; if (places.length === Math.min(3, n)) endAt = Math.min(endAt, t + 1.5); }
       }
@@ -167,7 +181,7 @@
       step++;
       return t < endAt;
     };
-    const race = { K, rad, frames, places, ready: false,
+    const race = { K, rad, frames, places, ready: false, geister: 0, orte: [],
       // rechnet höchstens ms Millisekunden weiter
       work(ms) {
         if (race.ready) return;
@@ -253,6 +267,7 @@
       flower(g, 275, 50, 24, C.pink); flower(g, 30, 170, 20, '#fff');
       [[60, 45, 62, C.rose, 1], [150, 62, 70, C.sun, 2], [262, 112, 62, C.mint, 3]].forEach(([x, y, s, c, k]) => g.drawImage(sprite(c, k), x - s / 2, y - s / 2, s, s));
     },
+    simulate, // für Tests
     start({ stage, players, order, finish }) {
       const field = order.slice(0, MAX), n = field.length, qualify = order.length > MAX;
       const race = simulate(n), { K, rad } = race;

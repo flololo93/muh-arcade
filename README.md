@@ -16,8 +16,8 @@ In der grünen Leiste darunter:
   legen, denn ein verdecktes Spielfenster hält der Browser an. Die Streamverzögerung (0 bis 15 s) hält deine Nachrichten zurück.
 - **Mitspieler:** wie viele erfundene Mitspieler mitlaufen. „keine“, wenn nur du den Chat spielst.
 - **Aluna spielt:** ein Autopilot in drei Stufen übernimmt Alunas Seite, sobald die Runde läuft. Er sieht nur, was auch sie sieht.
-  In der Tabu-Falle kann er nicht locken wie ein Mensch und gibt stattdessen Buchstabenhinweise. In Doppelt gemuht versteht er nur Tipps,
-  die als Tabu-Wort auf einer Karte stehen. Bei beiden sagt die Siegquote deshalb wenig über echte Runden.
+  In Tabu gibt er statt Erklärungen nur Buchstabenhinweise, in Doppelt gemuht versteht er nur Tipps, die auf einer Wortkarte stehen.
+  Bei beiden sagt die Siegquote deshalb wenig über echte Runden.
 - **Messwerte:** Dauer, Ergebnis, Beteiligung und Befehle jeder Testrunde, Siegquoten je Spiel, mit Kopierknopf.
 
 ## Verlosungen
@@ -30,12 +30,10 @@ Nachprüfen: `tests/zufall.html` öffnen.
 
 Ordnerinhalt in ein Repository schieben, dann *Settings → Pages → Deploy from a branch → main / (root)*.
 
-## Geheime Rollen und Wörter
+## Alunas geheimes Fenster
 
-Der Chat öffnet `mitspielen.html` und gibt Rundencode (drei Buchstaben) und Twitch-Namen ein (Lügenstall, Doppelt gemuht).
-In der Tabu-Falle öffnet das Spiel ein eigenes Fenster für Aluna. Es zeigt erst etwas, wenn sie bestätigt, dass es auf dem
-anderen Monitor liegt. Gespeichert wird nichts. Lügenstall und Doppelt gemuht beruhen auf Fairness: Wer den Code kennt,
-kann das Wort oder fremde Hinweise nachsehen.
+Im Spiel Tabu öffnet sich ein eigenes Fenster für Aluna. Es zeigt erst etwas, wenn sie bestätigt, dass es auf dem anderen
+Monitor liegt. Gespeichert wird nichts. Alle anderen Spiele brauchen weder Fenster noch Code.
 
 ## Entwickeln
 

@@ -137,7 +137,7 @@
   };
 
   M.games.push({
-    id: 'kuehe', cat: 'duell', order: 2, name: 'Falsche Kühe', tagline: 'In der Herde stecken Zuschauer im Kuhkostüm. Wer war’s heute Nacht?',
+    id: 'kuehe', versteckt: true, cat: 'duell', order: 2, name: 'Falsche Kühe', tagline: 'In der Herde stecken Zuschauer im Kuhkostüm. Wer war’s heute Nacht?',
     rules: [
       'Nachts stimmt der Chat ab, wo Unfug passiert: !stall, !brunnen, !heu, !baum oder !teich.',
       'Wer nicht auffallen will, schreibt !schlaf. Schläft die Mehrheit in einer Kuh, bleibt sie dem Tatort fern.',

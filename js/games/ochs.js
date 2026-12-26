@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M;
-  const OBEN = 300, UNTEN = 770, LAUF = 3, BLICK = 1.7, WENDE = 0.45;
-  const LEVEL = { leicht: { pause: 5 }, normal: { pause: 6 }, schwer: { pause: 8 } }, TAKT = (window.MUH_T || {}).takt || 18, SCHRITT = 20.4, T = window.MUH_T || {}, ANTEIL = T.anteil || 0.35, LAGER = [0, 20, 40, 60, 80];
+  const OBEN = 300, UNTEN = 770, LAUF = 3, BLICK = 1.7, RUF = [3.2, 6.2]; // Der Ruf dauert immer länger als ein Lauf: Wer beim Klick rennt, ist rechtzeitig fertig
+  const LEVEL = { leicht: { pause: 1.5 }, normal: { pause: 2.5 }, schwer: { pause: 4 } }, TAKT = (window.MUH_T || {}).takt || 18, SCHRITT = 20.4, T = window.MUH_T || {}, ANTEIL = T.anteil || 0.5, LAGER = [0, 20, 40, 60, 80];
 
   const ochse = (g, x, y, s, dreh, t, mood) => { // dreh 0 = schaut weg, 1 = schaut zum Chat
     A.blob(g, x, y + s * 0.5, s * 0.75, s * 0.16, 'rgba(74,44,77,.2)');
@@ -19,7 +19,7 @@
   M.games.push({
     id: 'ochs', cat: 'duell', order: 7, name: 'Ochs am Berg', befehle: ['!lauf', '!stopp'],
     tagline: 'Schleicht euch hoch! Aber wehe, Aluna dreht sich um.',
-    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: umdrehen mit Klick oder Leertaste. Danach braucht sie eine kurze Pause.'],
+    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: Mit Klick oder Leertaste rufst du „Ochs am Berg, 1, 2, 3“. Irgendwann danach drehst du dich um.'],
     options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
     icon(g) {
       A.meadow(g, 3, 60); g.fillStyle = '#9be086'; g.beginPath(); g.moveTo(40, 208); g.quadraticCurveTo(160, 0, 280, 208); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke();
@@ -29,14 +29,14 @@
       const n = players.length, L = { ...(LEVEL[opts.level] || LEVEL.normal), ...T }, size = n <= 12 ? 84 : n <= 40 ? 62 : n <= 120 ? 46 : n <= 250 ? 36 : 28;
       const platz = M.shuffle(players.map((_, i) => i)), kuehe = players.map((p, i) => ({ p, x: 450 + (platz[i] + 0.5) / n * 700, tief: (platz[i] * 7 % 5) * size * 0.1, weg: 0, lauf: 0, dizzy: 0, rast: 0, will: false, zurueck: 0, da: false, oft: 0, ph: i, zeig: 0 }));
       const byId = new Map(kuehe.map((k) => [k.p.id, k])), aktiv = new Map(), fx = M.particles(), bilder = new Map(), pops = [];
-      let rest = 120, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0;
+      let rest = 120, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
       // Das Ziel richtet sich danach, wie viele wirklich mitspielen
       const mitspieler = () => { let k = 0; for (const z of aktiv.values()) if (z > 1) k++; return k; };
       const noetig = () => Math.max(1, Math.round(mitspieler() * ANTEIL)), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
       // Schnelle Schreiber rasten länger: So bekommt jede Herde etwa gleich viele Läufe, und Alunas Timing entscheidet
       const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT - (120 - rest), 3, 26);
       const bereit = () => phase === 'weg' && seit >= L.pause && start <= 0 && !ende;
-      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; M.sfx.muh(); } };
+      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(...RUF); M.sfx.tick(); } };
       const kuhBild = (farbe, mood, k) => {
         const key = farbe + mood + k; let c = bilder.get(key);
         if (!c) { if (bilder.size > 1500) bilder.clear(); c = M.el('canvas', { width: size * 4, height: size * 3 }); const q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; A.cow(q, size * 2, size * 2.7, size * 2, { spots: farbe, mood, walk: k < 0 ? null : k * Math.PI / 2, t: 1, seed: 1 }); bilder.set(key, c); }
@@ -52,8 +52,8 @@
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) rest -= dt;
         seit += dt;
-        if (phase === 'wende' && seit >= WENDE) {
-          phase = 'blick'; seit = 0; let k = 0;
+        if (phase === 'wende' && seit >= ruf) {
+          phase = 'blick'; seit = 0; M.sfx.muh(); let k = 0;
           for (const q of kuehe) if (q.lauf > 0 && !q.da) { k++; q.oft++; q.lauf = 0; q.rast = rast(); q.dizzy = 2.2; q.zurueck = q.weg; q.zeig = 3; if (k < 25) fx.burst(q.x, UNTEN - q.weg / 100 * (UNTEN - OBEN) - size / 2, { n: 6, speed: 150 }); }
           erwischt += k; stimmung = k ? 'happy' : 'sad'; pops.push({ s: k ? `${k} erwischt!` : 'Niemand!', l: 1.6 }); k ? M.sfx.good() : M.sfx.bad();
         } else if (phase === 'blick' && seit >= BLICK) { phase = 'weg'; seit = 0; stimmung = 'normal'; }
@@ -77,8 +77,10 @@
         g.fillStyle = '#a5e592'; g.beginPath(); g.moveTo(330, 900); g.bezierCurveTo(430, 520, 520, 250, 640, 235); g.lineTo(960, 235); g.bezierCurveTo(1080, 250, 1180, 520, 1280, 900); g.closePath(); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
         g.setLineDash([16, 12]); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(470, OBEN + 8); g.lineTo(1140, OBEN + 8); g.stroke(); g.setLineDash([]); A.label(g, 'ZIEL', 1105, OBEN - 16, 26, C.rose);
         for (const l of LAGER.slice(1)) { const f = l / 100, y = M.lerp(UNTEN, OBEN, f) + 6, b = 370 * M.lerp(1, 0.72, f); for (const [w, c] of [[12, C.ink], [6, C.wood]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(800 - b, y); g.lineTo(800 + b, y); for (let x = -b; x <= b + 1; x += b / 6) { g.moveTo(800 + x, y - 14); g.lineTo(800 + x, y + 10); } g.stroke(); } }
-        ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 6 : t, stimmung);
+        ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 3 : t, stimmung);
         if (phase === 'blick') { g.fillStyle = 'rgba(255,107,152,.16)'; g.beginPath(); g.moveTo(790, 185); g.lineTo(430, 800); g.lineTo(1170, 800); g.lineTo(810, 185); g.fill(); }
+        // Der Ruf verrät, dass sie sich bald umdreht, aber nicht wann
+        if (phase === 'wende') { const w = ['Ochs', 'am', 'Berg', '1', '2', '3 …'], k = Math.min(w.length, 1 + Math.floor(seit / 0.55)); A.box(g, 905, 128, 270, 76, 24, C.milk, 5); A.label(g, w.slice(k > 3 ? 3 : 0, k).join(' '), 1040, 168, 34, C.rose, null); }
         const pos = (q) => { const f = q.weg / 100, breit = M.lerp(1, 0.72, f); return [800 + (q.x - 800) * breit, M.lerp(UNTEN, OBEN, f) + q.tief * (1 - f), M.lerp(1, 0.78, f)]; };
         const namen = [];
         for (const q of kuehe.slice().sort((a, b) => b.weg - a.weg)) {
@@ -92,7 +94,7 @@
         A.box(g, 330, 14, 300, 62, 20, C.milk, 4); A.label(g, `Oben: ${da}, nötig: ${noetig()}`, 480, 46, 26, C.ink, null);
         A.box(g, 1130, 14, 120, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1190, 46, 32, C.ink, null);
         const ok = bereit(), lad = M.clamp(phase === 'weg' ? seit / L.pause : 0, 0, 1);
-        A.box(g, 1284, 420, 290, 96, 26, ok ? C.sun : C.milk, 5); A.label(g, phase !== 'weg' ? 'Aluna schaut!' : ok ? 'Umdrehen!' : 'Pause …', 1429, 455, 34, C.ink, null); A.box(g, 1310, 482, 238, 16, 8, '#fff', 3); if (lad > 0.07) A.box(g, 1310, 482, 238 * lad, 16, 8, ok ? C.rose : C.pink, 3);
+        A.box(g, 1284, 420, 290, 96, 26, ok ? C.sun : C.milk, 5); A.label(g, phase === 'wende' ? 'Aluna ruft …' : phase !== 'weg' ? 'Aluna schaut!' : ok ? 'Umdrehen!' : 'Pause …', 1429, 455, 34, C.ink, null); A.box(g, 1310, 482, 238, 16, 8, '#fff', 3); if (lad > 0.07) A.box(g, 1310, 482, 238 * lad, 16, 8, ok ? C.rose : C.pink, 3);
         A.label(g, 'Klick oder Leertaste', 1429, 540, 20);
         A.box(g, 470, 826, 660, 54, 20, C.milk, 4); A.label(g, 'Chat:  !lauf  =  3 Sekunden rennen     !stopp  =  stehen', 800, 854, 24, C.ink, null);
         for (let i = pops.length - 1; i >= 0; i--) if ((pops[i].l -= dt) <= 0) pops.splice(i, 1);

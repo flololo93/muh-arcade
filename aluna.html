@@ -23,15 +23,15 @@
   const M = MUH, { el } = M, G = M.geheim, spiel = window.opener, out = document.getElementById('out');
   const g = document.getElementById('kuh').getContext('2d'); g.lineJoin = g.lineCap = 'round'; M.art.cowHead(g, 315, 240, 330, {});
   const show = (...k) => { out.replaceChildren(...k); out.hidden = false; };
-  const notiz = () => show(el('h1', null, 'Hier ist gerade nichts'), el('p', null, 'Dieses Fenster öffnet sich aus der Tabu-Falle heraus.'));
+  const notiz = () => show(el('h1', null, 'Hier ist gerade nichts'), el('p', null, 'Dieses Fenster öffnet sich aus dem Spiel Tabu heraus.'));
   let da = false, ok = false;
 
   const fragen = () => show(el('h1', null, 'Zieh dieses Fenster auf deinen anderen Monitor'),
     el('button.big', { onclick: () => { ok = true; warten(); spiel.postMessage({ muh: 'bereit' }, G.herkunft); } }, 'Ist drüben'));
   const warten = () => show(el('h1', null, 'Gleich kommt dein Wort'));
-  const karte = (k) => show(el('p', null, 'Bring den Chat dazu, dieses Wort zu schreiben:'), el('p.wort', null, k.word),
-    el('p', null, 'Sag nicht das Wort selbst und keins der roten Tabu-Wörter:'),
-    el('ul.tabuliste', null, k.tabu.map((w, i) => el('li' + (i < k.shown ? '.jetzt' : ''), null, w, i >= k.shown && el('small', null, 'noch erlaubt')))));
+  const karte = (k) => show(el('p', null, 'Erklär dem Chat dieses Wort:'), el('p.wort', null, k.word),
+    el('p', null, 'Diese Wörter sind tabu:'),
+    el('ul.tabuliste', null, k.tabu.map((w) => el('li.jetzt', null, w))));
 
   addEventListener('message', (e) => {
     if (!spiel || e.source !== spiel || !e.data) return;

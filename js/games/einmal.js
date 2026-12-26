@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
-  const RUNDEN = G.EINMAL_RUNDEN, NOETIG = 4, ZEIGEN = 6, WISSEN = [20, 40, 75];
+  const RUNDEN = 5, NOETIG = 4, ZEIGEN = 6, WISSEN = [20, 40, 75];
   const CSS = `
 .ei-clues{left:430px;width:750px;top:236px;height:404px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center}
 .ei-clue{font-size:36px;padding:6px 22px;border-radius:22px;background:var(--milk);animation:ei .35s backwards}
@@ -25,11 +25,11 @@
 .ei-word{font-size:84px!important;color:var(--rose-dark)}
 `;
   M.games.push({
-    id: 'einmal', cat: 'duell', order: 5, name: 'Doppelt gemuht', late: true, min: 0,
+    id: 'einmal', cat: 'duell', order: 5, name: 'Doppelt gemuht', late: true, min: 0, offen: (m) => m.cmd === 'tipp',
     befehle: ['!tipp '],
     tagline: 'Gebt Aluna Tipps. Aber doppelte Tipps verpuffen!',
-    rules: ['Tretet mit !muh bei, auch während der Runde.', 'Öffnet dann den Link. Dort steht das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
-      'Schreiben mehrere dasselbe, verpufft der Tipp. Seid kreativ!', `Aluna rät mit zwei Versuchen pro Runde. ${NOETIG} von ${RUNDEN} Wörtern muss sie schaffen.`,
+    rules: ['Aluna macht die Augen zu. Dann erscheint kurz das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
+      'Schreiben zu viele dasselbe, verpufft der Tipp. Je mehr mitspielen, desto öfter darf ein Wort vorkommen.', `Aluna rät mit zwei Versuchen pro Runde. ${NOETIG} von ${RUNDEN} Wörtern muss sie schaffen.`,
       'Aluna: Chat bitte ausblenden, sonst siehst du die Tipps zu früh.'],
     options: [{ id: 'zeit', label: 'Zeit für Tipps', def: '75', choices: [['45', '45 Sekunden'], ['75', '75 Sekunden'], ['120', '2 Minuten']] }],
     icon(g) {
@@ -38,12 +38,12 @@
       tag(72, 46, 104, -0.1, true); tag(246, 42, 112, 0.09, true); tag(262, 104, 92, -0.06); tag(58, 108, 84, 0.08);
       A.cowHead(g, 160, 134, 112, {});
     },
-    start({ stage, opts, finish, keyword = 'muh', alles = false }) {
+    start({ stage, opts, finish }) {
       document.getElementById('ei-style') || document.head.append(el('style', { id: 'ei-style' }, CSS));
-      const code = G.newCode('einmal'), cards = G.einmalCards(code), dur = +opts.zeit;
+      const cards = M.shuffle(G.CARDS).slice(0, RUNDEN), dur = +opts.zeit;
       let round = 0, phase = 'bereit', clues = new Map(), points = 0, endAt = 0, mood = 'normal', tries = 2;
       const bot = { wait: 8, ask: null, said: [], know: null };
-      let countEl, timeEl; const helpers = new Map(), fx = M.particles();
+      let countEl, timeEl, limitEl; const helpers = new Map(), fx = M.particles();
       const sc = M.scene(stage, (g, dt, t) => {
         A.meadow(g, t, 330);
         if (phase !== 'raten') A.cow(g, 800, 780, 200, { t, seed: 6, mood, bell: C.mint });
@@ -51,26 +51,37 @@
         if (phase === 'sammeln') { const r = M.seeded('zettel' + round), n = Math.min(60, clues.size); for (let i = 0; i < n; i++) { const side = i % 2, x = side ? 960 + r() * 220 : 440 + r() * 220, y = 590 + r() * 180; g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.8); A.box(g, -34, -21, 68, 42, 9, C.milk, 4); A.label(g, '?', 0, 2, 27, C.rose, null); g.restore(); } }
         fx.draw(g, dt);
       });
-      const board = G.board(stage), link = G.linkBox(code);
+      const board = G.board(stage), grenze = () => 1 + Math.floor(clues.size / 10);
       const schritt = (gross, klein) => el('div', null, el('strong', null, gross), klein);
-      const wie = () => el('div.ei-schritte', null, schritt(alles ? 'Schreib was' : '!' + keyword, '1. Mitmachen'), schritt(code, '2. Link öffnen'), schritt('!tipp Wort', '3. Aluna helfen'));
-      const show = (...k) => board.root.replaceChildren(link, el('div.g-pill.ei-stand', null, `Runde ${Math.min(round + 1, RUNDEN)} von ${RUNDEN}, ${points} geschafft`), ...k.filter(Boolean));
+      const wie = () => el('div.ei-schritte', null, schritt('Wort merken', '1. Es erscheint gleich'), schritt('!tipp Wort', '2. Aluna helfen'), schritt('Kreativ sein', '3. Zu Häufiges verpufft'));
+      const show = (...k) => board.root.replaceChildren(el('div.g-pill.ei-stand', null, `Runde ${Math.min(round + 1, RUNDEN)} von ${RUNDEN}, ${points} geschafft`), ...k.filter(Boolean));
 
       const ready = () => {
         phase = 'bereit'; mood = 'normal';
         show(el('div.g-card.g-center', { style: { top: '385px' } }, el('h1', null, `Runde ${round + 1}`),
-          el('p', null, 'Chat: Öffnet den Link, dort steht das geheime Wort.'),
-          el('p', { style: { fontWeight: 600 } }, 'Aluna: Jetzt den Chat ausblenden und nicht auf den Link schauen!'),
-          el('button.big', { onclick: collect }, 'Tipps sammeln')), wie());
+          el('p', null, 'Gleich erscheint hier das geheime Wort. Nur Aluna darf es nicht sehen!'),
+          el('p', { style: { fontWeight: 600 } }, 'Aluna: Blende den Chat aus, klick und mach die Augen zu. Beim Muh darfst du wieder gucken.'),
+          el('button.big', { onclick: augen }, 'Augen sind gleich zu')), wie());
       };
+      const augen = () => {
+        phase = 'augen'; let n = 3; const gross = el('h1.ei-word', null, 'Augen zu!'), klein = el('p', { style: { fontSize: '40px', fontWeight: 700 } }, n);
+        show(el('div.g-card.g-center', { style: { top: '400px' } }, gross, klein)); M.sfx.tick();
+        const weiter = () => {
+          if (phase !== 'augen') return; if (M.paused) { uhr = setTimeout(weiter, 500); return; }
+          if (--n > 0) { klein.textContent = n; M.sfx.tick(); } else if (n === 0) { gross.textContent = cards[round].word; klein.textContent = 'Merkt es euch!'; } else if (n <= -8) return collect();
+          uhr = setTimeout(weiter, 1000);
+        };
+        uhr = setTimeout(weiter, 1000);
+      };
+      let uhr = 0;
       const collect = () => {
-        phase = 'sammeln'; clues = new Map(); tries = 2; endAt = performance.now() + dur * 1000;
+        phase = 'sammeln'; M.sfx.muh(); clues = new Map(); tries = 2; endAt = performance.now() + dur * 1000;
         countEl = el('strong', { style: { fontSize: '70px', lineHeight: 1 } }, '0'); timeEl = el('p', { style: { fontSize: '44px', fontWeight: 700 } });
-        show(el('div.g-card.g-center', { style: { top: '370px', gap: '6px' } }, el('h1', null, 'Schreibt !tipp und ein Wort'), el('p', null, countEl, ' Tipps'), timeEl,
+        show(el('div.g-card.g-center', { style: { top: '370px', gap: '6px' } }, el('h1', null, 'Schreibt !tipp und ein Wort'), el('p', null, countEl, ' Tipps'), timeEl, limitEl = el('p', { style: { fontWeight: 600 } }),
           el('button', { onclick: reveal }, 'Schluss, zeig die Tipps')), wie());
         tick();
       };
-      const tick = () => { if (phase !== 'sammeln') return; const s = (endAt - performance.now()) / 1000; timeEl.textContent = M.time(s); countEl.textContent = clues.size; if (s <= 0) reveal(); };
+      const tick = () => { if (phase !== 'sammeln') return; const s = (endAt - performance.now()) / 1000; timeEl.textContent = M.time(s); countEl.textContent = clues.size; const l = grenze(); limitEl.textContent = l === 1 ? 'Doppelte Tipps verpuffen' : `Mehr als ${l}-mal dasselbe Wort? Verpufft!`; if (s <= 0) reveal(); };
       const timer = setInterval(tick, 200);
 
       const reveal = () => {
@@ -78,15 +89,15 @@
         phase = 'raten'; M.sfx.plop();
         const groups = new Map();
         for (const c of clues.values()) { const k = G.stem(c.text); if (!groups.has(k)) groups.set(k, { text: c.text, names: [] }); groups.get(k).names.push(c.name); }
-        let limit = 1 + Math.floor(clues.size / 30);
+        let limit = grenze();
         // In großen Chats lockern, bis wenigstens drei Tipps übrig sind, sonst gibt es nichts zu raten
-        if (clues.size >= 20) { const sizes = [...groups.values()].map((x) => x.names.length).sort((a, b) => a - b); limit = Math.max(limit, sizes[Math.min(2, sizes.length - 1)]); }
+        if (clues.size >= 8) { const sizes = [...groups.values()].map((x) => x.names.length).sort((a, b) => a - b); limit = Math.max(limit, sizes[Math.min(3, sizes.length - 1)]); }
         const ok = [...groups.values()].filter((x) => x.names.length <= limit), gone = groups.size - ok.length;
         // Von den erlaubten Tipps zuerst die, auf die mehrere gekommen sind: hält in großen Chats Unsinn draußen
         const list = M.shuffle(M.shuffle(ok).sort((a, b) => b.names.length - a.names.length).slice(0, ZEIGEN));
         const input = el('input', { placeholder: 'Dein Wort', 'aria-label': 'Dein Wort', autocomplete: 'off', spellcheck: false, maxLength: 40 }), msg = el('span', { role: 'status', style: { fontWeight: 600 } }, 'Zwei Versuche');
         // Doppelte Tipps knallen zusammen und verpuffen. Was darauf stand, darf Aluna nicht sehen.
-        const doppelt = el('div.ei-doppelt', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(gone, 6) }, (_, i) => el('div', { style: { animationDelay: i * 0.12 + 's' } }, el('i', null, '?'), el('i', null, '?'), el('b', null, 'Doppelt!'))));
+        const doppelt = el('div.ei-doppelt', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(gone, 6) }, (_, i) => el('div', { style: { animationDelay: i * 0.12 + 's' } }, el('i', null, '?'), el('i', null, '?'), el('b', null, limit > 1 ? 'Zu oft!' : 'Doppelt!'))));
         for (const x of doppelt.querySelectorAll('i,b')) x.style.animationDelay = x.parentNode.style.animationDelay;
         const pause = gone ? 2.2 + Math.min(gone, 6) * 0.12 : 0;
         if (gone) setTimeout(() => { doppelt.remove(); if (phase === 'raten') M.sfx.plop(); }, pause * 1000);
@@ -128,7 +139,7 @@
       };
 
       return {
-        autopilot, code: () => code,
+        autopilot,
         chat(m) {
           if (phase !== 'sammeln' || m.cmd !== 'tipp' || m.user.isStreamer || !m.args.length) return;
           const text = m.text.trim().split(/\s+/)[1];
@@ -141,7 +152,7 @@
           const c = Math.random() < 0.12 ? M.pick(G.CARDS) : cards[round], pool = [...c.tabu, ...c.ideen];
           return '!tipp ' + pool[Math.floor(Math.pow(Math.random(), 1.4) * pool.length)];
         },
-        stop() { clearInterval(timer); sc.stop(); board.stop(); },
+        stop() { phase = 'aus'; clearTimeout(uhr); clearInterval(timer); sc.stop(); board.stop(); },
       };
     },
   });

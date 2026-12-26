@@ -99,32 +99,31 @@
       aluna: 'Morgens eine Kuh mit vielen Fragezeichen anklicken und beschuldigen.',
     },
     tabu: {
-      knopf: [1150, 36], ziel: 'Schreib bloß nicht Alunas geheimes Wort!',
+      knopf: [1080, 36], ziel: 'Erratet das Wort, das Aluna erklärt!',
       schritte: () => [
-        { bild: (g, u, t) => { wiese(g, 120); A.cowHead(g, 66, 138, 92, { mood: u > 1.4 ? 'happy' : 'normal' }); blase(g, 196, 62, u > 1.4 ? 'Pizza!' : 'Hmm, lecker …', auf(u, 0.4), 23); if (u > 1.4) A.label(g, '+1 Aluna', 205, 152, 34, C.rose); }, titel: 'Plaudern, aber aufpassen', befehle: ['!muh'], text: 'Schreibst du das geheime Wort, punktet Aluna' },
-        { bild: (g, u) => { wiese(g, 120); ['Käse', 'Ofen', '?'].forEach((w, i) => { A.box(g, 62 + i * 78, 20, 72, 54, 13, i < 2 ? C.milk : C.rose, 4); A.label(g, w, 98 + i * 78, 48, 23, i < 2 ? C.ink : '#fff', i < 2 ? null : C.ink); }); blase(g, 165, 122, '!rate Pizza', auf(u, 0.6), 26); if (u > 1.6) A.label(g, '+1 Chat', 165, 176, 32, C.leaf); }, titel: 'Wort erraten', befehle: ['!rate Wort'], text: 'Die Tabu-Wörter helfen dir' },
-        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 58, 138, 84, { mood: u > 1.3 ? 'sad' : 'normal' }); blase(g, 160, 42, 'mit Käse …', auf(u, 0.2), 24); blase(g, 208, 128, '!tabu', auf(u, 1.1), 32); }, titel: 'Aluna erwischen', befehle: ['!tabu'], text: 'Wenn sie ein Tabu-Wort sagt' },
+        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 66, 138, 92, {}); blase(g, 180, 56, 'Rund, mit Käse …', auf(u, 0.4), 23); }, titel: 'Aluna erklärt', text: 'Nur sie sieht das geheime Wort' },
+        { bild: (g, u) => { wiese(g, 120); blase(g, 110, 60, 'Torte?', auf(u, 0.2), 26); blase(g, 190, 128, 'Pizza!', auf(u, 0.9), 34); if (u > 1.6) A.label(g, 'Richtig!', 220, 176, 32, C.leaf); }, titel: 'Ihr ratet', text: 'Einfach in den Chat schreiben, ohne Befehl' },
+        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 58, 138, 84, { mood: u > 1.3 ? 'sad' : 'normal' }); blase(g, 160, 42, '… aus Italien', auf(u, 0.2), 24); blase(g, 208, 128, '!tabu', auf(u, 1.1), 32); }, titel: 'Geschummelt?', befehle: ['!tabu'], text: 'Fünf Wörter darf sie nicht sagen. Welche, seht ihr danach' },
       ],
-      aluna: 'Bring den Chat dazu, dein geheimes Wort zu schreiben. Rede darüber, aber sag es nicht und auch kein Tabu-Wort.',
+      aluna: 'Erklär das Wort aus deinem Fenster, ohne es oder eines der fünf Tabu-Wörter zu sagen. Schafft genug Wörter in 3 Minuten!',
     },
     stall: {
-      knopf: [1155, 72], ziel: 'Du kennst die Wahrheit. Hilf Aluna oder lüg sie an!',
-      schritte: (live) => {
-        const link = { bild: (g, u) => { g.fillStyle = '#e9b27c'; g.fillRect(0, 0, 300, 200); handy(g, 165, 100, [['SFB', '#ffe9a8'], [u > 1 ? 'Dein Name' : '|']]); }, titel: 'Link öffnen', text: 'Gib dort deinen Twitch-Namen ein' };
-        const lesen = { bild: (g, u) => { g.fillStyle = '#e9b27c'; g.fillRect(0, 0, 300, 200); handy(g, 165, 100, [['Richtig ist', '#ffe9a8'], [u > 0.8 ? 'Flausch' : '…', '#c9f2bd']]); }, titel: 'Wahrheit lesen', text: 'Jeder kennt nur einen Regler' };
-        const tipp = { bild: (g, u, t) => { g.fillStyle = '#e9b27c'; g.fillRect(0, 0, 300, 200); g.fillStyle = '#ffd97a'; g.fillRect(0, 160, 300, 40); buerste(g, 232, 92, t, 0.8); A.cow(g, 125, 190, 112, { t, seed: 2, mood: u > 1 ? 'happy' : 'normal' }); blase(g, 128, 40, '!flausch', auf(u, 0.3)); }, titel: 'Helfen oder lügen', befehle: ['!flausch'], text: 'Du entscheidest!' };
-        return live ? [link, lesen, tipp] : [{ bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: 'Dann startet Aluna' }, { ...link, text: 'Dort steht eine richtige Einstellung' }, tipp];
-      },
-      aluna: '„Link kopieren“ und in den Chat stellen. Wem glaubst du? In jeder Zeile ein Feld anklicken, dann „Bürsten!“. Du hast 2 Versuche.',
+      knopf: [1080, 36], ziel: 'Führt Aluna aufs Glatteis!',
+      schritte: () => [
+        { bild: (g, u, t) => { wiese(g); A.cow(g, 80, 188, 100, { t, seed: 3 }); blase(g, 170, 50, 'Ich hatte ein Lama!', auf(u, 0.4), 22); }, titel: 'Erzählen', befehle: ['!story Ich hatte …'], text: 'Wahr oder frei erfunden' },
+        { bild: (g, u) => { wiese(g, 120); blase(g, 100, 60, '!wahr', auf(u, 0.3)); blase(g, 200, 126, '!lüge', auf(u, 0.9)); }, titel: 'Abstimmen', befehle: ['!wahr', '!lüge'], text: 'Aluna sieht das. Helft ihr oder trickst sie aus!' },
+        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 70, 132, 92, { mood: u > 1.4 ? 'dizzy' : 'normal' }); blase(g, 205, 70, u > 1.4 ? 'Gelogen!' : 'Wahr oder nicht?', auf(u, 0.2), 23); }, titel: 'Auflösen', befehle: ['!wahr', '!lüge'], text: 'Der Erzähler verrät es, wenn Aluna sich entschieden hat' },
+      ],
+      aluna: 'Frag den Erzähler aus. Drück dann heimlich W für wahr oder L für Lüge und verrate es nicht!',
     },
     einmal: {
-      knopf: [1155, 72], ziel: 'Hilf Aluna, das geheime Wort zu erraten!',
+      knopf: [1080, 36], ziel: 'Helft Aluna mit Wörtern, auf die nicht alle kommen!',
       schritte: () => [
-        { bild: (g, u) => { g.fillStyle = '#c9b6ff'; g.fillRect(0, 0, 300, 200); handy(g, 165, 100, [['MTB', '#ffe9a8'], [u > 1 ? 'Pizza' : '|']]); }, titel: 'Rein und Link öffnen', befehle: ['!muh'], text: 'Dort steht das geheime Wort' },
-        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 66, 142, 84, { mood: 'happy' }); blase(g, 180, 56, '!tipp Italien', auf(u, 0.4), 27); }, titel: 'Wort beschreiben', befehle: ['!tipp Wort'], text: 'Nur ein einziges Wort' },
-        { bild: (g, u) => { g.fillStyle = '#c9b6ff'; g.fillRect(0, 0, 300, 200); const weg = u > 1.3; [['Käse', 88, 82], ['Käse', 212, 82], ['Italien', 150, 152]].forEach(([w, x, y], i) => { const bad = weg && i < 2; A.box(g, x - 56, y - 25, 112, 50, 14, bad ? '#ffc2cf' : C.milk, 4); A.label(g, w, x, y + 1, 27, C.ink, null); if (bad) { g.strokeStyle = C.rose; g.lineWidth = 7; g.beginPath(); g.moveTo(x - 46, y + 18); g.lineTo(x + 46, y - 18); g.stroke(); } }); }, titel: 'Sei kreativ', text: 'Doppelte Tipps verpuffen' },
+        { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 66, 134, 92, { mood: 'dizzy' }); A.box(g, 140, 40, 140, 66, 16, C.milk, 4); A.label(g, u > 0.8 ? 'Pizza' : 'Augen zu!', 210, 74, u > 0.8 ? 38 : 25, C.rose, null); }, titel: 'Augen zu!', text: 'Aluna guckt weg, ihr seht kurz das Wort' },
+        { bild: (g, u) => { wiese(g, 120); blase(g, 150, 80, '!tipp Ofen', auf(u, 0.4), 34); }, titel: 'Tipp geben', befehle: ['!tipp Wort'], text: 'Ein einziges Wort' },
+        { bild: (g, u) => { wiese(g, 120); if (u < 1.5) { blase(g, 90, 60, 'Käse', auf(u, 0.2)); blase(g, 200, 60, 'Käse', auf(u, 0.5)); } else A.label(g, 'Verpufft!', 150, 60, 36, C.rose); blase(g, 150, 140, 'Ofen', auf(u, 0.8)); }, titel: 'Nicht zu naheliegend', text: 'Was zu viele schreiben, verschwindet' },
       ],
-      aluna: 'Chat ausblenden und den Link in den Chat stellen. Pro Runde hast du 2 Versuche.',
+      aluna: 'Blende den Chat aus. Augen zu, bis es muht. Danach errätst du das Wort aus den Tipps.',
     },
     rallye: {
       knopf: [1080, 172], paused: true, countdown: true, ziel: 'Stell Aluna Hindernisse in den Weg!',
@@ -140,9 +139,27 @@
       schritte: (live) => [
         { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Deine Kuh startet unten' },
         { bild: (g, u, t) => { wiese(g); const k = M.clamp(u - 0.6, 0, 1.4); A.cow(g, 80 + k * 90, 180 - k * 40, 92, { t, seed: 3, walk: k > 0 && k < 1.4 ? t * 13 : null }); blase(g, 90, 36, '!lauf', auf(u, 0.2)); }, titel: 'Loslaufen', befehle: ['!lauf', '!stopp'], text: '3 Sekunden rennen oder stehen bleiben' },
-        { bild: (g, u, t) => { wiese(g); A.cowHead(g, 220, 74, 96, { mood: 'normal' }); const k = u > 1; A.cow(g, 90 - (k ? (u - 1) * 40 : 0), 186, 88, { t, seed: 3, walk: k ? null : t * 13, mood: k ? 'dizzy' : 'normal' }); if (k) A.label(g, 'Zurück!', 100, 60, 32, C.rose); }, titel: 'Aluna dreht sich um', text: 'Wer dann läuft, purzelt zum letzten Zaun' },
+        { bild: (g, u, t) => { wiese(g); A.cowHead(g, 220, 74, 96, { mood: 'normal' }); const k = u > 1; A.cow(g, 90 - (k ? (u - 1) * 40 : 0), 186, 88, { t, seed: 3, walk: k ? null : t * 13, mood: k ? 'dizzy' : 'normal' }); if (k) A.label(g, 'Zurück!', 100, 60, 32, C.rose); }, titel: 'Aluna dreht sich um', text: 'Vorher ruft sie. Wer beim Umdrehen läuft, purzelt zum letzten Zaun' },
       ],
-      aluna: 'Mit Klick oder Leertaste umdrehen, wenn viele laufen. Danach brauchst du eine kurze Pause.',
+      aluna: 'Klick oder Leertaste: Du rufst „Ochs am Berg, 1, 2, 3“ und drehst dich irgendwann danach um. Wer dann läuft, ist dran.',
+    },
+    freistoss: {
+      knopf: [845, 26], ziel: 'Schießt das Kuhbaby an Aluna vorbei!',
+      schritte: () => [
+        { bild: (g, u, t) => { wiese(g, 120); A.box(g, 40, 24, 220, 120, 6, 'rgba(255,255,255,.4)', 6); A.cowHead(g, 150, 100, 70, {}); A.label(g, '? ?', 150, 44, 30, C.rose); }, titel: 'Aluna wählt', text: 'Sie legt heimlich fest, welche Felder sie deckt' },
+        { bild: (g, u) => { wiese(g, 120); blase(g, 90, 60, '!7', auf(u, 0.3), 34); blase(g, 205, 60, '!7', auf(u, 0.7), 34); blase(g, 150, 140, '!3', auf(u, 1.1), 28); }, titel: 'Ihr stimmt ab', befehle: ['!1', 'bis', '!8'], text: 'Das Feld mit den meisten Stimmen gewinnt' },
+        { bild: (g, u) => { wiese(g, 120); A.box(g, 40, 24, 220, 120, 6, 'rgba(255,255,255,.4)', 6); const k = Math.min(1, u); A.cowHead(g, 150 - 70 * k, 175 - 60 * k, 44, { mood: 'happy' }); if (u > 1) A.label(g, 'TOR!', 175, 80, 46, C.rose); }, titel: 'Schuss!', text: 'Nach einem Tor ist das Feld gesperrt' },
+      ],
+      aluna: 'Drück heimlich die Zahlen der Felder, die du decken willst. Halte 2 von 5 Schüssen!',
+    },
+    muenzen: {
+      knopf: [965, 24], paused: true, ziel: 'Schiebt eure Münze über die Kante!',
+      schritte: () => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: 'Geht auch während der Runde' },
+        { bild: (g, u) => { wiese(g, 40); const x = 80 + (u / 3) * 140; A.box(g, x - 22, 14, 44, 26, 8, C.berry, 4); if (u > 1.1) A.blob(g, 131, Math.min(150, 40 + (u - 1.1) * 160), 17, 17, C.sun, 4); blase(g, 215, 100, '!wurf', auf(u, 0.7)); }, titel: 'Münze werfen', befehle: ['!wurf'], text: 'Sie fällt, wo der Werfer gerade steht. Denkt an die Verzögerung!' },
+        { bild: (g, u) => { wiese(g, 40); A.box(g, 30, 60, 240, 34, 8, C.wood, 4); const y = 60 + Math.max(0, u - 0.6) * 90; A.blob(g, 90, Math.min(y, 220), 17, 17, C.sun, 4); A.box(g, 170, 150, 80, 40, 10, '#dfeaf5', 4); if (u > 2) A.label(g, 'Gewonnen!', 110, 130, 30, C.rose); }, titel: 'Gewinnen', text: 'Fällt deine Münze am Eimer vorbei, hast du gewonnen' },
+      ],
+      aluna: 'Fang die Münzen mit dem Eimer (Maus). Mit einem Klick pustest du Münzen über dir zurück.',
     },
     ziehen: {
       knopf: [720, 78], paused: true, countdown: true, ziel: 'Zieht Aluna gemeinsam in den Matsch!',
