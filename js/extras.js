@@ -15,7 +15,7 @@
   const DAUER = 2200, gesehen = new Map(), oben = [], label = A.label;
   let zaehlt = -1e4, zaehlen = false; // letzter Countdown
   A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
-    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(6); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - 135, 30, C.berry); }
+    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(15); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - 135, 30, C.berry); }
     const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
     if (!m) return label(g, text, x, y, size, fill, outline, align);
     const jetzt = performance.now(); let q = gesehen.get(text);

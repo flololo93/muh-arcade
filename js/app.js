@@ -72,7 +72,7 @@
       if (count.dataset.n !== String(players.size)) { count.dataset.n = players.size; count.replaceChildren(...M.zahlen(String(players.size))); }
       chips.replaceChildren(...[...players.values()].slice(-140).reverse().map(chip));
       start.disabled = players.size < min;
-      if (!start.disabled && !gewuerfelt) { gewuerfelt = true; fertig.hidden = !M.ei(6); }
+      if (!start.disabled && !gewuerfelt) { gewuerfelt = true; fertig.hidden = !M.ei(15); }
       hint.textContent = !frei && players.size < min ? (min === 1 ? 'Wartet auf Mitspieler' : `Mindestens ${min} nötig`) : '';
     };
     const hint = el('p.hint');
