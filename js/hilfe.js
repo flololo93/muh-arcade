@@ -188,6 +188,15 @@
       ],
       aluna: 'Mal das Wort aus deinem Fenster, ohne Buchstaben und Zahlen. Geht die Farbe aus, muss der Chat mehr raten.',
     },
+    rasen: {
+      knopf: [950, 26], paused: true, ziel: 'Fresst Alunas Salat, bevor sie euch mäht!',
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
+        { bild: (g, u, t) => { wiese(g); A.cow(g, 250 - Math.min(u, 2.2) * 62, 184, 88, { t, seed: 3, dir: -1, walk: t * 11 }); blase(g, 190, 40, '!3', auf(u, 0.2), 34); }, titel: 'Kuh losschicken', befehle: ['!1', 'bis', '!5'], text: 'Mit !zwerg 3 blockiert ihr den Mäher' },
+        { bild: (g, u, t) => { wiese(g); const x = 40 + Math.min(1, u / 0.9) * 120; if (u < 0.6) A.cow(g, 215, 184, 76, { t, seed: 3, dir: -1, mood: 'sad' }); else for (const [a, dx, h, s] of [['kopf', 40, 118, 34], ['bein', 75, 90, 28], ['steak', 12, 130, 28], ['auge', 60, 62, 28], ['knochen', 88, 128, 28]]) { const z = u - 0.6; g.save(); g.translate(190 + dx * Math.min(1.1, z * 1.6), Math.min(182, 150 - h * z * 2.4 + 170 * z * z)); g.rotate(z * 5); M.rasen.stueck(g, a, s); g.restore(); } M.rasen.maeher(g, x, 186, 84, t, { an: true, mood: 'happy', rot: u > 0.6 ? 0.6 : 0, farben: M.rasen.ROT }); }, titel: 'Oh. Oh nein.', text: 'Gemäht? Einfach die nächste Kuh schicken' },
+      ],
+      aluna: 'Maus wählt die Bahn, Klick gibt Gas, nochmal klicken dreht früher um. Vorsicht vor Gartenzwergen!',
+    },
     kong: {
       knopf: [950, 26], paused: true, ziel: 'Haltet Aluna auf, bevor sie oben ist!',
       schritte: (live) => [
@@ -214,6 +223,14 @@
         { bild: (g, u, t) => { wiese(g); A.box(g, 40, 50, 220, 30, 14, '#fff', 4); A.box(g, 40, 50, Math.max(28, 220 * Math.min(1, u / 1.8)), 30, 14, C.berry, 4); if (u > 1.8) A.label(g, 'HAURUCK!', 150, 130, 46, C.rose); }, titel: 'Hauruck!', text: 'Ziehen viele zusammen, gibt es einen Ruck' },
       ],
       aluna: 'Drück so schnell du kannst die Taste, die leuchtet: A, S, D, F oder anklicken.',
+    },
+    greifer: {
+      knopf: [1225, 70],
+      ...los('Greifer beobachten', { ...kuhDu }, (g, u, t) => { g.fillStyle = '#dff4ff'; g.fillRect(0, 0, 300, 200); for (const [x, c] of [[50, '#3d9df2'], [120, '#f29a2e'], [255, '#2ab7a9']]) A.cow(g, x, 188, 70, { spots: c, seed: x }); const k = M.clamp(u / 0.9, 0, 1), h = M.clamp((u - 1.2) / 1, 0, 1), y = 40 + (k - h) * 74; g.save(); A.cow(g, 188, 188 - h * 74, 74, { spots: C.rose, seed: 3, mood: h > 0 ? 'happy' : 'normal' }); g.beginPath(); g.rect(0, 0, 300, 200); g.clip(); M.greifer(g, 188, y - 6, M.clamp((u - 0.9) / 0.3, 0, 1), 1); g.restore(); }, 'Er holt Platz 3, 2 und zuletzt den Sieger'),
+    },
+    katapult: {
+      knopf: [1225, 70],
+      ...los('Kühe fliegen sehen', { ...kuhDu }, (g, u, t) => { wiese(g, 140); for (const [d, h, s, c] of [[120, 90, 0, '#3d9df2'], [175, 120, 0.1, C.rose], [90, 70, 0.2, '#f29a2e']]) { const k = M.clamp((u - s) / 1.6, 0, 1); g.save(); g.translate(60 + d * k, 150 - 4 * h * k * (1 - k)); if (k < 1) g.rotate(u * 5); A.cow(g, 0, 24, 58, { spots: c, seed: d, mood: k < 1 ? 'dizzy' : 'happy' }); g.restore(); } }, 'Wer am weitesten kommt, gewinnt'),
     },
     bingo: {
       knopf: [840, 4],
