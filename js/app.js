@@ -177,7 +177,7 @@
   /* ---------- Start ---------- */
   const route = () => {
     const game = M.games.find((x) => x.id === location.hash.slice(1));
-    if (game) lobby(game); else home();
+    if (game) { lobby(game); $('main').scrollTop = 0; scrollTo(0, 0); } else home();
   };
   addEventListener('DOMContentLoaded', () => {
     M.games.sort((a, b) => (a.order || 0) - (b.order || 0));
