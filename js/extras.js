@@ -19,7 +19,7 @@
     const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
     if (!m) return label(g, text, x, y, size, fill, outline, align);
     const jetzt = performance.now(); let q = gesehen.get(text);
-    if (!q || jetzt - q.zuletzt > 1000) { if (gesehen.size > 60) gesehen.clear(); gesehen.set(text, q = { ab: jetzt, an: M.ei(m[1] === '67' ? 2 : 3) }); }
+    if (!q || jetzt - q.zuletzt > 1000) { if (gesehen.size > 60) gesehen.clear(); gesehen.set(text, q = { ab: jetzt, an: M.ei(10) }); }
     q.zuletzt = jetzt; const u = (jetzt - q.ab) / DAUER;
     if (!q.an || u >= 1) return label(g, text, x, y, size, fill, outline, align);
     g.font = `600 ${size}px Fredoka, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -39,7 +39,7 @@
   };
   // Dasselbe für Text in der Seite: gibt eine Liste für el() oder replaceChildren() zurück
   M.zahlen = (text) => {
-    const m = ZAHL.exec(text); if (!m) return [text]; const z = m[1], an = M.ei(z === '67' ? 2 : 3);
+    const m = ZAHL.exec(text); if (!m) return [text]; const z = m[1], an = M.ei(10);
     return [text.slice(0, m.index), !an ? z : el('span.z' + z, null, z === '67' ? [el('i', null, '6'), el('i', null, '7')] : [z, z === '77' && el('img', { src: bild.src, alt: '' })]), ...M.zahlen(text.slice(m.index + 2))];
   };
 
