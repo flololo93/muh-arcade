@@ -6,6 +6,7 @@
   const LOCH = Array.from({ length: 9 }, (_, i) => ({ x: 545 + (i % 3) * 260, y: 345 + Math.floor(i / 3) * 190 }));
   const moehre = (g, x, y, s, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); for (const d of [-0.35, 0, 0.35]) A.blob(g, Math.sin(d) * s * 0.6, -s * 0.75, s * 0.13, s * 0.36, C.leaf, 3, d); g.beginPath(); g.moveTo(-s * 0.34, -s * 0.42); g.quadraticCurveTo(0, -s * 0.66, s * 0.34, -s * 0.42); g.lineTo(0, s * 0.75); g.closePath(); g.fillStyle = C.mango; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); g.restore(); };
   const hammer = (g, x, y, k) => { g.save(); g.translate(x + 62, y + 34); g.rotate(-0.15 - k * 1.1); A.box(g, -8, -92, 17, 112, 8, C.wood, 4); A.box(g, -62, -140, 124, 62, 20, C.rose, 5); A.box(g, -62, -140, 24, 62, 10, C.sun, 5); A.box(g, 38, -140, 24, 62, 10, C.sun, 5); g.restore(); };
+  const bild = new Image(); bild.src = 'img/bonk.webp'; // zwei Bilder nebeneinander: davor und danach
   const loch = (g, l) => A.blob(g, l.x, l.y, 92, 30, '#5b3a26', 5), rand = (g, l) => { g.beginPath(); g.ellipse(l.x, l.y, 95, 33, 0, 0, Math.PI); g.lineTo(l.x - 95, l.y + 34); g.lineTo(l.x + 95, l.y + 34); g.fillStyle = C.grass; };
 
   M.games.push({
@@ -17,14 +18,14 @@
     start({ stage, players, opts, finish }) {
       const DAUER = +opts.dauer || 90, lahm = LAHM[opts.level] || 1;
       const quote = QUOTE[opts.level] || 75, namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), fx = M.particles(), diebe = new Map(), beulen = new Map(), pops = [];
-      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0;
+      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0, seite = 0;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), top = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
       const hau = (x, y) => {
         hx = x; hy = y; if (M.paused || start > 0 || ende || ruhe > 0) return; schlag = 0.22;
         const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < 92 && y > l.y - 135 && y < l.y + 34);
         if (i < 0) { ruhe = 0.32; M.sfx.tick(); return; }
         const k = kuh[i]; k.aus = 0.55; ruhe = 0.12; fx.burst(LOCH[i].x, LOCH[i].y - 90, { n: 18, speed: 240 });
-        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
+        if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (seite <= 0 && M.ei(30)) seite = 1.9; pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
       };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) { rest -= dt; jetzt += dt; if (rest <= 0) ende = 1.6; }
@@ -53,6 +54,10 @@
         const pro = a + c ? a / (a + c) : 1; A.box(g, 330, 14, 410, 62, 20, C.milk, 4); A.label(g, `Erwischt ${Math.floor(pro * 100)} %`, 350, 46, 26, C.ink, null, 'left'); A.box(g, 555, 34, 170, 22, 9, '#fff', 3); if (pro > 0.12) A.box(g, 555, 34, 170 * pro, 22, 9, pro * 100 >= quote ? C.mint : C.rose, 3); g.fillStyle = C.ink; g.fillRect(553 + quote * 1.7, 26, 5, 38);
         A.box(g, 1120, 14, 130, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1185, 46, 32, C.ink, null);
         A.box(g, 1270, 340, 316, 150, 24, C.milk, 4); A.label(g, 'Chat: !1 bis !9', 1428, 374, 33, '#c92f66', null); A.label(g, `${c} ${c === 1 ? 'Möhre' : 'Möhren'} geklaut`, 1428, 418, 24, C.ink, null); A.label(g, `${will.size} ${will.size === 1 ? 'Kuh wartet' : 'Kühe warten'}`, 1428, 456, 22, C.ink, null);
+        if (seite > 0) { // neben dem Feld, damit keine Kuh verdeckt wird
+          const u = 1.9 - seite, k = Math.min(1, u * 9, seite * 9), w = 316, h = 171, nach = u > 0.3, r = nach ? Math.sin(u * 40) * 0.07 * Math.exp((0.3 - u) * 7) : 0; seite -= dt;
+          if (bild.complete && bild.naturalWidth) { g.save(); g.translate(1428, 596); g.rotate(r); g.scale(k, k); g.save(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 24); g.clip(); g.drawImage(bild, nach ? 498 : 0, 0, 498, 269, -w / 2, -h / 2, w, h); g.restore(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 24); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); g.restore(); }
+        }
         if (start > 0) A.label(g, start > 0.6 ? String(Math.ceil(start - 0.5)) : 'Los!', 805, 470, 150, C.rose);
       }, { down: (x, y) => { if (!botAn) hau(x, y); } });
       let botAn = false; const bot = { wait: 0 };
