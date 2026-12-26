@@ -164,7 +164,7 @@
         el('div.btns', null, el('button.big', { onclick: again(players.filter((p) => p.id !== w.id)) }, 'Weiter ohne ' + w.name),
           el('button.quiet', { onclick: again(players) }, 'Gleicher Lostopf'), el('button.quiet', { onclick: again() }, 'Neuer Lostopf')));
     } else {
-      panel.append(el('p.kicker', null, res.win ? 'Aluna gewinnt' : 'Der Chat gewinnt'), el('h1', null, res.title), res.text && el('p', null, M.zahlen(res.text)), !res.win && M.ei(5) && el('p.neben', null, M.extra.verloren),
+      panel.append(el('p.kicker', null, res.win ? 'Aluna gewinnt' : 'Der Chat gewinnt'), el('h1', null, res.title), res.text && el('p', null, M.zahlen(res.text)), !res.win && M.ei(5) ? el('p.neben', null, M.extra.verloren) : '',
         ...(res.lists || []).filter((l) => l.names.length).map((l) => el('div.reslist', null, el('h3', null, l.title),
           el('div.chips', null, l.names.slice(0, 40).map((n) => el('span.chip', { style: { '--c': M.farbe(n), color: M.farbe(n) } }, n)), l.names.length > 40 && el('span', null, `und ${l.names.length - 40} weitere`)))),
         el('div.btns', null, el('button.big', { onclick: again(players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')));
