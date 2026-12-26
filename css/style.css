@@ -124,9 +124,9 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .kicker > span { position: relative; display: inline-block; }
 .neben { display: block; font-size: 17px; line-height: 1.15; font-weight: 600; color: var(--berry); }
 @media (min-width: 861px) {
-  .neben { position: absolute; left: calc(100% + 20px); bottom: 17px; width: max-content; max-width: clamp(140px, 23.25vw - 150px, 200px); text-align: left; text-wrap: balance; transform: rotate(14deg); transform-origin: 0 100%; }
+  .neben { position: absolute; left: calc(100% + 62px); bottom: 27px; font-size: 14px; width: max-content; max-width: 165px; text-align: left; text-wrap: balance; transform: rotate(14deg); transform-origin: 0 100%; }
   .kicker:has(.neben) { margin-bottom: 14px; }
-  @media (max-width: 1280px) { .neben { font-size: 14px; bottom: 12px; } }
+  @media (max-width: 1280px) { .neben { left: calc(100% + 36px); bottom: 22px; font-size: 12px; max-width: 120px; } }
 }
 .join { position: relative; } .ecke { position: absolute; right: 18px; bottom: 2px; display: flex; gap: 12px; font-size: 11px; line-height: 14px; opacity: .7; }
 .z67 i { display: inline-block; font-style: normal; animation: sechs .3s 6 alternate ease-in-out; } .z67 i + i { animation-name: sieben; }
