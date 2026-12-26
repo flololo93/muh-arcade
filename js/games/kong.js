@@ -3,14 +3,14 @@
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const L = 440, R = 1170, N = 6, GRAV = 1700, SPRUNG = 545, LAUF = 215, KLETTERN = 150, FEST = 46;
-  const LEVEL = { leicht: { herzen: 5, takt: 1.15 }, normal: { herzen: T.herzen || 4, takt: T.takt || 0.8 }, schwer: { herzen: 3, takt: 0.65 } };
+  const LEVEL = { leicht: { herzen: 5, takt: 1.15, voll: [0, 2, 4] }, normal: { herzen: T.herzen || 4, takt: T.takt || 0.9, voll: T.voll || [0, 1, 2, 3] }, schwer: { herzen: 3, takt: 0.8, voll: [0, 1, 2, 3, 4] } };
   const SPALTE = (R - L) / 7, spalteX = (k) => L + (k - 0.5) * SPALTE;
   // Etage 0 ist der Boden, 5 ganz oben. Ungerade fallen nach rechts ab, gerade nach links, am tiefen Ende ist eine Lücke.
   const von = (i) => (i && i % 2 === 0 ? L + 62 : L), bis = (i) => (i % 2 ? R - 62 : R), neig = (i) => (i ? (i % 2 ? 0.035 : -0.035) : 0);
   const boden = (i, x) => 768 - i * 108 + (x - 805) * neig(i), drauf = (i, x) => x >= von(i) && x <= bis(i);
   // [Etage unten, x]: am hohen Ende jeder Etage eine Leiter, dazu Abkürzungen in der Mitte
   const LEITERN = [[0, 1060], [1, 550], [2, 1060], [3, 550], [4, 1060], [0, 640], [1, 850], [2, 720], [3, 930]];
-  const KALB = 690;
+  const KALB = 690, BULLE = { id: '', name: 'Der Bulle', color: '#8a5233' }; // wirft selbst, wenn aus dem Chat nichts kommt
 
   // Aluna: Kuh im Klempner-Look mit roter Mütze und Schnurrbart
   const klempner = (g, x, y, s, o = {}) => {
@@ -57,7 +57,7 @@
       const lv = LEVEL[opts.level] || LEVEL.normal, DAUER = +opts.dauer || 120, ZIEL = Math.max(1, Math.round(DAUER / (T.je || 30))), aktive = M.aktive(), mal = () => M.clamp(Math.round((T.nach || 24) / aktive.zahl(jetzt)), 1, 5), fx = M.particles();
       const namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), treffer = new Map(), wuerfe = new Map(), dinge = [], pops = [], tasten = new Set();
       const a = { x: 500, y: boden(0, 500), vx: 0, vy: 0, etage: 0, luft: false, leiter: null, dir: 1, ph: 0 };
-      let bot = null, rest = DAUER, start = 3.5, herzen = lv.herzen, kaelber = 0, heil = 0, stark = 0, shaker = null, naechster = 0, fassPause = 0, wurfT = 0, wurf = null, jubel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0;
+      let bot = null, rest = DAUER, start = 3.5, herzen = lv.herzen, kaelber = 0, heil = 0, stark = 0, shaker = null, naechster = 0, fassPause = 0, wurfT = 0, wurf = null, jubel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, still = 0;
       const neuerShaker = () => { const i = 1 + M.randInt(3); shaker = { i, x: M.rnd(L + 180, R - 180) }; }; neuerShaker();
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
       const KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'o', w: 'o', ArrowDown: 'u', s: 'u', ' ': 'j' };
@@ -66,10 +66,13 @@
       const hoch = (e) => tasten.delete(KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]), weg = () => tasten.clear();
       addEventListener('keydown', runter); addEventListener('keyup', hoch); addEventListener('blur', weg);
 
+      const neuesFass = (p, i, x, warte = 0) => dinge.push({ art: 'fass', p, x, y: boden(i, x), etage: i, dir: i % 2 ? 1 : -1, vy: 0, rot: 0, r: 17, leiter: null, warte });
+      // Jeder Aufstieg beginnt mit Fässern auf den Etagen, sonst wäre der halbe Weg frei
+      const fuellen = () => { dinge.length = 0; lv.voll.forEach((i) => neuesFass(BULLE, i, i === 0 ? M.rnd(960, 1100) : M.rnd(L + 120, R - 120))); }; fuellen();
       const wirf = ([id, w]) => {
         const p = namen.get(id); if (--w.n <= 0) will.delete(id); // in kleinen Runden fliegt jeder Wurf mehrfach
         dran.set(id, jetzt + Math.random()); plus(wuerfe, p);
-        if (w.art === 'fass') { wurfT = 0.5; wurf = p; fassPause = T.fass || 2; dinge.push({ art: 'fass', p, x: 545, y: boden(5, 545), etage: 5, dir: 1, vy: 0, rot: 0, r: 17, leiter: null, warte: 0.4 }); }
+        if (w.art === 'fass') { wurfT = 0.5; wurf = p; fassPause = T.fass || 2; neuesFass(p, 5, 545, 0.4); }
         else if (w.art === 'huhn') { const i = 1 + M.randInt(4), dir = Math.random() < 0.5 ? 1 : -1; dinge.push({ art: 'huhn', p, x: dir > 0 ? von(i) + 10 : bis(i) - 10, etage: i, dir, r: 15, warte: 0.9, y: 0 }); }
         else dinge.push({ art: 'kanne', p, x: spalteX(w.k), y: 150, r: 16, warte: 1.1 });
       };
@@ -77,7 +80,7 @@
         if (stark > 0) { d.tot = true; fx.burst(d.x, d.y - 15, { n: 20 }); M.sfx.plop(); return; }
         if (heil > 0 || jubel || ende) return;
         if (T.log) (M.kongLog = M.kongLog || []).push([d.art, a.leiter ? 'Leiter' : a.luft ? 'Sprung' : 'Boden', d.leiter ? 'fL' : d.fall ? 'fF' : ''].join(' '));
-        herzen--; heil = 2.4; plus(treffer, d.p); d.tot = true; a.leiter = null; a.luft = true; a.vy = -260; fx.burst(a.x, a.y - 30, { n: 30 }); M.sfx.bad(); pops.push({ s: `${M.nm(d.p)} trifft!`, x: a.x, y: a.y - 90, l: 1.8 });
+        herzen--; heil = 2.4; if (d.p !== BULLE) plus(treffer, d.p); d.tot = true; a.leiter = null; a.luft = true; a.vy = -260; fx.burst(a.x, a.y - 30, { n: 30 }); M.sfx.bad(); pops.push({ s: `${M.nm(d.p)} trifft!`, x: a.x, y: a.y - 90, l: 1.8 });
         if (herzen <= 0) { ende = 2.4; M.sfx.muh(); }
       };
       // Was auf der Etage darüber rollt, trifft weder beim Springen noch weit unten auf der Leiter
@@ -118,8 +121,9 @@
         if (lebt) {
           jetzt += dt; if (!jubel) rest -= dt; heil = Math.max(0, heil - dt); stark = Math.max(0, stark - dt); wurfT = Math.max(0, wurfT - dt);
           fassPause -= dt; // zwischen zwei Fässern bleibt Platz für einen Sprung
-          if ((naechster -= dt) <= 0) { const w = [...will].filter(([, q]) => q.art !== 'fass' || fassPause <= 0).sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0))[0]; if (w) { wirf(w); naechster = lv.takt * M.rnd(0.8, 1.2); } }
-          if (jubel) { if ((jubel -= dt) <= 0) { jubel = 0; Object.assign(a, { x: 500, etage: 0, luft: false, leiter: null, vy: 0 }); a.y = boden(0, 500); heil = 1.5; dinge.length = 0; neuerShaker(); } }
+          if ((naechster -= dt) <= 0) { const w = [...will].filter(([, q]) => q.art !== 'fass' || fassPause <= 0).sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0))[0]; if (w) { wirf(w); still = 0; naechster = lv.takt * M.rnd(0.8, 1.2); } }
+          if ((still += dt) > lv.takt * 3 && fassPause <= 0) { still = 0; wurfT = 0.5; wurf = null; fassPause = T.fass || 2; neuesFass(BULLE, 5, 545, 0.4); }
+          if (jubel) { if ((jubel -= dt) <= 0) { jubel = 0; Object.assign(a, { x: 500, etage: 0, luft: false, leiter: null, vy: 0 }); a.y = boden(0, 500); heil = 1.5; fuellen(); neuerShaker(); } }
           else bewege(dt);
           for (let i = dinge.length - 1; i >= 0; i--) {
             const d = dinge[i]; rolle(d, dt); const my = d.art === 'kanne' ? d.y : d.y - d.r;
@@ -143,7 +147,7 @@
           if (d.art === 'fass') fass(g, d.x, d.y - d.r, d.r, d.rot, d.p.color); else if (d.art === 'huhn') { if (!(d.warte > 0) || Math.floor(t * 8) % 2) huhn(g, d.x, d.y, d.dir, t); } else kanne(g, d.x, d.y, d.p.color);
         }
         if (heil <= 0 || Math.floor(t * 12) % 2 || ende) { if (stark > 0) A.blob(g, a.x, a.y - 30, 42 + Math.sin(t * 14) * 3, 42, `hsla(${t * 300 % 360},90%,70%,.55)`); klempner(g, a.x, a.y, 60, { dir: a.dir, walk: !a.leiter && !a.luft && a.vx && lebt ? a.ph : null, hoch: a.leiter ? a.ph + 0.01 : a.luft ? 0.01 : 0, rueck: !!a.leiter, mood: herzen <= 0 ? 'dizzy' : jubel ? 'happy' : 'normal', dreh: herzen <= 0 && ende ? -1.4 : 0 }); }
-        const na = []; for (const d of dinge) { const y = (d.art === 'kanne' ? Math.max(150, d.y) : d.y) - 48; if (na.some(([x, z]) => Math.abs(x - d.x) < 105 && Math.abs(z - y) < 18)) continue; na.push([d.x, y]); A.label(g, M.nm(d.p), M.clamp(d.x, L + 50, R - 50), y, 16); }
+        const na = []; for (const d of dinge) { if (d.p === BULLE) continue; const y = (d.art === 'kanne' ? Math.max(150, d.y) : d.y) - 48; if (na.some(([x, z]) => Math.abs(x - d.x) < 105 && Math.abs(z - y) < 18)) continue; na.push([d.x, y]); A.label(g, M.nm(d.p), M.clamp(d.x, L + 50, R - 50), y, 16); }
         fx.draw(g, dt); for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.l -= dt) <= 0) { pops.splice(i, 1); continue; } A.label(g, p.s, M.clamp(p.x, 600, 1010), Math.max(160, p.y - (1.8 - p.l) * 18), 32, C.rose); }
         // Anzeigen
         A.box(g, 330, 14, 190, 62, 20, C.milk, 4); for (let i = 0; i < lv.herzen; i++) { const x = 425 + (i - (lv.herzen - 1) / 2) * 34, y = 42; g.beginPath(); g.moveTo(x, y + 15); g.bezierCurveTo(x - 27, y - 5, x - 11, y - 21, x, y - 7); g.bezierCurveTo(x + 11, y - 21, x + 27, y - 5, x, y + 15); g.fillStyle = i < herzen ? C.rose : '#e4d9e2'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 3.5; g.stroke(); }
