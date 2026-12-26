@@ -152,6 +152,42 @@
       ],
       aluna: 'Drück heimlich die Zahlen der Felder, die du decken willst. Halte 2 von 5 Schüssen!',
     },
+    undercover: {
+      knopf: [890, 26], ziel: 'Fresst 4 Blumen, ohne aufzufallen!',
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Merk dir deine Kuh', befehle: ['!muh'], text: live ? 'Die Namen sind nur kurz zu sehen' : 'Nur vor dem Start. Dann siehst du kurz, wo du bist' },
+        { bild: (g, u, t) => { wiese(g); A.blob(g, 232, 176, 11, 11, C.pink, 3); A.cow(g, 70 + Math.min(1, u / 1.8) * 100, 184, 92, { t, seed: 3, walk: u < 1.8 ? t * 11 : null }); blase(g, 120, 38, u < 1.8 ? '!rechts' : '!fressen', auf(u, 0.2)); }, titel: 'Laufen und fressen', befehle: ['!links', '!hoch', '!fressen'], text: 'Auch !rechts und !runter' },
+        { bild: (g, u, t) => { wiese(g); A.cow(g, 80, 180, 80, { t, seed: 3 }); A.cow(g, 210, 184, 88, { t, seed: 6, mood: u > 1.3 ? 'dizzy' : 'normal' }); if (u > 1.3) { g.strokeStyle = C.wood; g.lineWidth = 7; g.beginPath(); g.ellipse(212, 140, 50, 18, 0, 0, 7); g.stroke(); } A.label(g, u > 1.3 ? 'Erwischt!' : 'Hmm …', 150, 40, 34, C.rose); }, titel: 'Nicht auffallen', text: 'Aluna fängt, wer sich seltsam benimmt' },
+      ],
+      aluna: 'Beobachte: Wer läuft zielstrebig von Blume zu Blume? Klick die Kuh an und wirf das Lasso. Echte Kühe kosten einen Fehlwurf.',
+    },
+    hauen: {
+      knopf: [930, 26], paused: true, ziel: 'Klaut Möhren, ohne eine Beule zu kriegen!',
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
+        { bild: (g, u) => { wiese(g, 80); A.blob(g, 150, 166, 70, 20, '#5b3a26', 4); if (u > 0.8) A.cowHead(g, 150, 124, 84, { mood: 'happy' }); blase(g, 80, 40, '!5', auf(u, 0.2), 34); }, titel: 'Loch aussuchen', befehle: ['!1', 'bis', '!9'], text: 'Deine Kuh guckt kurz heraus' },
+        { bild: (g, u) => { wiese(g, 80); A.blob(g, 150, 166, 70, 20, '#5b3a26', 4); A.cowHead(g, 150, 124, 84, { mood: u > 1.2 ? 'dizzy' : 'happy' }); if (u > 1.2) A.label(g, 'Bonk!', 150, 44, 46, C.rose); }, titel: 'Oder Bonk!', text: 'Nicht getroffen? Eine Möhre für dich' },
+      ],
+      aluna: 'Klick auf die Kühe, bevor sie abtauchen. Finger weg vom Baby mit dem Helm!',
+    },
+    wippe: {
+      knopf: [875, 26], paused: true, ziel: 'Bringt die Wippe zum Kippen!',
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
+        { bild: (g, u, t) => { wiese(g, 110); g.save(); g.translate(150, 150); g.rotate(u > 1 ? 0.1 : 0); A.box(g, -120, -7, 240, 14, 7, C.wood, 4); A.cow(g, 70, -5 - Math.max(0, 1 - u) * 110, 66, { t, seed: 3 }); g.restore(); blase(g, 80, 40, '!rechts', auf(u, 0.1)); }, titel: 'Aufspringen', befehle: ['!links', '!mitte', '!rechts'], text: 'Nach ein paar Sekunden hüpfst du runter' },
+        { bild: (g, u, t) => { wiese(g, 110); g.save(); g.translate(150, 150); g.rotate(Math.min(0.36, u * 0.2)); A.box(g, -120, -7, 240, 14, 7, C.wood, 4); for (const x of [40, 72, 102]) A.cow(g, x, -5, 56, { t, seed: x, mood: u > 1.8 ? 'dizzy' : 'normal' }); g.restore(); if (u > 1.8) A.label(g, 'Umgekippt!', 150, 44, 38, C.rose); }, titel: 'Zusammen kippen', text: 'Dreimal umgekippt, und ihr gewinnt' },
+      ],
+      aluna: 'Beweg die Maus: Du läufst auf der Wippe und hältst sie gerade.',
+    },
+    maler: {
+      knopf: [600, 26], paused: true, ziel: 'Erkennt, was Aluna malt!',
+      schritte: () => [
+        { bild: (g, u) => { wiese(g, 120); A.box(g, 80, 20, 180, 130, 8, '#fff', 5); g.strokeStyle = C.rose; g.lineWidth = 7; g.beginPath(); g.arc(170, 85, 38, 0, Math.min(6.3, u * 3)); g.stroke(); A.cowHead(g, 48, 150, 74, { mood: 'happy' }); }, titel: 'Aluna malt', text: 'Nur sie kennt das geheime Wort' },
+        { bild: (g, u) => { wiese(g, 120); blase(g, 100, 60, 'Ball?', auf(u, 0.2), 28); blase(g, 195, 126, 'Pizza!', auf(u, 0.9), 34); }, titel: 'Ihr ratet', text: 'Einfach in den Chat schreiben, ohne Befehl' },
+        { bild: (g, u) => { wiese(g, 120); A.box(g, 40, 80, 220, 40, 16, '#fff', 4); A.box(g, 40, 80, 40 + Math.min(1, u / 2) * 180, 40, 16, C.berry, 4); A.label(g, 'Farbe', 150, 50, 34, C.ink); }, titel: 'Farbe auffüllen', text: 'Jeder Tipp gibt Aluna neue Farbe, auch ein falscher' },
+      ],
+      aluna: 'Mal das Wort aus deinem Fenster, ohne Buchstaben und Zahlen. Geht die Farbe aus, muss der Chat mehr raten.',
+    },
     muenzen: {
       knopf: [965, 24], paused: true, ziel: 'Schiebt eure Münze über die Kante!',
       schritte: (live) => [

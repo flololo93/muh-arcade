@@ -7,6 +7,22 @@
   const FARBEN = ['#ff6b8b', '#ff9f43', '#e8b400', '#3fbf6b', '#22b8b0', '#3d9df2', '#7a6cf0', '#c45fe0', '#f0569a', '#8a9a2b'];
   M.colorFor = (name) => FARBEN[M.hash(name) % FARBEN.length];
 
+  /* ---------- Namen in der Farbe, die sie im Chat haben ---------- */
+  const farbeVon = new Map(), lesbar = new Map();
+  const hell = (rgb) => { const [r, g, b] = rgb.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // Dunkelt helle Farben so weit ab, dass man sie auf Weiß gut lesen kann. Der Farbton bleibt.
+  M.lesbar = (hex) => {
+    if (!lesbar.has(hex)) { let c = /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : [74, 44, 77]; while (1.05 / (hell(c) + 0.05) < 4.5) c = c.map((v) => v * 0.96); lesbar.set(hex, '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')); }
+    return lesbar.get(hex);
+  };
+  // wer: Zuschauer oder Name, auch mit Zähler wie in „Berta (3)“
+  M.farbe = (wer) => { if (wer.color) return M.lesbar(wer.color); const n = wer.replace(/ \(\d+×?\)$/, ''); return M.lesbar(farbeVon.get(n) || M.colorFor(n.toLowerCase())); };
+  // Markiert einen Namen in einem Text: A.label und M.bunt zeigen nur diesen Teil in der Farbe des Zuschauers
+  M.nm = (wer, zeig = wer.name || wer) => '\u0001' + M.farbe(wer) + zeig + '\u0002';
+  M.teile = (text) => String(text).split(/(\u0001[^\u0002]*\u0002?)/).filter(Boolean).map((s) => s[0] === '\u0001' ? [s.slice(8).replace('\u0002', ''), s.slice(1, 8)] : [s, null]);
+  M.bunt = (text) => M.teile(text).map(([s, f]) => f ? M.el('bdi', { style: { color: f } }, s) : s);
+  M.kurz = (text, n) => { let frei = n, out = ''; for (const [s, f] of M.teile(text)) { if (frei <= 0) break; const k = s.length > frei ? s.slice(0, frei - 1) + '…' : s; frei = s.length > frei ? 0 : frei - s.length; out += f ? '\u0001' + f + k + '\u0002' : k; } return out; };
+
   const unescapeTag = (v) => v.replace(/\\(.)/g, (_, c) => ({ s: ' ', ':': ';', r: '\r', n: '\n' }[c] || c));
 
   // Zerlegt eine IRC-Zeile in {tags, prefix, command, params}
@@ -47,7 +63,7 @@
 
   /* ---------- Verteiler ---------- */
   const subs = { message: new Set(), status: new Set(), ban: new Set(), testoff: new Set() };
-  const emit = (type, data) => { for (const fn of [...subs[type]]) fn(data); };
+  const emit = (type, data) => { if (type === 'message') farbeVon.set(data.user.name, data.user.color); for (const fn of [...subs[type]]) fn(data); };
   const chat = M.chat = {
     channel: '', status: 'aus', testing: false, demo: null,
     on(type, fn) { subs[type].add(fn); return () => subs[type].delete(fn); },
@@ -119,7 +135,7 @@
     if (!on) { if (was) emit('testoff'); return; }
     users = Array.from({ length: count }, (_, i) => {
       const name = A[i % A.length] + B[Math.floor(i / A.length + i) % B.length] + (i >= 12 ? i : '');
-      return { id: 'test:' + i, login: name.toLowerCase(), name, color: M.colorFor(name), isStreamer: false, isTest: true };
+      return { id: 'test:' + i, login: name.toLowerCase(), name, color: M.colorFor(name.toLowerCase()), isStreamer: false, isTest: true };
     });
     if (!users.length) return;
     if (!perSecond) {

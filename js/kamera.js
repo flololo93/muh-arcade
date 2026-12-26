@@ -22,7 +22,7 @@ canvas.ka-greif { cursor: grab; } canvas.ka-zieht { cursor: grabbing; }`));
     if (!name) return;
     const x = k ? 1180 - w : 430, A = M.art, nm = name.length > 20 ? name.slice(0, 19) + '…' : name;
     A.box(g, x, y, w, 62, 22, M.C.milk, 4); A.label(g, k + 2 + '.', x + 34, y + 33, 30, '#c92f66', null);
-    A.label(g, nm, x + 64, y + 33, Math.min(28, (w - 80) * 1.75 / nm.length), M.C.ink, null, 'left');
+    A.label(g, M.nm(name, nm), x + 64, y + 33, Math.min(28, (w - 80) * 1.75 / nm.length), M.C.ink, null, 'left');
   });
 
   M.kamera = (o) => {

@@ -75,7 +75,7 @@
         const fall = phase === 'jubel' && drin ? Math.min(545 - by, seit * seit * 500) : 0; baby(g, bx, by + Math.max(0, fall), M.lerp(46, 36, b) + (b ? 0 : Math.sin(t * 4) * 1.2), phase === 'flug' ? b * Math.PI * 4 : 0, b > 0);
         if (phase === 'anlauf') A.label(g, 'Hui!', bx + 70, by - 62, 28, C.berry);
         const an = phase === 'anlauf' ? M.clamp((seit - 0.6) / 1, 0, 1) : b ? 1 : 0; A.cow(g, M.lerp(560, 700, an), 776, 130, { t, seed: 6, spots: held && !zeigen ? held.color : undefined, bell: C.sun, walk: phase === 'anlauf' && seit > 0.6 ? t * 14 : null, mood: phase === 'jubel' && drin ? 'happy' : 'normal' });
-        if (held && !zeigen) A.label(g, held.name, M.lerp(560, 700, an), 795, 23);
+        if (held && !zeigen) A.label(g, M.nm(held), M.lerp(560, 700, an), 795, 23);
         if (!zeigen) { F.forEach((q, i) => { if (zahlen[i]) A.label(g, `${zahlen[i]}`, q.x + 78, q.y - 34, 22 + 14 * zahlen[i] / max, i + 1 === ziel ? C.rose : C.ink); }); }
         if (phase === 'jubel') A.label(g, drin ? 'TOR!' : 'Gehalten!', 805, 655, 90 * Math.min(1, 0.4 + seit * 3), drin ? C.rose : '#1f8a5b');
         fx.draw(g, dt);
@@ -84,7 +84,7 @@
         for (let i = 0; i < SCHUESSE; i++) { A.blob(g, 550 + i * 36, 47, 14, 14, verlauf[i] == null ? '#fff' : verlauf[i] ? C.rose : C.mint, 4); }
         A.box(g, 960, 14, 290, 66, 22, C.milk, 4); A.label(g, `Gehalten: ${gehalten}, nötig: ${HALTEN}`, 1105, 48, 25, C.ink, null);
         A.box(g, 440, 816, 730, 66, 22, phase === 'stimmen' ? C.sun : C.milk, 5);
-        A.label(g, { wahl: 'Aluna sucht sich ihre Ecken aus', stimmen: `Wohin schießen wir? !1 bis !8   (${Math.max(0, Math.ceil(zeit))})`, anlauf: `Schuss: ${f ? f.name : ''}!`, flug: `Schuss: ${f ? f.name : ''}!`, jubel: drin ? 'Dieses Feld ist jetzt gesperrt' : 'Das Feld bleibt offen' }[phase], 805, 851, 32, C.ink, null);
+        A.label(g, { wahl: 'Aluna sucht sich ihre Ecken aus', stimmen: `Wohin schießen wir? !1 bis !8   (${Math.max(0, Math.ceil(zeit))})`, anlauf: `Schuss: ${held ? M.nm(held) : ''}!`, flug: `Schuss: ${held ? M.nm(held) : ''}!`, jubel: drin ? 'Dieses Feld ist jetzt gesperrt' : 'Das Feld bleibt offen' }[phase], 805, 851, 32, C.ink, null);
         A.box(g, 1270, 340, 316, 170, 24, C.milk, 4);
         if (phase === 'wahl') { A.label(g, 'Aluna, drück heimlich', 1428, 372, 25, C.ink, null); A.label(g, braucht() === 1 ? 'eine Zahl' : braucht() + ' Zahlen', 1428, 408, 34, '#c92f66', null); for (let i = 0; i < braucht(); i++) A.blob(g, 1428 + (i - (braucht() - 1) / 2) * 54, 462, 19, 19, i < wahl.length ? C.mint : '#fff', 4); }
         else if (phase === 'stimmen') { A.label(g, 'Aluna ist bereit!', 1428, 376, 27, C.ink, null); A.label(g, String(stimmen.size), 1428, 428, 56, '#c92f66', null); A.label(g, stimmen.size === 1 ? 'Stimme' : 'Stimmen', 1428, 478, 24, C.ink, null); }

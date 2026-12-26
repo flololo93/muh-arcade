@@ -66,7 +66,7 @@
           if (q.dizzy > 0) { q.dizzy -= dt; const l = lager(q.zurueck); q.weg = l + (q.zurueck - l) * M.clamp(q.dizzy / 1.4, 0, 1); if (q.dizzy <= 0) q.weg = l; }
           else if (q.lauf > 0 && !ende) {
             q.lauf -= dt; q.ph += dt * 13; q.weg += SCHRITT / LAUF * dt; if (q.lauf <= 0) { q.weg = Math.min(100, Math.max(lager(q.weg), q.weg)); q.rast = rast(); }
-            if (q.weg >= 100) { q.weg = 100; q.lauf = 0; q.da = true; da++; q.zeig = 5; M.sfx.good(); fx.burst(q.x, OBEN, { n: 26, speed: 260 }); pops.push({ s: q.p.name + ' ist oben!', l: 1.8 }); }
+            if (q.weg >= 100) { q.weg = 100; q.lauf = 0; q.da = true; da++; q.zeig = 5; M.sfx.good(); fx.burst(q.x, OBEN, { n: 26, speed: 260 }); pops.push({ s: M.nm(q.p) + ' ist oben!', l: 1.8 }); }
           }
           if (!q.da && q.weg > nah) nah = q.weg;
         }
@@ -88,7 +88,7 @@
           g.save(); g.translate(x, y); if (q.dizzy > 0) g.rotate(Math.sin(t * 20) * 0.15); g.scale(k, k); g.drawImage(c, -size, -size * 1.35, size * 2, size * 1.5); g.restore();
           if (n <= 24 || q.zeig > 0) namen.push([q, x, y]);
         }
-        const gesetzt = []; for (const [q, x, y] of namen.sort((a, b) => b[0].zeig - a[0].zeig)) { if (gesetzt.length > 26 || gesetzt.some(([a, b]) => Math.abs(a - x) < 130 && Math.abs(b - y) < 22)) continue; gesetzt.push([x, y]); A.label(g, q.p.name, M.clamp(x, 490, 1110), y + 13, 18); }
+        const gesetzt = []; for (const [q, x, y] of namen.sort((a, b) => b[0].zeig - a[0].zeig)) { if (gesetzt.length > 26 || gesetzt.some(([a, b]) => Math.abs(a - x) < 130 && Math.abs(b - y) < 22)) continue; gesetzt.push([x, y]); A.label(g, M.nm(q.p), M.clamp(x, 490, 1110), y + 13, 18); }
         fx.draw(g, dt);
         // Anzeigen
         A.box(g, 330, 14, 300, 62, 20, C.milk, 4); A.label(g, `Oben: ${da}, nötig: ${noetig()}`, 480, 46, 26, C.ink, null);

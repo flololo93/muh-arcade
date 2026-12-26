@@ -370,7 +370,7 @@
             let [x, y] = kam.bild(px(i), py(i)); if (!me && (x < 420 || x > 1192)) return; // Kugel liegt hinter den Einblendungen
             y -= br * cam.z + (me ? 32 : 14); x = M.clamp(x, 425 + w, 1185 - w);
             if (y < 60 || y > 900 || used.some((u) => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < 23)) return;
-            used.push({ x, y, w }); A.label(g, name, x, y, fs, me ? '#c92f66' : C.ink);
+            used.push({ x, y, w }); A.label(g, M.nm(owner[i], name), x, y, fs, me ? '#c92f66' : C.ink);
           });
         }
 
@@ -393,11 +393,11 @@
             const y = ly + 62 + k * 40, me = i === big, rk = me ? mine : k;
             if (me || !k) A.box(g, lx + 8, y - 19, lw - 16, 38, 13, me ? C.pink : C.sun);
             A.label(g, String(rk + 1), lx + 34, y, 22, C.ink, null); g.drawImage(sprites[i], lx + 58, y - 15, 30, 30);
-            A.label(g, short(owner[i].name, 17), lx + 96, y, 21, C.ink, null, 'left');
+            A.label(g, M.nm(owner[i], short(owner[i].name, 17)), lx + 96, y, 21, C.ink, me || !k ? '#fff' : null, 'left');
           });
           if (big != null && !won) {
             A.box(g, 480, 60, 650, 66, 26, C.pink, 5); g.drawImage(sprites[big], 494, 70, 46, 46);
-            const nm = short(owner[big].name, 22); A.label(g, nm, 556, 94, Math.min(38, 640 / nm.length), C.ink, null, 'left'); A.label(g, 'Platz ' + (mine + 1), 1108, 94, 32, '#c92f66', '#fff', 'right');
+            const nm = short(owner[big].name, 22); A.label(g, M.nm(owner[big], nm), 556, 94, Math.min(38, 640 / nm.length), C.ink, '#fff', 'left'); A.label(g, 'Platz ' + (mine + 1), 1108, 94, 32, '#c92f66', '#fff', 'right');
           }
         }
 
@@ -408,7 +408,7 @@
             A.label(g, 'Vorrunde', 805, 315, 54, '#c92f66');
             for (let i = 0; i < 24; i++) {
               const p = crowd[(i + Math.floor(t * 7) * 24) % crowd.length];
-              A.label(g, short(p.name, 13), 530 + (i % 4) * 183, 385 + Math.floor(i / 4) * 33, 20, C.ink, null);
+              A.label(g, M.nm(p, short(p.name, 13)), 530 + (i % 4) * 183, 385 + Math.floor(i / 4) * 33, 20, C.ink, null);
             }
             A.label(g, `${n} von ${order.length} dürfen starten`, 805, 625, 25, C.ink, null);
           } else {
@@ -417,7 +417,7 @@
           }
         }
         if (crossed.length && !won) { won = t; M.sfx.win(); for (const x of [150, 500, 850]) fx.burst(x, K.finish - 60, { n: 60, speed: 480 }); }
-        if (won) { const p = owner[crossed[0]]; A.box(g, 430, 70, 750, 150, 40, C.sun, 6); A.label(g, 'Erster im Ziel', 805, 105, 28, C.ink, null); const nm = short(p.name, 25); A.label(g, nm, 805, 165, Math.min(58, 1150 / nm.length)); }
+        if (won) { const p = owner[crossed[0]]; A.box(g, 430, 70, 750, 150, 40, C.sun, 6); A.label(g, 'Erster im Ziel', 805, 105, 28, C.ink, null); const nm = short(p.name, 25); A.label(g, M.nm(p, nm), 805, 165, Math.min(58, 1150 / nm.length)); }
         // Platz 2 und 3 erscheinen, sobald sie im Ziel sind, spätestens am Ende der Aufzeichnung
         const zuEnde = rt >= (race.frames.length - 1) * DT * REC;
         if (won) M.platz23(g, [1, 2].map((k) => (k < n && (k < crossed.length || zuEnde) ? owner[race.rank[k]].name : null)), 234);

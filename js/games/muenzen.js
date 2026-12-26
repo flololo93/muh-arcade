@@ -57,7 +57,7 @@
           const f = faellt[i]; f.t += dt; if (f.t < FALL) continue; faellt.splice(i, 1); const drin = Math.abs(f.x - bx) < breit / 2 + 8;
           if (!f.p || fertig) continue;
           if (drin) { a++; feed.unshift({ s: `${f.p.name}: gefangen`, c: '#6b5570' }); M.sfx.tick(); }
-          else { c++; gewinner.set(f.p.id, (gewinner.get(f.p.id) || 0) + 1); feed.unshift({ s: `${f.p.name} gewinnt!`, c: '#c92f66' }); pops.push({ s: f.p.name, x: f.x, l: 1.8 }); fx.burst(f.x, UNTEN, { n: 22, speed: 260 }); M.sfx.good(); }
+          else { c++; gewinner.set(f.p.id, (gewinner.get(f.p.id) || 0) + 1); feed.unshift({ s: `${f.p.name} gewinnt!`, c: '#c92f66' }); pops.push({ s: M.nm(f.p), x: f.x, l: 1.8 }); fx.burst(f.x, UNTEN, { n: 22, speed: 260 }); M.sfx.good(); }
           feed.length = Math.min(feed.length, 5);
         }
         // Bild
@@ -69,8 +69,8 @@
         A.box(g, L - 12, KANTE + 14, R - L + 24, 18, 8, C.sun, 4);
         g.setLineDash([9, 11]); g.strokeStyle = C.rose; g.lineWidth = 4; g.beginPath(); g.moveTo(wx, 182); g.lineTo(wx, P + 34); g.stroke(); g.setLineDash([]);
         A.box(g, wx - 34, 128, 68, 50, 14, C.berry, 5); A.cowHead(g, wx, 150, 44, { mood: 'happy' });
-        const na = []; for (const m of muenzen.slice().sort((p, q) => q.y - p.y)) if (m.p && (m.zeig > 0 || m.y > KANTE - 75) && !na.some(([x, y]) => Math.abs(x - m.x) < 105 && Math.abs(y - m.y) < 20)) { na.push([m.x, m.y]); A.label(g, m.p.name, M.clamp(m.x, L + 60, R - 60), m.y + 24, 16); }
-        for (const f of faellt) { const u = f.t / FALL, y = M.lerp(KANTE + 10, UNTEN, u * u * 0.75 + u * 0.25); g.save(); g.translate(f.x, y); g.scale(Math.max(0.15, Math.abs(Math.cos(f.t * 7))), 1); g.drawImage(bild(f.p), -32, -32, 64, 64); g.restore(); if (f.p) A.label(g, f.p.name, M.clamp(f.x, L + 60, R - 60), y - 38, 17); }
+        const na = []; for (const m of muenzen.slice().sort((p, q) => q.y - p.y)) if (m.p && (m.zeig > 0 || m.y > KANTE - 75) && !na.some(([x, y]) => Math.abs(x - m.x) < 105 && Math.abs(y - m.y) < 20)) { na.push([m.x, m.y]); A.label(g, M.nm(m.p), M.clamp(m.x, L + 60, R - 60), m.y + 24, 16); }
+        for (const f of faellt) { const u = f.t / FALL, y = M.lerp(KANTE + 10, UNTEN, u * u * 0.75 + u * 0.25); g.save(); g.translate(f.x, y); g.scale(Math.max(0.15, Math.abs(Math.cos(f.t * 7))), 1); g.drawImage(bild(f.p), -32, -32, 64, 64); g.restore(); if (f.p) A.label(g, M.nm(f.p), M.clamp(f.x, L + 60, R - 60), y - 38, 17); }
         if (wind > 0) for (let i = -2; i <= 2; i++) { const y = UNTEN - 40 - (0.7 - wind) * 420; g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(bx + i * 44, y + 50); g.quadraticCurveTo(bx + i * 44 + 16, y + 25, bx + i * 44, y); g.stroke(); }
         eimer(g, bx, UNTEN, breit); fx.draw(g, dt);
         for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if ((p.l -= dt) <= 0) { pops.splice(i, 1); continue; } A.label(g, p.s + ' gewinnt!', M.clamp(p.x, 580, 1030), 700 + p.l * 20, 30, C.rose); }

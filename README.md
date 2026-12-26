@@ -7,7 +7,7 @@ Browserspiele für Aluna Hime und ihren Twitch-Chat. Reine statische Seiten: kei
 1. `index.html` öffnen (oder die GitHub-Pages-Adresse), Kanalnamen eintragen, **Verbinden**. Der Kanal wird gemerkt.
    Direktlink: `index.html?channel=KANALNAME`
 2. Spiel wählen, Fenster in OBS als Fenster- oder Browseraufnahme zeigen.
-3. Der Chat macht vor dem Start mit `!muh` mit. In Tabu, Lügenstall, Doppelt gemuht und Baby-Freistoß schreibt jeder einfach mit. Bei Verlosungen lässt sich das Kennwort ändern.
+3. Der Chat macht vor dem Start mit `!muh` mit. In Tabu, Muhntagsmaler, Lügenstall, Doppelt gemuht und Baby-Freistoß schreibt jeder einfach mit. Bei Verlosungen lässt sich das Kennwort ändern.
 
 **Testmodus** (oben rechts) schickt erfundene Zuschauer in den Chat. Beim Ausschalten fliegen sie aus der Lobby.
 In der grünen Leiste darunter:
@@ -32,7 +32,7 @@ Ordnerinhalt in ein Repository schieben, dann *Settings → Pages → Deploy fro
 
 ## Alunas geheimes Fenster
 
-Im Spiel Tabu öffnet sich ein eigenes Fenster für Aluna. Es zeigt erst etwas, wenn sie bestätigt, dass es auf dem anderen
+In Tabu und Muhntagsmaler öffnet sich ein eigenes Fenster für Aluna. Es zeigt erst etwas, wenn sie bestätigt, dass es auf dem anderen
 Monitor liegt. Gespeichert wird nichts. Alle anderen Spiele brauchen weder Fenster noch Code.
 
 ## Entwickeln

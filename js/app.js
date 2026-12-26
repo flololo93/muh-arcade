@@ -67,7 +67,7 @@
     // Spiele mit late: true brauchen keinen Beitritt: Mehr Mitspieler machen sie nicht schwerer, jeder schreibt einfach mit
     const frei = !!game.late;
 
-    const chip = (p) => el('span.chip' + (p.isTest ? '.test' : ''), { style: { '--c': p.color }, title: 'Klicken zum Entfernen', onclick: () => { players.delete(p.id); render(); } }, p.name);
+    const chip = (p) => el('span.chip' + (p.isTest ? '.test' : ''), { style: { '--c': M.farbe(p), color: M.farbe(p) }, title: 'Klicken zum Entfernen', onclick: () => { players.delete(p.id); render(); } }, p.name);
     const render = () => {
       count.textContent = players.size;
       chips.replaceChildren(...[...players.values()].slice(-140).reverse().map(chip));
@@ -158,16 +158,16 @@
     const panel = el('div.panel');
     if (game.cat === 'los') {
       const w = res.winner;
-      const said = el('p.said', null, `${w.name}, bist du da? Schreib was in den Chat!`);
-      const platz = (i) => order[i] && el('div.platz', null, el('span', null, `Platz ${i + 1}`), el('strong', null, order[i].name));
-      stage._off = chat.on('message', (m) => { if (m.user.id === w.id) said.textContent = `${w.name}: ${m.text}`; });
-      panel.append(el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', null, w.name), order.length > 1 && el('div.plaetze', null, platz(1), platz(2)), said,
+      const said = el('p.said', null, M.bunt(`${M.nm(w)}, bist du da? Schreib was in den Chat!`));
+      const platz = (i) => order[i] && el('div.platz', null, el('span', null, `Platz ${i + 1}`), el('strong', { style: { color: M.farbe(order[i]) } }, order[i].name));
+      stage._off = chat.on('message', (m) => { if (m.user.id === w.id) said.replaceChildren(...M.bunt(M.nm(w) + ': '), m.text); });
+      panel.append(el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', { style: { color: M.farbe(w) } }, w.name), order.length > 1 && el('div.plaetze', null, platz(1), platz(2)), said,
         el('div.btns', null, el('button.big', { onclick: again(players.filter((p) => p.id !== w.id)) }, 'Weiter ohne ' + w.name),
           el('button.quiet', { onclick: again(players) }, 'Gleicher Lostopf'), el('button.quiet', { onclick: again() }, 'Neuer Lostopf')));
     } else {
       panel.append(el('p.kicker', null, res.win ? 'Aluna gewinnt' : 'Der Chat gewinnt'), el('h1', null, res.title), res.text && el('p', null, res.text),
         ...(res.lists || []).filter((l) => l.names.length).map((l) => el('div.reslist', null, el('h3', null, l.title),
-          el('div.chips', null, l.names.slice(0, 40).map((n) => el('span.chip', { style: { '--c': M.colorFor(n) } }, n)), l.names.length > 40 && el('span', null, `und ${l.names.length - 40} weitere`)))),
+          el('div.chips', null, l.names.slice(0, 40).map((n) => el('span.chip', { style: { '--c': M.farbe(n), color: M.farbe(n) } }, n)), l.names.length > 40 && el('span', null, `und ${l.names.length - 40} weitere`)))),
         el('div.btns', null, el('button.big', { onclick: again(players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')));
     }
     const measured = probe.summary(res); if (measured) panel.append(measured);

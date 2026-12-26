@@ -64,12 +64,12 @@
         show(punkte(), karte(), antwortEl, el('div.g-card.st-neben', null, el('strong', null, 'Aluna, entscheide heimlich:'), el('div', null, el('kbd', null, 'W'), ' wahr'), el('div', null, el('kbd', null, 'L'), ' Lüge'), el('button', { style: { fontSize: '19px' }, onclick: sammeln }, 'Andere Geschichte')),
           fuss('Glaubt ihr das?  ', el('b', null, '!wahr'), '  oder  ', el('b', null, '!lüge')));
       };
-      const karte = () => el('div.g-card.st-kopf', null, el('h2', null, fall.user.name + ' erzählt:'), el('p.satz' + (fall.text.length > 75 ? '.lang' : ''), null, `„${fall.text}“`));
+      const karte = () => el('div.g-card.st-kopf', null, el('h2', null, M.bunt(M.nm(fall.user) + ' erzählt:')), el('p.satz' + (fall.text.length > 75 ? '.lang' : ''), null, `„${fall.text}“`));
       const festlegen = (wahr) => {
         if (phase !== 'verhoer' || dead) return; tipp = wahr; phase = 'aufloesung'; seit = now(); M.sfx.good();
         uhrEl = el('strong', { style: { fontSize: '40px' } });
         show(punkte(), karte(), antwortEl, el('div.g-card.st-neben', null, el('strong', null, 'Aluna hat sich entschieden!'), uhrEl, el('button', { style: { fontSize: '19px' }, onclick: sammeln }, 'Überspringen')),
-          fuss(fall.user.name + ', sag die Wahrheit:  ', el('b', null, '!wahr'), '  oder  ', el('b', null, '!lüge')));
+          fuss(...M.bunt(M.nm(fall.user) + ', sag die Wahrheit:  '), el('b', null, '!wahr'), '  oder  ', el('b', null, '!lüge')));
       };
       const aufloesen = (wahr) => {
         phase = 'ende'; seit = now(); const richtig = tipp === wahr; score[richtig ? 'a' : 'c']++; mood = richtig ? 'dizzy' : 'happy';
@@ -93,7 +93,7 @@
           if (m.cmd === 'story' || m.cmd === 'geschichte') { const text = m.text.trim().replace(/^!\S+\s*/, '').slice(0, 140); if (text.length < 6 || (fall && phase !== 'ende' && fall.user.id === id)) return; pool.set(id, { user: m.user, text }); if (phase === 'sammeln') zahl(); return; }
           const v = WAHR.has(m.cmd) ? true : LUEGE.has(m.cmd) ? false : null;
           if (!fall) return;
-          if (id === fall.user.id) { if (phase === 'aufloesung' && v !== null) aufloesen(v); else if (v === null && m.text[0] !== '!' && (phase === 'verhoer' || phase === 'aufloesung')) antwortEl.textContent = `${m.user.name}: ${m.text.slice(0, 110)}`; }
+          if (id === fall.user.id) { if (phase === 'aufloesung' && v !== null) aufloesen(v); else if (v === null && m.text[0] !== '!' && (phase === 'verhoer' || phase === 'aufloesung')) antwortEl.replaceChildren(...M.bunt(M.nm(m.user) + ': '), m.text.slice(0, 110)); }
           else if (v !== null && phase === 'verhoer') stimmen.set(id, v);
         },
         // Glaubt meist der Mehrheit

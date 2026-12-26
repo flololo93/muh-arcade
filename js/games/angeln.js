@@ -111,7 +111,7 @@
           if (d < 24) {
             hook.bait--; f.loot++; f.bite = 0; f.dizzy = 0.5; f.blase = BLASE; f.flash = 6;
             pop('Schmatz! Schutzblase!', f.x, f.y - 30, C.mango); fx.burst(f.x, f.y, { n: 8, colors: [C.rose, '#fff'], speed: 130, gravity: 0 }); M.sfx.plop();
-            say(`${f.p.name.slice(0, 13)} klaut: ${BLASE} s sicher`, '#c96a00');
+            say(`${M.nm(f.p, f.p.name.slice(0, 13))} klaut: ${BLASE} s sicher`, '#c96a00');
             if (!hook.bait) { pop('Köder weg!', hook.x, hook.y - 60, C.rose, 46); feel('sad', 1.6); M.sfx.bad(); }
           }
         }
@@ -129,7 +129,7 @@
           caught += k; feel('happy', 1.8); M.sfx.good(); M.sfx.splash();
           fx.burst(hook.x, SURF, { n: 26, colors: ['#fff', C.sky, '#6fd9f2'], speed: 300 });
           pop(k > 1 ? `${k} auf einen Streich!` : 'Gefischt!', hook.x, SURF + 90, C.rose, 44);
-          say(k > 3 ? `${k} Fische gefangen` : hook.load.map((f) => f.p.name).join(', ') + ' gefangen', '#c92f66');
+          say(k > 3 ? `${k} Fische gefangen` : hook.load.map((f) => M.nm(f.p)).join(', ') + ' gefangen', '#c92f66');
         }
         Object.assign(hook, { state: 'oben', y: TOP, load: [], bait: freshBait() });
       };
@@ -225,7 +225,7 @@
         g.globalAlpha = 1;
       };
       const drawName = (g, f) => {
-        A.label(g, f.p.name, clamp(f.x, LI, RE), f.y + size * 0.52, n <= 12 ? 23 : n <= 40 ? 19 : 17);
+        A.label(g, M.nm(f.p), clamp(f.x, LI, RE), f.y + size * 0.52, n <= 12 ? 23 : n <= 40 ? 19 : 17);
       };
 
       const scene = M.scene(stage, (g, dt, t) => {
@@ -274,7 +274,7 @@
         A.label(g, M.time(left), 1192, 41, 34 + (hot ? Math.sin(t * 10) * 2 : 0), C.ink, null);
         A.box(g, 868, 14, 250, 52, 20, C.milk, 4); A.label(g, turbo ? 'Turbo' : 'Köder', 884, 41, 24, turbo ? '#7a2fd0' : C.ink, null, 'left');
         A.box(g, 962, 32, 140, 17, 8, '#fff', 3); if (!hook.bait && !turbo && hook.state !== 'oben') A.label(g, 'Köder leer: Erst hochziehen!', 800, 818, 34, C.rose); const fill = turbo ? turbo / 9 : hook.bait / bites; if (fill > 0) A.box(g, 962, 32, Math.max(17, 140 * fill), 17, 8, turbo ? C.berry : C.pink, 3);
-        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, m.text.length > 32 ? m.text.slice(0, 31) + '…' : m.text, 1286, 362 + i * 34, 19, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
+        feed.forEach((m, i) => { m.life -= dt; if (m.life > 0) { g.globalAlpha = Math.min(1, m.life); A.label(g, M.kurz(m.text, 32), 1286, 362 + i * 34, 19, m.color, '#fff', 'left'); g.globalAlpha = 1; } });
         A.box(g, 430, 846, 750, 42, 18, C.milk, 4); A.label(g, 'Chat:  !links   !rechts   !hoch   !tief   !versteck   !klau', 805, 868, 25, C.ink, null);
         if (count > 0) {
           A.label(g, count >= 1 ? String(Math.floor(count)) : 'Los!', 800, 440, 170 + (count % 1) * 40, C.rose);

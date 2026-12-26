@@ -63,7 +63,7 @@
           const q = zieher[zieher.length - 1 - i], x = 1000 + (i % 4) * 58 + (i > 3 ? 30 : 0) + s, yy = 540 - (i > 3 ? 42 : 0), neu = q ? M.clamp(1 - (t - q.t) * 2.5, 0, 1) : 0;
           g.save(); g.translate(x - (wC ? 150 : 0) + neu * 12, yy); g.rotate(wC ? -0.5 : zug ? 0.1 + neu * 0.12 : 0); A.cow(g, 0, 0, i > 3 ? 92 : 108, { t, seed: i + 5, dir: -1, spots: q ? q.p.color : C.spot, mood: wC ? 'dizzy' : wA ? 'happy' : 'normal' }); g.restore();
         }
-        zieher.slice(-3).forEach((q, i) => A.label(g, q.p.name, 1040, 330 - (2 - i) * 32, 22 + (i === 2 ? 4 : 0), q.p.color));
+        zieher.slice(-3).forEach((q, i) => A.label(g, M.nm(q.p), 1040, 330 - (2 - i) * 32, 22 + (i === 2 ? 4 : 0), q.p.color));
         g.restore();
         fx.draw(g, dt);
         // Tasten

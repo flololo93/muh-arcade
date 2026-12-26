@@ -43,7 +43,7 @@
           const m = mitte(i), r = Math.floor(i / cols);
           b.fillStyle = (i % cols + r) % 2 ? '#b4eba0' : '#8fdc7a'; b.fillRect(m.x - m.w / 2, m.y - ch / 2, m.w + 0.5, ch + 0.5);
           b.strokeStyle = 'rgba(255,255,255,.8)'; b.lineWidth = M.clamp(cw / 50, 0.6, 3); b.strokeRect(m.x - m.w / 2, m.y - ch / 2, m.w, ch);
-          const s = Math.min(gleich * 1.35, passt(feld[i].name, m.w * 0.9, Math.min(30, ch * 0.5))); if (s >= 3) A.label(b, feld[i].name, m.x, m.y + ch * 0.12, s, C.ink, s > 8 ? '#fff' : null);
+          const s = Math.min(gleich * 1.35, passt(feld[i].name, m.w * 0.9, Math.min(30, ch * 0.5))); if (s >= 3) A.label(b, s > 8 ? M.nm(feld[i]) : feld[i].name, m.x, m.y + ch * 0.12, s, C.ink, s > 8 ? '#fff' : null);
         }
       };
       let gemalt = false, lag = false, fertig = false, muh = 0, letzte = -1;
@@ -60,7 +60,7 @@
         g.translate(800, 460); g.scale(z, z); g.translate(-mx, -my);
         A.box(g, X0 - 8, Y0 - 8, FW + 16, FH + 16, 12, C.wood, 5); g.drawImage(bild, X0, Y0, FW, FH);
         const hier = zelle(px, py), m = mitte(hier);
-        if (t > 1.5 && py < Y0 + FH) { g.fillStyle = vorbei ? 'rgba(255,216,77,.75)' : 'rgba(255,255,255,.45)'; g.fillRect(m.x - m.w / 2, m.y - ch / 2, m.w, ch); if (vorbei) { const s = passt(feld[hier].name, m.w * 0.9, ch * 0.4); A.label(g, feld[hier].name, m.x, m.y - ch * 0.25, s); } }
+        if (t > 1.5 && py < Y0 + FH) { g.fillStyle = vorbei ? 'rgba(255,216,77,.75)' : 'rgba(255,255,255,.45)'; g.fillRect(m.x - m.w / 2, m.y - ch / 2, m.w, ch); if (vorbei) { const s = passt(feld[hier].name, m.w * 0.9, ch * 0.4); A.label(g, M.nm(feld[hier]), m.x, m.y - ch * 0.25, s); } }
         const ks = KS / Math.pow(z, 0.75), weg = vorbei ? M.ease(M.clamp((t - PLUMPS - 0.3) / 1.6, 0, 1)) * ks * 1.3 : 0;
         const fall = M.clamp((t - PLUMPS) / 0.25, 0, 1); if (vorbei) fladen(g, px, py - (1 - fall) * ks * 0.4, ks / 120 * (0.6 + 0.4 * fall));
         A.cow(g, px + dir * (ks * 0.62 + weg), py + ks * 0.12, ks, { dir, t, seed: 4, bell: C.sun, walk: geht || (weg && weg < ks * 1.29) ? t * 11 : null, mood: vorbei ? 'happy' : 'normal' });
@@ -69,7 +69,7 @@
         if (hier !== letzte && t > 1.5) { letzte = hier; if (!vorbei) M.sfx.tick(); }
         // Anzeige
         A.box(g, 480, 56, 640, 78, 26, vorbei ? C.sun : C.milk, 5);
-        const text = t < 1.5 ? `${n} ${n === 1 ? 'Feld' : 'Felder'}` : feld[hier].name; A.label(g, text, 800, 97, passt(text, 600, 46), C.ink, null);
+        const text = t < 1.5 ? `${n} ${n === 1 ? 'Feld' : 'Felder'}` : feld[hier].name; A.label(g, t < 1.5 ? text : M.nm(feld[hier]), 800, 97, passt(text, 600, 46), C.ink, null);
         if (steht && !vorbei && t > teil.bis + 0.2) A.label(g, teil === teile.at(-1) ? 'Oh oh …' : 'Hmm …', 800, 820, 52, C.rose);
         if (t > PLUMPS + 1.6) M.platz23(g, [1, 2].map((k) => (order[k] ? order[k].name : null)), 800);
         fx.draw(g, dt);

@@ -67,7 +67,7 @@
         seiteEl.hidden = !letztes; if (!letztes) return;
         const offen = letztes.wer && now() - letztes.um < RUFZEIT, viele = offen && rufe.size >= Math.max(1, Math.ceil(aktiv.size * 0.12));
         const neu = JSON.stringify([letztes.card.word, letztes.wer, offen, viele && rufe.size]); if (seiteEl.dataset.k === neu) return; seiteEl.dataset.k = neu;
-        seiteEl.replaceChildren(...[el('span', null, letztes.wer ? `${letztes.wer.name} hat es erraten` : 'Übersprungen'), el('h2', null, letztes.card.word), el('span', null, 'Tabu war: ' + letztes.card.tabu.join(', ')),
+        seiteEl.replaceChildren(...[el('span', null, letztes.wer ? M.bunt(`${M.nm(letztes.wer)} hat es erraten`) : 'Übersprungen'), el('h2', null, letztes.card.word), el('span', null, 'Tabu war: ' + letztes.card.tabu.join(', ')),
           offen && !viele && el('strong', null, 'Hat sie eins gesagt? !tabu'),
           viele && el('strong', null, `${rufe.size} ${rufe.size === 1 ? 'ruft' : 'rufen'} !tabu`), viele && el('div.g-row', null, el('button', { onclick: () => { punkte--; const w = letztes.wer; rater.set(w.name, rater.get(w.name) - 1); letztes.wer = null; M.sfx.bad(); tick(); } }, 'Ups, Punkt weg'), el('button', { onclick: () => { letztes.um = -99; seite(); } }, 'Stimmt nicht'))].filter(Boolean));
       };
@@ -101,9 +101,9 @@
           if (m.cmd === 'tabu') { rufe.add(m.user.id); return; }
           if (G.saysWord(m.text, card)) {
             punkte++; rater.set(m.user.name, (rater.get(m.user.name) || 0) + 1); mood = 'happy'; moodBis = now() + 2; M.sfx.good(); fx.burst(800, 600, { n: 60 });
-            const pop = el('div.g-pill.tb-pop', null, `${m.user.name}: ${card.word}!`); root.append(pop); setTimeout(() => pop.remove(), 2200);
+            const pop = el('div.g-pill.tb-pop', null, M.bunt(M.nm(m.user) + ': '), card.word + '!'); root.append(pop); setTimeout(() => pop.remove(), 2200);
             merke(m.user); if (punkte >= ziel) { setTimeout(schluss, 1800); phase = 'fertig'; standEl.textContent = `${punkte} von ${ziel} Wörtern`; } else { neueKarte(); tick(); }
-          } else if (m.text[0] !== '!' && m.text.length <= 40) { tippEl.prepend(el('span', null, `${m.user.name}: ${m.text}`)); while (tippEl.children.length > 9) tippEl.lastChild.remove(); }
+          } else if (m.text[0] !== '!' && m.text.length <= 40) { tippEl.prepend(el('span', null, M.bunt(M.nm(m.user) + ': '), m.text)); while (tippEl.children.length > 9) tippEl.lastChild.remove(); }
         },
         demo() {
           if (phase !== 'runde') return null;

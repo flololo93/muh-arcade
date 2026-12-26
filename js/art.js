@@ -22,7 +22,13 @@
   // Text mit heller Kontur, überall lesbar
   A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
     g.font = `600 ${size}px Fredoka, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    if (outline) { g.strokeStyle = outline; g.lineWidth = size * 0.28; g.strokeText(text, x, y); }
+    if (outline) { g.strokeStyle = outline; g.lineWidth = size * 0.28; }
+    if (typeof text === 'string' && text.includes('\u0001')) { // Namen in Chatfarbe, siehe M.nm
+      const teile = M.teile(text), breit = teile.map(([s]) => g.measureText(s).width), ganz = breit.reduce((a, b) => a + b, 0), ab = x - (align === 'center' ? ganz / 2 : align === 'right' ? ganz : 0);
+      g.textAlign = 'left'; for (const malen of outline ? [0, 1] : [1]) { let p = ab; teile.forEach(([s, f], i) => { if (malen) { g.fillStyle = f || fill; g.fillText(s, p, y); } else g.strokeText(s, p, y); p += breit[i]; }); }
+      g.textAlign = align; return;
+    }
+    if (outline) g.strokeText(text, x, y);
     g.fillStyle = fill; g.fillText(text, x, y);
   };
   const eye = (g, x, y, r, mood, blink) => {
@@ -164,5 +170,12 @@
         }
       },
     };
+  };
+  // Kleine Kühe als fertige Bilder, für Spiele mit vielen Kühen. Zeichnen: drawImage(c, -s, -s * 1.35, s * 2, s * 1.5), Füße bei 0.
+  const lager = new Map();
+  A.sprite = (farbe, mood, schritt, s) => {
+    const key = [farbe, mood, schritt, s].join(); let c = lager.get(key);
+    if (!c) { if (lager.size > 1500) lager.clear(); c = document.createElement('canvas'); c.width = s * 4; c.height = s * 3; const q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; A.cow(q, s * 2, s * 2.7, s * 2, { spots: farbe, mood, walk: schritt < 0 ? null : schritt * Math.PI / 2, t: 1, seed: 1 }); lager.set(key, c); }
+    return c;
   };
 })();

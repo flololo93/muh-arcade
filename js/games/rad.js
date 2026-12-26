@@ -18,7 +18,7 @@
     }
     if (n <= 130) list.forEach((p, i) => {
       const fs = Math.min(40, seg * RAD * 0.62);
-      g.save(); g.rotate((i + 0.5) * seg); A.label(g, short(p.name, 18), RAD - 16, 0, fs, C.ink, fs > 18 ? 'rgba(255,255,255,.7)' : null, 'right'); g.restore();
+      g.save(); g.rotate((i + 0.5) * seg); A.label(g, fs > 14 ? M.nm(p, short(p.name, 18)) : short(p.name, 18), RAD - 16, 0, fs, C.ink, fs > 14 ? '#fff' : null, 'right'); g.restore();
     });
     A.blob(g, 0, 0, RAD, RAD, null, 8);
     return c;
@@ -86,17 +86,17 @@
         const pulse = stopped ? 1 + Math.sin(t * 9) * 0.02 : 1;
         g.save(); g.translate(X, 122); g.scale(pulse, pulse);
         A.box(g, -365, -58, 730, 116, 34, stopped ? C.sun : colorOf(idx, n), 6);
-        const nm = short(list[idx].name, 25); A.label(g, nm, 0, 3, Math.min(62, 1080 / nm.length)); g.restore();
+        const nm = short(list[idx].name, 25); A.label(g, M.nm(list[idx], nm), 0, 3, Math.min(62, 1080 / nm.length)); g.restore();
 
         // Nachbarfelder als schmale Liste, anklickbar
         const [lx, ly, lw, lh] = M.frei.rechts;
-        A.box(g, lx, ly, lw, lh, 26, C.milk, 4); A.label(g, mark != null ? 'Markiert: ' + short(list[mark].name, 16) : n === 1 ? 'Ein Name im Rad' : `${n} Namen im Rad`, lx + lw / 2, ly + 25, mark != null ? 21 : 23, mark != null ? '#c92f66' : C.ink, null);
+        A.box(g, lx, ly, lw, lh, 26, C.milk, 4); A.label(g, mark != null ? 'Markiert: ' + M.nm(list[mark], short(list[mark].name, 16)) : n === 1 ? 'Ein Name im Rad' : `${n} Namen im Rad`, lx + lw / 2, ly + 25, mark != null ? 21 : 23, mark != null ? '#c92f66' : C.ink, null);
         g.save(); g.beginPath(); g.rect(lx + 4, ly + 46, lw - 8, lh - 52); g.clip();
         const slow = n < 2 ? 0 : 0.5 - (pos - idx); zeilen = [];
         for (let o = -3; o <= 3; o++) {
           if (n < 7 && Math.abs(o) > (n - 1) / 2) continue;
           const i = ((idx + o) % n + n) % n, y = ly + 168 - (o + slow) * 50; zeilen.push([y, i]);
-          A.box(g, lx + 14, y - 21, lw - 28, 42, 13, colorOf(i, n), o ? (i === mark ? 4 : 0) : 5); A.label(g, short(list[i].name, 18), lx + lw / 2, y, 22, C.ink, null);
+          A.box(g, lx + 14, y - 21, lw - 28, 42, 13, colorOf(i, n), o ? (i === mark ? 4 : 0) : 5); A.label(g, M.nm(list[i], short(list[i].name, 18)), lx + lw / 2, y, 22, C.ink, '#fff');
         }
         g.restore();
 

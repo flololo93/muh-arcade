@@ -360,7 +360,7 @@
             if (s > 0.3) { const p = 0.5 + Math.sin(t * 14) * 0.25; A.box(g, x - 60, laneY(l) - 42, 120, 84, 18, `rgba(255,70,90,${p * 0.6})`, 0); A.label(g, '!', x, laneY(l), 62, '#fff', '#d3224a'); }
           }
           item(g, c, x, iy, t);
-          if (c.user) A.label(g, c.user.name, x, iy + 41, 20);
+          if (c.user) A.label(g, M.nm(c.user), x, iy + 41, 20);
         });
         for (const m of coins) { const x = m.x - pos + CARX; if (x > -40 && x < M.W + 40) coin(g, x, laneY(m.l), t); }
         if (magnet > 0) for (let i = 0; i < 6; i++) { g.strokeStyle = [C.rose, C.mango, C.sun, C.mint, C.sky, C.berry][i]; g.lineWidth = 9; g.beginPath(); g.moveTo(CARX - 66, y - 24 + i * 9); g.lineTo(CARX - 230 + Math.sin(t * 20 + i) * 22, y - 24 + i * 9); g.stroke(); }
@@ -373,7 +373,7 @@
             if (a > 0 && x < M.W + 100) { g.globalAlpha = a; A.blob(g, x, TOP + 20 + k * 90, 74, 58, k % 2 ? '#f3f6fb' : '#e4eaf4'); }
           }
           g.globalAlpha = 1;
-          if (n.user) { const x = x0 + w / 2; if (x > CARX + 330) A.label(g, `Nebel von ${n.user.name}`, x, laneY(2), 30); }
+          if (n.user) { const x = x0 + w / 2; if (x > CARX + 330) A.label(g, `Nebel von ${M.nm(n.user)}`, x, laneY(2), 30); }
         }
         bits.draw(g, dt);
         g.restore();
@@ -439,7 +439,7 @@
         } else r = track.place(horizon(), l, mk(hit[1], m.user));
         if (r < 0) return; // Platz voll: kostet keine Wartezeit
         c.next = clock + Math.max(8, chatters.size / 4); // großer Chat: jeder kommt mal dran
-        notice = hit[1] === 'nebel' ? `${m.user.name} macht Nebel` : `${m.user.name}: ${{ heu: 'Heuballen', matsch: 'Matsch', huhn: 'Huhn', shaker: 'Shaker', eis: 'Eis', stier: 'Stier', ufo: 'UFO' }[hit[1]]} auf Spur ${l + 1}`; noticeT = 1.6;
+        notice = hit[1] === 'nebel' ? `${M.nm(m.user)} macht Nebel` : `${M.nm(m.user)}: ${{ heu: 'Heuballen', matsch: 'Matsch', huhn: 'Huhn', shaker: 'Shaker', eis: 'Eis', stier: 'Stier', ufo: 'UFO' }[hit[1]]} auf Spur ${l + 1}`; noticeT = 1.6;
       };
 
       /* Testmodus: lenkt mit steer() wie die Pfeiltasten. Sieht die Karte, je nach Stufe 2, 3 oder 5 Reihen voraus. */

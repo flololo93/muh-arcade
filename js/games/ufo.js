@@ -133,23 +133,23 @@
           drawCow(g, c.x, c.y, size, c, left === 1 ? 'happy' : left <= 3 && Math.abs(u.x - c.x) < 90 ? 'sad' : 'normal', 0, left === 1 ? Math.abs(Math.sin(t * 6)) * 40 : hop);
         }
         const names = left <= 40;
-        if (names) for (const c of alive) if (!(c.lift > 0) && c !== wer) A.label(g, short(c.p.name, left > 12 ? 11 : left > 3 ? 14 : 15), c.x, c.y + (left <= 3 ? 32 : left > 12 ? 9 + (c.reihe % 2) * 15 : 13), left <= 3 ? 32 : left <= 12 ? 23 : 16);
+        if (names) for (const c of alive) if (!(c.lift > 0) && c !== wer) A.label(g, M.nm(c.p, short(c.p.name, left > 12 ? 11 : left > 3 ? 14 : 15)), c.x, c.y + (left <= 3 ? 32 : left > 12 ? 9 + (c.reihe % 2) * 15 : 13), left <= 3 ? 32 : left <= 12 ? 23 : 16);
         for (const c of alive) if (c.lift > 0) {
           const s = size * (1 - c.lift * 0.6);
           drawCow(g, c.lx, c.ly, s, c, 'dizzy', Math.sin(t * 8 + c.seed) * 0.5 * c.lift);
-          if (names || gap > 0.25) A.label(g, short(c.p.name), c.lx, c.ly + 22, left <= 3 ? 36 : 24);
+          if (names || gap > 0.25) A.label(g, M.nm(c.p, short(c.p.name)), c.lx, c.ly + 22, left <= 3 ? 36 : 24);
         }
 
         fx.draw(g, dt); g.restore();
         // Ab hier fest auf dem Bildschirm
         if (!boom) {
           A.box(g, 430, 60, 300, 66, 24, C.milk, 4); A.label(g, left === 1 ? 'Nur eine Kuh da' : `Noch ${left} Kühe`, 580, 94, 32);
-          if (last) { A.box(g, 746, 60, 434, 66, 24, C.milk, 4); A.label(g, 'Entführt', 766, 94, 21, '#c92f66', null, 'left'); const nm = short(last.p.name, 20); A.label(g, nm, 1012, 94, Math.min(28, 500 / nm.length), C.ink, null); }
+          if (last) { A.box(g, 746, 60, 434, 66, 24, C.milk, 4); A.label(g, 'Entführt', 766, 94, 21, '#c92f66', null, 'left'); const nm = short(last.p.name, 20); A.label(g, M.nm(last.p, nm), 1012, 94, Math.min(28, 500 / nm.length), C.ink, null); }
         }
         if (wer && !boom) {
           const [ux, us] = kam.bild(u.x, uy), nm = short(wer.p.name, 20), w = nm.length * 10;
           let [nx, ny] = kam.bild(wer.x, wer.y - size - 6);
-          if (!(wer.lift > 0)) A.label(g, nm, M.clamp(nx, 425 + w, 1185 - w), M.clamp(ny - 16, 160, 760), 36, '#c92f66');
+          if (!(wer.lift > 0)) A.label(g, M.nm(wer.p, nm), M.clamp(nx, 425 + w, 1185 - w), M.clamp(ny - 16, 160, 760), 36, '#c92f66');
           // UFO außerhalb des Bildes? Pfeil am Rand zeigt hin
           if (next && (ux < 430 || ux > 1180 || us < 60)) {
             const a = Math.atan2(us - 430, ux - 805), hx = M.clamp(805 + Math.cos(a) * 900, 485, 1125), hy = M.clamp(430 + Math.sin(a) * 900, 190, 660);
@@ -160,7 +160,7 @@
         if (t > end && !boom) { boom = true; M.sfx.muh(); M.sfx.win(); for (const x of [500, 800, 1100]) fx.burst(x, 420, { n: 60, speed: 460 }); }
         if (boom) {
           for (let i = 0; i < 6; i++) A.shaker(g, 480 + i * 130, 880, 95, i, Math.sin(t * 5 + i) * 0.18);
-          A.box(g, 430, 140, 750, 160, 44, C.sun, 6); A.label(g, 'Die letzte Kuh auf der Wiese', 805, 178, 30, C.ink, null); const nm = short(cows[0].p.name, 25); A.label(g, nm, 805, 242, Math.min(62, 1150 / nm.length));
+          A.box(g, 430, 140, 750, 160, 44, C.sun, 6); A.label(g, 'Die letzte Kuh auf der Wiese', 805, 178, 30, C.ink, null); const nm = short(cows[0].p.name, 25); A.label(g, M.nm(cows[0].p, nm), 805, 242, Math.min(62, 1150 / nm.length));
           M.platz23(g, [1, 2].map((k) => (cows[k] ? cows[k].p.name : null)), 314);
           if (Math.random() < dt * 4) fx.burst(M.rnd(200, 1400), M.rnd(150, 450), { n: 22 });
         }
