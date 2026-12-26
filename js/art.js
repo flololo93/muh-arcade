@@ -171,6 +171,20 @@
       },
     };
   };
+  // Knopf oben links: doofe Kuh = Aluna, coole Kuh mit Sonnenbrille = Aluner
+  A.knopfkuh = (g, cool) => {
+    A.cowHead(g, 0, 0, 100, { tilt: cool ? 0.06 : -0.1, blink: false });
+    g.save(); g.rotate(cool ? 0.06 : -0.1);
+    if (cool) {
+      g.strokeStyle = C.ink; g.lineWidth = 7; g.beginPath(); g.moveTo(-38, -17); g.lineTo(38, -17); g.stroke();
+      for (const d of [-1, 1]) { g.beginPath(); g.roundRect(d * 19 - 16, -20, 32, 23, [3, 3, 13, 13]); g.fillStyle = C.ink; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(d * 19 - 9, -5); g.lineTo(d * 19 - 1, -14); g.stroke(); }
+    } else {
+      for (const [x, r, px, py] of [[-17, 15, 6, 4], [18, 12, -5, -4]]) { blob(g, x, -11, r, r, '#fff', 4); blob(g, x + px, -11 + py, 4.5, 4.5, C.ink); }
+      blob(g, 10, 46, 9, 14, C.rose, 4); g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 40); g.lineTo(10, 50); g.stroke();
+    }
+    g.restore();
+  };
+
   // Kleine Kühe als fertige Bilder, für Spiele mit vielen Kühen. Zeichnen: drawImage(c, -s, -s * 1.35, s * 2, s * 1.5), Füße bei 0.
   const lager = new Map();
   A.sprite = (farbe, mood, schritt, s) => {

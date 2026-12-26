@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
-  const DAUER = 240, PX = 430, PY = 136, PW = 750, PH = 540, VOLL = 3600, ZIEL = { leicht: 4, normal: 6, schwer: 8 };
+  const PX = 430, PY = 136, PW = 750, PH = 540, VOLL = 3600, ZIEL = { leicht: 4, normal: 6, schwer: 8 };
   const FARBEN = ['#4a2c4d', '#e0457b', '#f29a2e', '#ffd84d', '#3fb56b', '#3d9df2', '#8a5a3c', '#ffffff'];
   const benutzt = new Set();
   // Dinge zum Anfassen lassen sich malen, Namen und Abstraktes kaum
@@ -11,11 +11,11 @@
   M.games.push({
     id: 'maler', cat: 'duell', order: 3.5, name: 'Muhntagsmaler', late: true, min: 0, offen: () => true, befehle: [],
     tagline: 'Aluna malt, ihr ratet. Und jeder Tipp füllt ihre Farbe auf!',
-    rules: ['Aluna sieht ein geheimes Wort und malt es.', 'Schreibt einfach in den Chat, was ihr erkennt. Wer es zuerst schreibt, holt den Punkt.', 'Ihre Farbe ist knapp. Jeder Tipp von euch füllt den Eimer auf, auch ein falscher. Also ratet, was das Zeug hält!', 'Aluna gewinnt, wenn ihr zusammen genug Wörter schafft, bevor die 4 Minuten um sind.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: 4 Wörter'], ['normal', 'Normal: 6 Wörter'], ['schwer', 'Schwer: 8 Wörter']] }],
+    rules: ['Aluna sieht ein geheimes Wort und malt es.', 'Schreibt einfach in den Chat, was ihr erkennt. Wer es zuerst schreibt, holt den Punkt.', 'Ihre Farbe ist knapp. Jeder Tipp von euch füllt den Eimer auf, auch ein falscher. Also ratet, was das Zeug hält!', 'Aluna gewinnt, wenn ihr zusammen genug Wörter schafft, bevor die Zeit um ist.'],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }, M.dauer(240, [120, 240, 360])],
     icon(g) { g.fillStyle = '#bfe9ff'; g.fillRect(0, 0, 320, 208); A.box(g, 130, 22, 168, 138, 8, '#fff', 6); g.strokeStyle = '#e0457b'; g.lineWidth = 7; g.beginPath(); g.arc(214, 84, 32, 0, 7); g.moveTo(200, 76); g.lineTo(200, 80); g.moveTo(228, 76); g.lineTo(228, 80); g.moveTo(198, 97); g.quadraticCurveTo(214, 110, 230, 97); g.stroke(); A.cowHead(g, 80, 136, 124, { mood: 'happy' }); g.save(); g.translate(132, 170); g.rotate(0.7); A.box(g, -6, -52, 13, 70, 5, C.wood, 4); A.blob(g, 0, -60, 10, 16, '#e0457b', 4); g.restore(); },
     start({ stage, opts, finish }) {
-      const ziel = ZIEL[opts.level] || 6, karten = G.CARDS.filter((c) => !RAUS.has(c.word)), fx = M.particles(), rater = new Map(), aktiv = new Map(), galerie = [], feed = [], pops = [];
+      const DAUER = +opts.dauer || 240, ziel = Math.round((ZIEL[opts.level] || 6) * DAUER / 240), karten = G.CARDS.filter((c) => !RAUS.has(c.word)), fx = M.particles(), rater = new Map(), aktiv = new Map(), galerie = [], feed = [], pops = [];
       const papier = M.el('canvas', { width: PW * 2, height: PH * 2 }), z = papier.getContext('2d'); z.scale(2, 2); z.lineCap = z.lineJoin = 'round';
       let phase = 'vorher', card = null, punkte = 0, weiter = 4, rest = DAUER, farbe = FARBEN[0], dick = 8, tinte = VOLL, strich = null, striche = [], jetzt = 0, seit = 0, botAn = false, gemalt = false, fertig = false, endeIn = 0;
       const leeren = () => { z.fillStyle = '#fffdf7'; z.fillRect(0, 0, PW, PH); }, neuMalen = () => { leeren(); for (const s of striche) zeichne(s, 0); };
@@ -52,7 +52,7 @@
       const zieh = (e) => { if (strich && !M.paused && phase === 'runde') for (const q of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) if (strich) punkt(...xy(q)); }; addEventListener('pointermove', zieh); scene.canvas.style.touchAction = 'none';
       const board = G.board(stage), info = el('p', { role: 'status', style: { fontWeight: 600 } }), startB = el('button.big', { hidden: true, onclick: () => los() }, 'Los geht’s'), holB = el('button.big', { onclick: () => { info.textContent = G.fenster.oeffnen() ? 'Zieh das neue Fenster auf deinen anderen Monitor und bestätige es dort.' : 'Dein Browser hat das Fenster blockiert. Erlaube Pop-ups und klick nochmal.'; } }, 'Aluna: geheimes Fenster öffnen');
       const wiederB = el('button', { hidden: true, style: { left: '805px', top: '20px', transform: 'translateX(-50%)' }, onclick: () => G.fenster.oeffnen() }, 'Geheimes Fenster öffnen');
-      board.root.append(el('div.g-card.g-center', null, el('h1', null, `Schafft ihr ${ziel} Bilder in 4 Minuten?`), el('p', { style: { fontSize: '28px' } }, 'Aluna malt, der Chat rät. Jeder Tipp füllt ihre Farbe auf, auch ein falscher!'), info, holB, startB));
+      board.root.append(el('div.g-card.g-center', null, el('h1', null, `Schafft ihr ${ziel} Bilder in ${DAUER / 60} Minuten?`), el('p', { style: { fontSize: '28px' } }, 'Aluna malt, der Chat rät. Jeder Tipp füllt ihre Farbe auf, auch ein falscher!'), info, holB, startB));
       const los = () => { board.root.replaceChildren(wiederB); phase = 'runde'; neueKarte(); };
       const timer = setInterval(() => { const b = G.fenster.bereit(); if (phase === 'vorher') { holB.hidden = b; startB.hidden = !b; if (b) info.textContent = 'Super! Das erste Wort kommt, wenn du startest.'; } wiederB.hidden = phase !== 'runde' || b || botAn; }, 250);
       const schluss = () => {

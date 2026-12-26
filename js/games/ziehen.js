@@ -11,11 +11,11 @@
     id: 'ziehen', cat: 'duell', order: 8, name: 'Tauziehen', befehle: ['!zieh'],
     tagline: 'Aluna gegen die ganze Herde. Wer landet im Matsch?',
     rules: ['Der Chat zieht mit !zieh, alle 3 Sekunden einmal pro Person.', 'Ist die Hauruck-Leiste voll, gibt es einen kräftigen Ruck.', 'Die Kraft passt sich an: Viele Mitspieler sind nicht automatisch stärker.', 'Für Aluna: Drück so schnell du kannst die Taste, die leuchtet (A, S, D, F oder klicken).'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }, M.dauer(60, [30, 60, 90, 120])],
     icon(g) { A.meadow(g, 3, 70); A.blob(g, 160, 182, 46, 14, '#8d5834', 4); seil(g, 70, 250, 140, 0); A.cow(g, 66, 186, 100, { seed: 3, mood: 'happy', dir: 1, bell: C.sun }); A.cow(g, 240, 190, 74, { seed: 5, dir: -1 }); A.cow(g, 286, 190, 74, { seed: 8, dir: -1, spots: '#3d9df2' }); },
     start({ stage, players, opts, finish }) {
       const staerke = LEVEL[opts.level] || 1, fx = M.particles(), letzte = new Map(), zuege = new Map(), namen = new Map(players.map((p) => [p.id, p]));
-      let lage = 0, tempo = 0, rest = 60, start = 3.9, ende = 0, fertig = false, taste = M.randInt(4), falsch = 0, treffer = 0, serie = 0, best = 0, ruckLeiste = new Set(), wackel = 0, sperre = 0, letzterRuck = -9;
+      let lage = 0, tempo = 0, rest = +opts.dauer || 60, start = 3.9, ende = 0, fertig = false, taste = M.randInt(4), falsch = 0, treffer = 0, serie = 0, best = 0, ruckLeiste = new Set(), wackel = 0, sperre = 0, letzterRuck = -9;
       const zieher = [], pops = []; // lage: -100 Aluna gewinnt, +100 Chat gewinnt
       let jetzt = 0;
       const zugZeiten = [];

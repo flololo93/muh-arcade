@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
-  const RUNDEN = 5, NOETIG = 4, ZEIGEN = 6, WISSEN = [20, 40, 75];
+  const NOETIG = { 3: 2, 5: 4, 7: 5 }, MERKEN = 8, ZEIGEN = 6, WISSEN = [20, 40, 75];
   const CSS = `
 .ei-clues{left:430px;width:750px;top:236px;height:404px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center}
 .ei-clue{font-size:36px;padding:6px 22px;border-radius:22px;background:var(--milk);animation:ei .35s backwards}
@@ -29,9 +29,10 @@
     befehle: ['!tipp '],
     tagline: 'Gebt Aluna Tipps. Aber doppelte Tipps verpuffen!',
     rules: ['Aluna macht die Augen zu. Dann erscheint kurz das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
-      'Schreiben zu viele dasselbe, verpufft der Tipp. Je mehr mitspielen, desto öfter darf ein Wort vorkommen.', `Aluna rät mit zwei Versuchen pro Runde. ${NOETIG} von ${RUNDEN} Wörtern muss sie schaffen.`,
+      'Schreiben zu viele dasselbe, verpufft der Tipp. Je mehr mitspielen, desto öfter darf ein Wort vorkommen.', 'Aluna rät mit zwei Versuchen pro Runde. Von fünf Wörtern muss sie vier schaffen.',
       'Aluna: Chat bitte ausblenden, sonst siehst du die Tipps zu früh.'],
-    options: [{ id: 'zeit', label: 'Zeit für Tipps', def: '75', choices: [['45', '45 Sekunden'], ['75', '75 Sekunden'], ['120', '2 Minuten']] }],
+    options: [{ id: 'zeit', label: 'Zeit für Tipps', def: '75', choices: [['45', '45 Sekunden'], ['75', '75 Sekunden'], ['120', '2 Minuten']] },
+      { id: 'runden', label: 'Runden', def: '5', choices: [['3', '3 Runden'], ['5', '5 Runden'], ['7', '7 Runden']] }],
     icon(g) {
       g.fillStyle = '#c9b6ff'; g.fillRect(0, 0, 320, 208);
       const tag = (x, y, w, rot, bad) => { g.save(); g.translate(x, y); g.rotate(rot); A.box(g, -w / 2, -21, w, 42, 13, bad ? '#ffc2cf' : C.milk, 4.5); A.box(g, -w / 2 + 18, -5, w - 36, 10, 5, bad ? C.rose : '#c9b9cb'); if (bad) { g.strokeStyle = C.ink; g.lineWidth = 6; g.beginPath(); g.moveTo(-w / 2 + 8, 14); g.lineTo(w / 2 - 8, -14); g.stroke(); } g.restore(); };
@@ -40,6 +41,7 @@
     },
     start({ stage, opts, finish }) {
       document.getElementById('ei-style') || document.head.append(el('style', { id: 'ei-style' }, CSS));
+      const RUNDEN = +opts.runden || 5, noetig = NOETIG[RUNDEN];
       const cards = M.shuffle(G.CARDS).slice(0, RUNDEN), dur = +opts.zeit;
       let round = 0, phase = 'bereit', clues = new Map(), points = 0, endAt = 0, mood = 'normal', tries = 2;
       const bot = { wait: 8, ask: null, said: [], know: null };
@@ -60,7 +62,7 @@
         phase = 'bereit'; mood = 'normal';
         show(el('div.g-card.g-center', { style: { top: '385px' } }, el('h1', null, `Runde ${round + 1}`),
           el('p', null, 'Gleich erscheint hier das geheime Wort. Nur Aluna darf es nicht sehen!'),
-          el('p', { style: { fontWeight: 600 } }, 'Aluna: Blende den Chat aus, klick und mach die Augen zu. Beim Muh darfst du wieder gucken.'),
+          el('p', { style: { fontWeight: 600 } }, `Aluna: Blende den Chat aus, klick und mach die Augen ${4 + MERKEN} Sekunden lang zu. Beim Muh darfst du wieder gucken.`),
           el('button.big', { onclick: augen }, 'Augen sind gleich zu')), wie());
       };
       const augen = () => {
@@ -68,7 +70,7 @@
         show(el('div.g-card.g-center', { style: { top: '400px' } }, gross, klein)); M.sfx.tick();
         const weiter = () => {
           if (phase !== 'augen') return; if (M.paused) { uhr = setTimeout(weiter, 500); return; }
-          if (--n > 0) { klein.textContent = n; M.sfx.tick(); } else if (n === 0) { gross.textContent = cards[round].word; klein.textContent = 'Merkt es euch!'; } else if (n <= -8) return collect();
+          if (--n > 0) { klein.textContent = n; M.sfx.tick(); } else if (n === 0) { gross.textContent = cards[round].word; klein.textContent = `Merkt es euch! (${MERKEN})`; } else if (n > -MERKEN) klein.textContent = `Merkt es euch! (${MERKEN + n})`; if (n <= -MERKEN) return collect();
           uhr = setTimeout(weiter, 1000);
         };
         uhr = setTimeout(weiter, 1000);
@@ -120,7 +122,7 @@
         show(el('div.g-card.g-center', { style: { top: '400px' } }, el('p', { style: { fontSize: '30px' } }, won ? 'Richtig!' : 'Leider nicht. Das Wort war'), el('h1.ei-word', null, card.word),
           el('button.big', { onclick: () => { round++; last ? over() : ready(); } }, last ? 'Zum Ergebnis' : 'Nächste Runde')));
       };
-      const over = () => finish({ win: points >= NOETIG, title: `${points} von ${RUNDEN} Wörtern geschafft`, text: points >= NOETIG ? 'Aluna und der Chat denken wie eine Herde.' : `${NOETIG} hätten es sein müssen.`,
+      const over = () => finish({ win: points >= noetig, title: `${points} von ${RUNDEN} Wörtern geschafft`, text: points >= noetig ? 'Aluna und der Chat denken wie eine Herde.' : `${noetig} hätten es sein müssen.`,
         lists: [{ title: 'Beste Tippgeber', names: [...helpers].sort((a, b) => b[1] - a[1]).map((x) => x[0]) }] });
       ready();
 

@@ -42,3 +42,7 @@ Figuren dürfen überall sein.
 
 Verlosungen können `MUH.kamera` (`js/kamera.js`) nutzen: ziehen, zoomen, Namen anklicken und suchen. Die Kamera ändert nur den
 Blick, nie das Ergebnis.
+
+Rundenlänge wählbar machen: `M.dauer(90, [60, 90, 120])` in `options`, im Spiel `+opts.dauer || 90`.
+Namen von Zuschauern immer mit `M.nm(user)` in Texte setzen, dann erscheinen sie in ihrer Chatfarbe (`A.label` und `M.bunt`).
+Im Code steht immer „Aluna“. Die Kuh neben „Muh-Arcade“ tauscht den Namen erst beim Anzeigen gegen „Aluner“ (siehe `js/core.js`).

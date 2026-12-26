@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
-  const DAUER = 180, WEITER = 3, RUFZEIT = 25;
+  const WEITER = 3;
   const CSS = `
 .tb-seiten{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;font-size:25px;line-height:1.25}
 .tb-seiten>div{border:3px solid var(--ink);border-radius:20px;padding:10px 16px;background:#ffe3ec}.tb-seiten>div+div{background:#dff5ff}
@@ -23,8 +23,8 @@
     befehle: ['!tabu'],
     tagline: 'Aluna erklärt, ihr ratet. Aber fünf Wörter sind tabu!',
     rules: ['Aluna sieht ein geheimes Wort und erklärt es euch.', 'Schreibt einfach in den Chat, was ihr vermutet. Wer es zuerst schreibt, holt den Punkt.',
-      'Fünf Wörter darf Aluna dabei nicht sagen. Welche, seht ihr danach. Hat sie geschummelt? Schreibt !tabu.', 'Aluna gewinnt, wenn ihr zusammen genug Wörter schafft, bevor die 3 Minuten um sind.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: 4 Wörter'], ['normal', 'Normal: 6 Wörter'], ['schwer', 'Schwer: 8 Wörter']] }],
+      'Fünf Wörter darf Aluna dabei nicht sagen. Welche, seht ihr danach. Hat sie geschummelt? Schreibt !tabu.', 'Aluna gewinnt, wenn ihr zusammen genug Wörter schafft, bevor die Zeit um ist.'],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }, M.dauer(180, [120, 180, 300])],
     icon(g) {
       g.fillStyle = '#ffd3df'; g.fillRect(0, 0, 320, 208);
       A.box(g, 150, 26, 142, 92, 20, C.milk, 5); g.beginPath(); g.moveTo(166, 114); g.lineTo(140, 138); g.lineTo(196, 116); g.fillStyle = C.milk; g.fill(); g.strokeStyle = C.ink; g.stroke();
@@ -33,8 +33,8 @@
     },
     start({ stage, opts, finish }) {
       document.getElementById('tb-style') || document.head.append(el('style', { id: 'tb-style' }, CSS));
-      const ziel = ZIEL[opts.level] || 6, fx = M.particles(), now = () => performance.now() / 1000, rater = new Map(), aktiv = new Map();
-      let phase = 'vorher', card = null, punkte = 0, weiter = WEITER, endeUm = 0, seit = 0, letztes = null, mood = 'normal', moodBis = 0, rufe = new Set(), tipps = [], botAn = false, pause = null;
+      const DAUER = +opts.dauer || 180, ziel = Math.round((ZIEL[opts.level] || 6) * DAUER / 180), fx = M.particles(), now = () => performance.now() / 1000, rater = new Map();
+      let phase = 'vorher', card = null, punkte = 0, weiter = WEITER, endeUm = 0, seit = 0, letztes = null, mood = 'normal', moodBis = 0, rufe = new Set(), tipps = [], botAn = false, pause = null, fertigUm = 0;
       let timeEl, standEl, tippEl, seiteEl, weiterB, holB, startB, infoEl, fensterB;
       const sc = M.scene(stage, (g, dt, t) => { A.meadow(g, t, 330); if (now() > moodBis) mood = 'normal'; A.cow(g, 800, 760, 230, { t, seed: 4, mood, bell: C.sun }); fx.draw(g, dt); });
       const board = G.board(stage), root = board.root, show = (...k) => root.replaceChildren(...k.filter(Boolean));
@@ -48,7 +48,7 @@
       infoEl = el('p', { role: 'status', style: { fontWeight: 600 } });
       holB = el('button.big', { onclick: holen }, 'Aluna: geheimes Fenster öffnen');
       startB = el('button.big', { hidden: true, onclick: () => begin() }, 'Los geht’s');
-      show(el('div.g-card.g-center', { style: { gap: '18px' } }, el('h1', null, `Schafft ihr ${ziel} Wörter in 3 Minuten?`),
+      show(el('div.g-card.g-center', { style: { gap: '18px' } }, el('h1', null, `Schafft ihr ${ziel} Wörter in ${DAUER / 60} Minuten?`),
         el('div.tb-seiten', null, el('div', null, el('h2', null, 'Aluna'), el('p', null, 'Erklär das geheime Wort. Sag weder das Wort noch die fünf Tabu-Wörter.')),
           el('div', null, el('h2', null, 'Chat'), el('p', null, 'Schreibt einfach, was ihr vermutet. Ohne Befehl!'))), infoEl, holB, startB));
 
@@ -65,14 +65,16 @@
       const merke = (wer) => { letztes = { card, wer, um: now() }; rufe = new Set(); tipps = []; tippEl.replaceChildren(); seite(); };
       const seite = () => {
         seiteEl.hidden = !letztes; if (!letztes) return;
-        const offen = letztes.wer && now() - letztes.um < RUFZEIT, viele = offen && rufe.size >= Math.max(1, Math.ceil(aktiv.size * 0.12));
+        const offen = letztes.wer && !letztes.ok, viele = offen && rufe.size > 0; // schon der erste Ruf erscheint, Aluna entscheidet
         const neu = JSON.stringify([letztes.card.word, letztes.wer, offen, viele && rufe.size]); if (seiteEl.dataset.k === neu) return; seiteEl.dataset.k = neu;
         seiteEl.replaceChildren(...[el('span', null, letztes.wer ? M.bunt(`${M.nm(letztes.wer)} hat es erraten`) : 'Übersprungen'), el('h2', null, letztes.card.word), el('span', null, 'Tabu war: ' + letztes.card.tabu.join(', ')),
           offen && !viele && el('strong', null, 'Hat sie eins gesagt? !tabu'),
-          viele && el('strong', null, `${rufe.size} ${rufe.size === 1 ? 'ruft' : 'rufen'} !tabu`), viele && el('div.g-row', null, el('button', { onclick: () => { punkte--; const w = letztes.wer; rater.set(w.name, rater.get(w.name) - 1); letztes.wer = null; M.sfx.bad(); tick(); } }, 'Ups, Punkt weg'), el('button', { onclick: () => { letztes.um = -99; seite(); } }, 'Stimmt nicht'))].filter(Boolean));
+          viele && el('strong', null, `${rufe.size} ${rufe.size === 1 ? 'ruft' : 'rufen'} !tabu`), viele && el('div.g-row', null, el('button', { onclick: () => { punkte--; if (phase === 'fertig') { phase = 'runde'; endeUm += now() - fertigUm; neueKarte(); } const w = letztes.wer; rater.set(w.name, rater.get(w.name) - 1); letztes.wer = null; M.sfx.bad(); tick(); } }, 'Ups, Punkt weg'), el('button', { onclick: () => { letztes.ok = true; seite(); } }, 'Stimmt nicht'))].filter(Boolean));
       };
       const tick = () => {
         if (phase === 'vorher') { const b = G.fenster.bereit(); holB.hidden = b; startB.hidden = !b; if (b) infoEl.textContent = 'Super! Das erste Wort kommt, wenn du startest.'; return; }
+        // Nach dem letzten Wort bleibt kurz Zeit für !tabu
+        if (phase === 'fertig') { seite(); if (now() - fertigUm > (rufe.size && !letztes.ok ? 20 : 6)) schluss(); return; }
         if (phase !== 'runde') return;
         if (M.paused) { pause = pause || now(); return; } if (pause) { endeUm += now() - pause; pause = null; }
         timeEl.textContent = M.time(endeUm - now()); standEl.textContent = `${punkte} von ${ziel} Wörtern`;
@@ -89,6 +91,7 @@
       return {
         autopilot(dt, lv) {
           botAn = lv >= 0; if (!botAn || (bot.wait -= dt) > 0) return; bot.wait = 2;
+          if (rufe.size && letztes.wer && !letztes.ok) { letztes.ok = true; seite(); }
           if (phase === 'vorher') return begin();
           if (phase !== 'runde') return;
           if (bot.card !== card) { bot.card = card; bot.line = 0; }
@@ -96,18 +99,18 @@
           root.querySelector('.tb-bot')?.remove(); root.append(el('div.g-card.tb-bot', { style: { left: '930px', top: '520px', width: '250px', padding: '10px 16px' } }, el('strong', null, 'Autopilot: '), text)); bot.wait = 8;
         },
         chat(m) {
-          if (phase !== 'runde' || m.user.isStreamer) return;
-          aktiv.set(m.user.id, now());
-          if (m.cmd === 'tabu') { rufe.add(m.user.id); return; }
+          if (m.user.isStreamer) return;
+          if (m.cmd === 'tabu') { if ((phase === 'runde' || phase === 'fertig') && letztes && letztes.wer && !letztes.ok) { if (!rufe.size) M.sfx.tick(); rufe.add(m.user.id); seite(); } return; }
+          if (phase !== 'runde') return;
           if (G.saysWord(m.text, card)) {
             punkte++; rater.set(m.user.name, (rater.get(m.user.name) || 0) + 1); mood = 'happy'; moodBis = now() + 2; M.sfx.good(); fx.burst(800, 600, { n: 60 });
             const pop = el('div.g-pill.tb-pop', null, M.bunt(M.nm(m.user) + ': '), card.word + '!'); root.append(pop); setTimeout(() => pop.remove(), 2200);
-            merke(m.user); if (punkte >= ziel) { setTimeout(schluss, 1800); phase = 'fertig'; standEl.textContent = `${punkte} von ${ziel} Wörtern`; } else { neueKarte(); tick(); }
+            merke(m.user); if (punkte >= ziel) { phase = 'fertig'; fertigUm = now(); standEl.textContent = `${punkte} von ${ziel} Wörtern`; } else { neueKarte(); tick(); }
           } else if (m.text[0] !== '!' && m.text.length <= 40) { tippEl.prepend(el('span', null, M.bunt(M.nm(m.user) + ': '), m.text)); while (tippEl.children.length > 9) tippEl.lastChild.remove(); }
         },
         demo() {
           if (phase !== 'runde') return null;
-          return Math.random() < 0.02 ? '!tabu' : Math.random() < 0.015 + (now() - seit) / 500 ? card.word : M.pick(G.CARDS).word;
+          return Math.random() < 0.004 ? '!tabu' : Math.random() < 0.015 + (now() - seit) / 500 ? card.word : M.pick(G.CARDS).word;
         },
         stop() { clearInterval(timer); sc.stop(); board.stop(); G.fenster.zeige(null); },
       };

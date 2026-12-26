@@ -16,7 +16,8 @@
   const MEIDE = { heu: 1, matsch: 0.5, huhn: 1, stier: 1, eis: 0.45, ufo: 0.35 };
   const NEBEL = 2.1;                          // Länge einer Nebelbank in Reihen
   const NACH = [1.5, 3, 0.35];                // nach einem Treffer: Sekunden unverwundbar, dasselbe mit wenig Herzen, Bremswirkung
-  const rekord = {};                          // je Schwierigkeit, nur bis zum Neuladen der Seite
+  const rekord = M.store.get('rallye.rekord', {}); // je Schwierigkeit und Streckenlänge, bleibt im Browser gespeichert
+  const LANG = { kurz: 0.6, normal: 1, lang: 1.6 };
 
   /* Strecke als Raster [Reihe][Spur]. Regel für jedes Hindernis: Von jedem freien Feld führt in der
      nächsten Reihe ein freies Feld höchstens eine Spur weiter. Damit gibt es nie eine Sackgasse. */
@@ -189,9 +190,10 @@
       'Alles landet weit voraus auf der Karte. Ein Weg bleibt immer frei.',
       'Beinahe-Treffer bringen 3 Punkte, Treffer 2, Danebenfahren 1.',
       'Nette Mitspieler schicken mit !shaker 1 einen Schutzschild und einen Münzmagneten.',
-      'Aluna sammelt Münzen und jagt den Rekord. Er gilt, bis die Seite neu geladen wird.',
+      'Aluna sammelt Münzen und jagt den Rekord. Er bleibt in diesem Browser gespeichert, je Schwierigkeit und Streckenlänge.',
     ],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: langsam, 3 Herzen'], ['normal', 'Normal: 2 Herzen'], ['schwer', 'Schwer: schneller, 2 Herzen']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: langsam, 3 Herzen'], ['normal', 'Normal: 2 Herzen'], ['schwer', 'Schwer: schneller, 2 Herzen']] },
+      { id: 'strecke', label: 'Strecke', def: 'normal', choices: [['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']] }],
     icon(g) {
       g.fillStyle = C.sky; g.fillRect(0, 0, 320, 208);
       A.cloud(g, 70, 34, 0.7); A.blob(g, 250, 100, 170, 50, '#a9e694'); A.blob(g, 40, 100, 150, 36, '#9be086');
@@ -203,7 +205,7 @@
 
     start({ stage, players, opts, finish }) {
       const L = LEVEL[opts.level] || LEVEL.normal;
-      const length = (L.v0 + L.v1) / 2 * L.sec, rows = Math.round(length / ROW), goal = rows * ROW;
+      const length = (L.v0 + L.v1) / 2 * L.sec * (LANG[opts.strecke] || 1), rows = Math.round(length / ROW), goal = rows * ROW;
       const track = new Track(rows, L.caps);
       const mk = (kind, user) => ({ kind, user: user || null, seed: Math.random() * 9, state: '' });
       for (let r = 4; r <= track.last; r++) {
@@ -222,7 +224,7 @@
       let muenzen = 0, bonus = 0, muenzReihe = 5, spurM = 2, folge = 0, pause = 0, autoFuhr = false;
       const coins = [], nebel = []; // coins: {x: Streckenlage, l: Spur, auch Bruchteile}
       const punkte = () => muenzen * 10 + Math.floor(Math.min(pos, goal) / 50) + bonus;
-      const stufe = LEVEL[opts.level] ? opts.level : 'normal';
+      const stufe = (LEVEL[opts.level] ? opts.level : 'normal') + (LANG[opts.strecke] && opts.strecke !== 'normal' ? ' ' + opts.strecke : '');
       // Münzen liegen nur auf Reihen, an denen der Chat nichts mehr ändern kann, und immer auf einem freien Weg
       const legeMuenzen = () => {
         while (muenzReihe + 1 < Math.min(horizon(), rows)) {
@@ -262,7 +264,7 @@
       const report = () => {
         const top = [...chatters.values()].filter((c) => c.points > 0).sort((a, b) => b.points - a.points).slice(0, 10);
         const p = punkte(), alt = rekord[stufe] || 0, neu = !autoFuhr && p > alt;
-        if (neu) rekord[stufe] = p;
+        if (neu) { rekord[stufe] = p; M.store.set('rallye.rekord', rekord); }
         finish({
           win: won, title: neu && alt ? 'Neuer Rekord!' : won ? 'Im Ziel!' : 'Der Karren ist hin',
           text: `${p} Punkte mit ${muenzen} Münzen. ${neu ? (alt ? `Bisher waren es ${alt}. ` : 'Das ist der erste Rekord! ') : alt ? `Der Rekord liegt bei ${alt}. ` : ''}` + (won ? `Mit ${String(hearts).replace('.', ',')} von ${L.hearts} Herzen angekommen.` : `Nach ${Math.floor(pos / goal * 100)} % der Strecke war Schluss.`),

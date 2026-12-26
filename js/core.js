@@ -72,6 +72,26 @@ window.MUH = { games: [] };
     set(key, val) { try { localStorage.setItem('muh.' + key, JSON.stringify(val)); } catch { /* privater Modus */ } },
   };
 
+  // Auswahl „Rundenlänge“ in der Lobby. Im Spiel: +opts.dauer
+  M.dauer = (def, sekunden) => ({ id: 'dauer', label: 'Rundenlänge', def: String(def), choices: sekunden.map((s) => [String(s), s < 60 ? s + ' Sekunden' : s === 60 ? '1 Minute' : `${Math.floor(s / 60)}${s % 60 ? '½' : ''} Minuten`]) });
+
+  /* ---------- Aluna oder Aluner ----------
+     Die Spiele schreiben immer „Aluna“. Ist die coole Kuh an, wird das Wort erst beim Anzeigen getauscht: auf Zeichenflächen und in der Seite.
+     Nur das ganze Wort, damit Namen wie „AlunaFan“ bleiben, wie sie sind. */
+  M.cool = M.store.get('cool', false);
+  const tausch = (s) => s.includes('Alun') ? (M.cool ? s.replace(/\bAluna(?=s?\b)/g, 'Aluner') : s.replace(/\bAluner(?=s?\b)/g, 'Aluna')) : s;
+  for (const k of ['fillText', 'strokeText', 'measureText']) { const alt = CanvasRenderingContext2D.prototype[k]; CanvasRenderingContext2D.prototype[k] = function (s, ...a) { return alt.call(this, M.cool && typeof s === 'string' ? tausch(s) : s, ...a); }; }
+  const seiteTauschen = (n) => {
+    if (n.nodeType === 3) { const s = tausch(n.data); if (s !== n.data) n.data = s; return; }
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    for (const a of ['title', 'aria-label', 'placeholder']) { const v = n.getAttribute(a); if (v && tausch(v) !== v) n.setAttribute(a, tausch(v)); }
+    n.childNodes.forEach(seiteTauschen);
+  };
+  M.setCool = (an) => { M.cool = an; M.store.set('cool', an); seiteTauschen(document.documentElement); };
+  new MutationObserver((l) => { if (M.cool) for (const m of l) { if (m.type === 'characterData') seiteTauschen(m.target); else m.addedNodes.forEach(seiteTauschen); } }).observe(document.documentElement, { childList: true, characterData: true, subtree: true });
+  if (M.cool) seiteTauschen(document.documentElement);
+  addEventListener('storage', (e) => { if (e.key === 'muh.cool') { M.cool = M.store.get('cool', false); seiteTauschen(document.documentElement); } });
+
   /* ---------- Töne (kurz, synthetisch, abschaltbar) ---------- */
   let ac = null;
   M.muted = M.store.get('muted', false);

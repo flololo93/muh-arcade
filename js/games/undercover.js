@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
-  const X0 = 460, X1 = 1150, Y0 = 215, Y1 = 765, DAUER = 180, BLUMEN = 14, SATT = T.satt || 4, S = 44;
+  const X0 = 460, X1 = 1150, Y0 = 215, Y1 = 765, BLUMEN = 14, SATT = T.satt || 4, S = 44;
   const LASSOS = { leicht: 0.6, normal: T.lasso ?? 0.4, schwer: 0.2 }; // Fehlwürfe je verkleideter Kuh, dazu zwei
   const FARBEN = ['#4a2c4d', '#8a5a3c', '#e0457b', '#3d9df2', '#2ab7a9', '#f29a2e', '#7a5cf0', '#7d8b2f'];
   const TUN = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], runter: [0, 1], tief: [0, 1], fressen: null, friss: null };
@@ -14,9 +14,10 @@
     tagline: 'Benehmt euch wie eine echte Kuh, sonst fliegt das Lasso!',
     rules: ['Jeder steckt in einer Kuh. Welche deine ist, siehst du nur kurz am Anfang, wenn Aluna die Augen zuhat. Sind viele dabei, teilt ihr euch eine Kuh.', 'Lauf mit !links, !rechts, !hoch und !runter. Mit !fressen frisst du eine Blume, die direkt neben dir steht.',
       `Wer ${SATT} Blumen gefressen hat, ist satt und in Sicherheit. Aber auch echte Kühe laufen und fressen.`, 'Für Aluna: Beobachte die Herde und klick eine Kuh an, um das Lasso zu werfen. Du hast nur wenige Fehlwürfe.', 'Wird die Hälfte der verkleideten Kühe satt, gewinnt der Chat.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: viele Fehlwürfe'], ['normal', 'Normal'], ['schwer', 'Schwer: wenige Fehlwürfe']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: viele Fehlwürfe'], ['normal', 'Normal'], ['schwer', 'Schwer: wenige Fehlwürfe']] }, M.dauer(180, [120, 180, 300])],
     icon(g) { A.meadow(g, 3, 60); A.cow(g, 74, 128, 74, { seed: 2 }); A.cow(g, 250, 124, 70, { seed: 5, dir: -1 }); A.cow(g, 160, 196, 118, { seed: 3, mood: 'happy', spots: '#e0457b' }); g.fillStyle = C.ink; for (const x of [190, 214]) A.blob(g, x, 116, 12, 9, C.ink); g.fillRect(190, 112, 24, 5); blume(g, 262, 196, 1.3, C.pink); },
     start({ stage, players, opts, finish }) {
+      const DAUER = +opts.dauer || 180;
       const misch = M.shuffle(players), F = Math.min(misch.length, 16), echte = Math.max(12, Math.round(F * 1.3)), ziel = Math.max(1, Math.ceil(F * (T.ziel || 0.5)));
       const kuehe = [], blumen = [], fx = M.particles(), pops = [], von = new Map(), plan = [];
       const platz = () => { for (let k = 0; ; k++) { const x = M.rnd(X0, X1), y = M.rnd(Y0, Y1); if (k > 60 || !kuehe.some((q) => Math.hypot(q.x - x, (q.y - y) * 1.4) < 62)) return [x, y]; } };
@@ -83,7 +84,7 @@
         A.box(g, 330, 14, 330, 62, 20, C.milk, 4); A.label(g, `Satt: ${satt}, nötig: ${ziel}`, 495, 46, 28, C.ink, null); A.box(g, 1120, 14, 130, 62, 20, rest < 15 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1185, 46, 32, C.ink, null);
         A.box(g, 1270, 340, 316, 170, 24, C.milk, 4); A.label(g, `${F - erwischt - satt} verkleidet`, 1428, 374, 30, '#c92f66', null); A.label(g, `${erwischt} erwischt`, 1428, 412, 24, C.ink, null); A.label(g, fehl < 0 ? 'Lasso ist weg' : fehl === 1 ? 'Noch 1 Fehlwurf' : `Noch ${fehl} Fehlwürfe`, 1428, 446, 24, C.ink, null); A.label(g, 'Aluna: Kuh anklicken', 1428, 482, 20, C.ink, null);
         A.box(g, 430, 816, 750, 66, 22, augen ? C.sun : C.milk, 5); A.label(g, phase === 'spiel' ? '!links  !rechts  !hoch  !runter  !fressen' : augen ? `Merkt euch eure Kuh! (${Math.ceil(3 + MERKEN - seit)})` : 'Gleich seht ihr eure Kuh', 805, 851, 31, C.ink, null);
-        if (phase === 'bereit') { A.box(g, 470, 300, 670, 370, 34, C.milk, 6); A.label(g, 'Aluna, Augen zu!', 805, 362, 56, C.rose, null); ['Der Chat sieht gleich, wer in welcher Kuh steckt.', 'Klick auf den Knopf und guck weg.', 'Beim Muh darfst du wieder hinsehen.'].forEach((s, i) => A.label(g, s, 805, 424 + i * 38, 27, C.ink, null)); A.box(g, 620, 566, 370, 74, 24, C.sun, 5); A.label(g, 'Augen sind gleich zu', 805, 604, 32, C.ink, null); }
+        if (phase === 'bereit') { A.box(g, 470, 300, 670, 370, 34, C.milk, 6); A.label(g, 'Aluna, Augen zu!', 805, 362, 56, C.rose, null); ['Der Chat sieht gleich, wer in welcher Kuh steckt.', `Klick und guck ${4 + MERKEN} Sekunden lang weg.`, 'Beim Muh darfst du wieder hinsehen.'].forEach((s, i) => A.label(g, s, 805, 424 + i * 38, 27, C.ink, null)); A.box(g, 620, 566, 370, 74, 24, C.sun, 5); A.label(g, 'Augen sind gleich zu', 805, 604, 32, C.ink, null); }
         if (phase === 'augen' && seit < 3) A.label(g, `Augen zu! ${3 - Math.floor(seit)}`, 805, 450, 110, C.rose);
       }, { down: klick });
       const bot = { wait: 0, sah: new Map() };

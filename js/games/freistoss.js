@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
-  const SCHUESSE = 5, ZEIT = 20, HALTEN = 2, DECKT = { leicht: 3, normal: 2, schwer: 1 };
+  const SCHUESSE = 5, HALTEN = 2, DECKT = { leicht: 3, normal: 2, schwer: 1 };
   const TX = 470, TY = 215, TW = 670, TH = 330;
   // Feld 1 bis 8, wie sie im Tor stehen. Die Mitte hat nur oben und „stehen bleiben“
   const F = [['links oben', 0, 0], ['Mitte oben', 1, 0], ['rechts oben', 2, 0], ['links Mitte', 0, 1], ['Mitte', 1, 1.35], ['rechts Mitte', 2, 1], ['links unten', 0, 2], ['rechts unten', 2, 2]]
@@ -35,9 +35,11 @@
     tagline: 'Schießt das Kuhbaby ins Tor, vorbei an der großen Aluna!',
     rules: ['Aluna legt heimlich fest, welche Felder sie deckt.', 'Dann stimmt ihr mit !1 bis !8 ab. Das Feld mit den meisten Stimmen wird geschossen.', 'Nach einem Tor ist dieses Feld gesperrt. Es wird also immer schwerer!',
       `Es gibt ${SCHUESSE} Schüsse. Hält Aluna mindestens ${HALTEN}, gewinnt sie.`],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: deckt 3 Felder'], ['normal', 'Normal: deckt 2 Felder'], ['schwer', 'Schwer: deckt 1 Feld']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: deckt 3 Felder'], ['normal', 'Normal: deckt 2 Felder'], ['schwer', 'Schwer: deckt 1 Feld']] },
+      { id: 'zeit', label: 'Zeit zum Abstimmen', def: '20', choices: [['10', '10 Sekunden'], ['15', '15 Sekunden'], ['20', '20 Sekunden'], ['30', '30 Sekunden'], ['45', '45 Sekunden'], ['60', '1 Minute']] }],
     icon(g) { A.meadow(g, 3, 110); tor(g, 40, 28, 240, 130); torwart(g, 160, 118, 66, [[78, 66], [236, 72]], 'happy', '1'); baby(g, 86, 172, 27, -0.2, true); },
     start({ stage, opts, finish }) {
+      const ZEIT = +opts.zeit || 20;
       const deckt = T.deckt || DECKT[opts.level] || 2, fx = M.particles(), zu = new Set(), schuetzen = new Map();
       let phase = 'wahl', seit = 0, wahl = [], stimmen = new Map(), schuss = 0, gehalten = 0, tore = 0, ziel = 0, drin = false, zeit = ZEIT, held = null, wackel = 0, fertig = false, zahlen = [];
       const verlauf = [];

@@ -21,7 +21,9 @@ button.big { font-size: 26px; padding: 12px 32px; border-radius: 18px; backgroun
 button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: translateY(3px); }
 
 #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 18px; background: var(--milk); border-bottom: var(--line); font-size: 16px; }
-#home { font-size: 26px; font-weight: 700; text-decoration: none; margin-right: auto; }
+#home { font-size: 26px; font-weight: 700; text-decoration: none; }
+#cool { padding: 0; width: 52px; height: 44px; margin-right: auto; border-color: transparent; background: none; }
+#cool:hover { border-color: var(--ink); } #cool canvas { display: block; width: 46px; height: 42px; margin: -2px auto 0; }
 #connect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #channel { width: 170px; }
 #status::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; background: #b9a9ba; }

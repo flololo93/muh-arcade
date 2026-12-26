@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
-  const DAUER = 90, QUOTE = { leicht: 60, normal: T.quote || 75, schwer: 88 }, OBEN = [1.3, T.oben || 0.7], TAKT = [0.9, T.takt || 0.42]; // am Anfang gemütlich, am Ende hektisch
+  const LAHM = { leicht: 1.3, normal: 1, schwer: 0.8 }, QUOTE = { leicht: 60, normal: T.quote || 75, schwer: 88 }, OBEN = [1.3, T.oben || 0.7], TAKT = [0.9, T.takt || 0.42]; // am Anfang gemütlich, am Ende hektisch
   const LOCH = Array.from({ length: 9 }, (_, i) => ({ x: 545 + (i % 3) * 260, y: 345 + Math.floor(i / 3) * 190 }));
   const moehre = (g, x, y, s, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); for (const d of [-0.35, 0, 0.35]) A.blob(g, Math.sin(d) * s * 0.6, -s * 0.75, s * 0.13, s * 0.36, C.leaf, 3, d); g.beginPath(); g.moveTo(-s * 0.34, -s * 0.42); g.quadraticCurveTo(0, -s * 0.66, s * 0.34, -s * 0.42); g.lineTo(0, s * 0.75); g.closePath(); g.fillStyle = C.mango; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); g.restore(); };
   const hammer = (g, x, y, k) => { g.save(); g.translate(x + 62, y + 34); g.rotate(-0.15 - k * 1.1); A.box(g, -8, -92, 17, 112, 8, C.wood, 4); A.box(g, -62, -140, 124, 62, 20, C.rose, 5); A.box(g, -62, -140, 24, 62, 10, C.sun, 5); A.box(g, 38, -140, 24, 62, 10, C.sun, 5); g.restore(); };
@@ -12,9 +12,10 @@
     id: 'hauen', cat: 'duell', order: 11, name: 'Hau die Kuh', befehle: ['!1', '!2', '!3', '!4', '!5', '!6', '!7', '!8', '!9'],
     tagline: 'Guckt aus dem Loch, klaut Möhren und passt auf den Hammer auf!',
     rules: ['Such dir mit !1 bis !9 ein Loch aus. Dort guckt deine Kuh kurz heraus.', 'Trifft Aluna dich nicht, hast du eine Möhre geklaut.', 'Für Aluna: Klick auf die Kühe, bevor sie verschwinden. Aber hau nie das Kuhbaby mit dem Helm, das zählt für den Chat!', 'Aluna muss einen großen Teil der Kühe erwischen, sonst gewinnt der Chat.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: 60 % treffen'], ['normal', 'Normal: 75 % treffen'], ['schwer', 'Schwer: 88 % treffen']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: langsame Kühe, 60 % treffen'], ['normal', 'Normal: 75 % treffen'], ['schwer', 'Schwer: flinke Kühe, 88 % treffen']] }, M.dauer(90, [60, 90, 120, 180])],
     icon(g) { A.meadow(g, 3, 70); A.blob(g, 110, 176, 74, 24, '#5b3a26', 5); A.cowHead(g, 110, 136, 104, { mood: 'dizzy' }); A.blob(g, 262, 180, 46, 15, '#5b3a26', 4); moehre(g, 262, 152, 34, 0.2); g.save(); g.scale(0.8, 0.8); hammer(g, 165, 150, 0.1); g.restore(); },
     start({ stage, players, opts, finish }) {
+      const DAUER = +opts.dauer || 90, lahm = LAHM[opts.level] || 1;
       const quote = QUOTE[opts.level] || 75, namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), fx = M.particles(), diebe = new Map(), beulen = new Map(), pops = [];
       const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), top = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
@@ -31,7 +32,7 @@
         ruhe = Math.max(0, ruhe - dt); schlag = Math.max(0, schlag - dt);
         // Höchstens alle paar Zehntel eine neue Kuh, egal wie viele mitspielen. Wer länger nicht dran war, kommt zuerst.
         if (start <= 0 && !ende && (naechste -= dt) <= 0) {
-          const f = 1 - rest / DAUER; naechste = M.lerp(...TAKT, f); babyIn -= 1; const frei = kuh.map((k, i) => (k ? -1 : i)).filter((i) => i >= 0);
+          const f = 1 - rest / DAUER; naechste = M.lerp(...TAKT, f) * lahm; babyIn -= 1; const frei = kuh.map((k, i) => (k ? -1 : i)).filter((i) => i >= 0);
           if (babyIn <= 0 && frei.length) { babyIn = 7 + M.randInt(5); kuh[M.pick(frei)] = { p: null, t: 0, aus: 0 }; }
           else { const w = [...will].filter(([, z]) => !kuh[z]).sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0))[0]; if (w) { will.delete(w[0]); dran.set(w[0], jetzt + Math.random()); kuh[w[1]] = { p: namen.get(w[0]), t: 0, aus: 0 }; } }
         }
@@ -39,7 +40,7 @@
         for (let i = 0; i < 9; i++) {
           const l = LOCH[i], k = kuh[i]; loch(g, l);
           if (k) {
-            if (k.aus) k.aus -= dt; else k.t += dt; const u = k.t / M.lerp(...OBEN, 1 - rest / DAUER), hoch = k.aus ? 0.72 : M.clamp(Math.min(u / 0.16, (1 - u) / 0.14), 0, 1);
+            if (k.aus) k.aus -= dt; else k.t += dt; const u = k.t / (M.lerp(...OBEN, 1 - rest / DAUER) * lahm), hoch = k.aus ? 0.72 : M.clamp(Math.min(u / 0.16, (1 - u) / 0.14), 0, 1);
             g.save(); g.beginPath(); g.rect(l.x - 130, l.y - 220, 260, 220); g.ellipse(l.x, l.y, 90, 28, 0, 0, Math.PI); g.clip(); const y = l.y + 70 - hoch * 118;
             if (k.p) { A.cowHead(g, l.x, y, 118, { mood: k.aus ? 'dizzy' : 'happy', spots: k.p.color }); A.blob(g, l.x + 40, y - 48, 9, 9, k.p.color, 3); if (!k.aus) moehre(g, l.x + 62, y + 22, 30, 0.7); } else { A.cowHead(g, l.x, y + 14, 88, { mood: k.aus ? 'sad' : 'happy' }); g.beginPath(); g.arc(l.x, y - 6, 38, Math.PI, 0); g.closePath(); g.fillStyle = C.sun; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); }
             g.restore(); if (hoch > 0.3) A.label(g, k.p ? M.nm(k.p) : 'Baby', l.x, l.y - 118, 23, k.p ? C.ink : C.berry);

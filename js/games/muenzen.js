@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
-  const L = 440, R = 1170, KANTE = 610, UNTEN = 800, DAUER = 150, PAUSE = 5, FALL = T.fall || 1.1, PUSTE = 9;
+  const L = 440, R = 1170, KANTE = 610, UNTEN = 800, PAUSE = 5, FALL = T.fall || 1.1, PUSTE = 9;
   const EIMER = 130, QUOTE = { leicht: 60, normal: T.quote || 73, schwer: 80 };
 
   const eimer = (g, x, y, w) => {
@@ -16,13 +16,14 @@
     tagline: 'Schiebt eure Münze über die Kante, am Eimer vorbei!',
     rules: ['Der Münzwerfer fährt langsam hin und her. Mit !wurf fällt deine Münze genau dort herunter.', 'Der Schieber drückt alle Münzen nach vorn, bis welche über die Kante fallen.',
       'Fällt deine Münze am Eimer vorbei, hast du gewonnen. Fängt Aluna sie, gehört sie ihr.', 'Für Aluna: Beweg den Eimer mit der Maus. Ein Klick pustet Münzen über dir zurück, dann brauchst du kurz Luft.', 'Aluna muss einen großen Teil der Münzen fangen, sonst gewinnt der Chat. Graue Münzen zählen nicht.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: 60 % fangen'], ['normal', 'Normal: 73 % fangen'], ['schwer', 'Schwer: 80 % fangen']] }],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: 60 % fangen'], ['normal', 'Normal: 73 % fangen'], ['schwer', 'Schwer: 80 % fangen']] }, M.dauer(150, [90, 150, 210, 300])],
     icon(g) {
       g.fillStyle = '#ffd3df'; g.fillRect(0, 0, 320, 208); A.box(g, 40, 18, 240, 104, 14, '#7a55c7', 5); A.box(g, 52, 18, 216, 34, 6, '#c9a6ff', 4);
       [[80, 72], [118, 80], [156, 70], [196, 82], [236, 72], [100, 106], [142, 110], [216, 112], [178, 146]].forEach(([x, y], i) => { A.blob(g, x, y, 18, 18, i % 3 ? C.sun : C.mint, 4); A.cowHead(g, x, y + 1, 20); }); g.save(); g.scale(0.75, 0.75); eimer(g, 160, 208, 130); g.restore();
     },
     start({ stage, players, opts, finish }) {
       const breit = EIMER, quote = QUOTE[opts.level] || QUOTE.normal, fx = M.particles(), namen = new Map(players.map((p) => [p.id, p])), zuletzt = new Map(), gewinner = new Map(), bilder = new Map(), rad = 27;
+      const DAUER = +opts.dauer || 150;
       let muenzen = [], faellt = [], rest = DAUER, start = 3.5, jetzt = 0, a = 0, c = 0, bx = 800, luft = 0, wind = 0, fertig = false, hausIn = 0, flut = 0, bot = null; const feed = [], pops = [];
       for (let y = 340; y < KANTE - 8; y += rad * 1.8) for (let x = L + rad; x < R - rad; x += rad * 2.05) if (Math.random() < 0.9) muenzen.push({ x: x + M.rnd(-7, 7), y: y + M.rnd(-7, 7), p: null, hoch: 0, zeig: 0 });
       const werferX = () => { const u = (jetzt / 22) % 2; return M.lerp(L + 40, R - 40, u < 1 ? u : 2 - u); }, schieber = () => 262 + 34 * (1 - Math.cos(jetzt * 1.25));

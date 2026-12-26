@@ -19,24 +19,26 @@
   M.games.push({
     id: 'ochs', cat: 'duell', order: 7, name: 'Ochs am Berg', befehle: ['!lauf', '!stopp'],
     tagline: 'Schleicht euch hoch! Aber wehe, Aluna dreht sich um.',
-    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: Mit Klick oder Leertaste rufst du „Ochs am Berg, 1, 2, 3“. Irgendwann danach drehst du dich um.'],
-    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }],
+    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: Mit Klick oder Leertaste rufst du „Ochs am Berg, 1, 2, 3“. Irgendwann danach drehst du dich um.', 'Je näher die Kühe dem Gipfel kommen, desto schneller kann Aluna sich wieder umdrehen.'],
+    options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }, M.dauer(120, [90, 120, 180, 240])],
     icon(g) {
       A.meadow(g, 3, 60); g.fillStyle = '#9be086'; g.beginPath(); g.moveTo(40, 208); g.quadraticCurveTo(160, 0, 280, 208); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke();
       ochse(g, 160, 82, 78, 1, 0, 'normal'); A.cow(g, 92, 196, 60, { seed: 2, walk: 1 }); A.cow(g, 226, 198, 60, { seed: 5, dir: -1, mood: 'dizzy' });
     },
     start({ stage, players, opts, finish }) {
-      const n = players.length, L = { ...(LEVEL[opts.level] || LEVEL.normal), ...T }, size = n <= 12 ? 84 : n <= 40 ? 62 : n <= 120 ? 46 : n <= 250 ? 36 : 28;
+      const DAUER = +opts.dauer || 120, n = players.length, L = { ...(LEVEL[opts.level] || LEVEL.normal), ...T }, size = n <= 12 ? 84 : n <= 40 ? 62 : n <= 120 ? 46 : n <= 250 ? 36 : 28;
       const platz = M.shuffle(players.map((_, i) => i)), kuehe = players.map((p, i) => ({ p, x: 450 + (platz[i] + 0.5) / n * 700, tief: (platz[i] * 7 % 5) * size * 0.1, weg: 0, lauf: 0, dizzy: 0, rast: 0, will: false, zurueck: 0, da: false, oft: 0, ph: i, zeig: 0 }));
       const byId = new Map(kuehe.map((k) => [k.p.id, k])), aktiv = new Map(), fx = M.particles(), bilder = new Map(), pops = [];
-      let rest = 120, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
+      let rest = DAUER, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
       // Das Ziel richtet sich danach, wie viele wirklich mitspielen
       const mitspieler = () => { let k = 0; for (const z of aktiv.values()) if (z > 1) k++; return k; };
       const noetig = () => Math.max(1, Math.round(mitspieler() * ANTEIL)), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
       // Schnelle Schreiber rasten länger: So bekommt jede Herde etwa gleich viele Läufe, und Alunas Timing entscheidet
-      const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT - (120 - rest), 3, 26);
-      const bereit = () => phase === 'weg' && seit >= L.pause && start <= 0 && !ende;
-      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(...RUF); M.sfx.tick(); } };
+      const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT * DAUER / 120 - (DAUER - rest), 3, 26);
+      // Je höher die vorderste Kuh, desto schneller ist Aluna wieder bereit
+      const eile = () => M.clamp((nah - 40) / 40, 0, 1), pause = () => L.pause * M.lerp(1, T.eile ?? 0.2, eile());
+      const bereit = () => phase === 'weg' && seit >= pause() && start <= 0 && !ende;
+      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(RUF[0], M.lerp(RUF[1], 4.2, eile())); M.sfx.tick(); } };
       const kuhBild = (farbe, mood, k) => {
         const key = farbe + mood + k; let c = bilder.get(key);
         if (!c) { if (bilder.size > 1500) bilder.clear(); c = M.el('canvas', { width: size * 4, height: size * 3 }); const q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; A.cow(q, size * 2, size * 2.7, size * 2, { spots: farbe, mood, walk: k < 0 ? null : k * Math.PI / 2, t: 1, seed: 1 }); bilder.set(key, c); }
@@ -56,7 +58,7 @@
           phase = 'blick'; seit = 0; M.sfx.muh(); let k = 0;
           for (const q of kuehe) if (q.lauf > 0 && !q.da) { k++; q.oft++; q.lauf = 0; q.rast = rast(); q.dizzy = 2.2; q.zurueck = q.weg; q.zeig = 3; if (k < 25) fx.burst(q.x, UNTEN - q.weg / 100 * (UNTEN - OBEN) - size / 2, { n: 6, speed: 150 }); }
           erwischt += k; stimmung = k ? 'happy' : 'sad'; pops.push({ s: k ? `${k} erwischt!` : 'Niemand!', l: 1.6 }); k ? M.sfx.good() : M.sfx.bad();
-        } else if (phase === 'blick' && seit >= BLICK) { phase = 'weg'; seit = 0; stimmung = 'normal'; }
+        } else if (phase === 'blick' && seit >= M.lerp(BLICK, 1, eile())) { phase = 'weg'; seit = 0; stimmung = 'normal'; }
         nah = 0;
         for (const q of kuehe) {
           q.zeig = Math.max(0, q.zeig - dt);
@@ -93,7 +95,7 @@
         // Anzeigen
         A.box(g, 330, 14, 300, 62, 20, C.milk, 4); A.label(g, `Oben: ${da}, nötig: ${noetig()}`, 480, 46, 26, C.ink, null);
         A.box(g, 1130, 14, 120, 62, 20, rest < 10 ? C.rose : C.milk, 4); A.label(g, M.time(rest), 1190, 46, 32, C.ink, null);
-        const ok = bereit(), lad = M.clamp(phase === 'weg' ? seit / L.pause : 0, 0, 1);
+        const ok = bereit(), lad = M.clamp(phase === 'weg' ? seit / pause() : 0, 0, 1);
         A.box(g, 1284, 420, 290, 96, 26, ok ? C.sun : C.milk, 5); A.label(g, phase === 'wende' ? 'Aluna ruft …' : phase !== 'weg' ? 'Aluna schaut!' : ok ? 'Umdrehen!' : 'Pause …', 1429, 455, 34, C.ink, null); A.box(g, 1310, 482, 238, 16, 8, '#fff', 3); if (lad > 0.07) A.box(g, 1310, 482, 238 * lad, 16, 8, ok ? C.rose : C.pink, 3);
         A.label(g, 'Klick oder Leertaste', 1429, 540, 20);
         A.box(g, 470, 826, 660, 54, 20, C.milk, 4); A.label(g, 'Chat:  !lauf  =  3 Sekunden rennen     !stopp  =  stehen', 800, 854, 24, C.ink, null);

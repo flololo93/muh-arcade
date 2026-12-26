@@ -30,6 +30,8 @@
     const mute = () => { $('mute').textContent = M.muted ? 'Ton an' : 'Ton aus'; };
     $('mute').onclick = () => { M.setMuted(!M.muted); mute(); }; mute();
     $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('main').requestFullscreen()).catch(() => {});
+    const kuh = () => { const g = $('cool').firstElementChild.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 88); g.translate(48, 46); g.scale(0.68, 0.68); g.lineJoin = g.lineCap = 'round'; M.art.knopfkuh(g, M.cool); $('cool').setAttribute('aria-pressed', M.cool); $('cool').title = M.cool ? 'Aluner' : 'Aluna'; };
+    $('cool').onclick = () => { M.setCool(!M.cool); kuh(); M.sfx.plop(); $('cool').blur(); }; kuh(); // blur: Leertaste gehört dem Spiel
     chat.on('status', status); status();
   };
 
@@ -60,10 +62,7 @@
     const count = el('strong.count', null, '0'), chips = el('div.chips'), start = el('button.big', { onclick: go }, isDraw ? 'Auslosen' : 'Los geht’s');
     const min = game.min ?? 1;
     const word = el('span.word', null, '!' + keyword);
-    const allBox = el('input', { type: 'checkbox', checked: store.get('alles', false), onchange: (e) => { store.set('alles', e.target.checked); ruf(); } });
-    const call = el('p.call');
-    const ruf = () => call.replaceChildren(...(allBox.checked ? ['Schreib ', el('span.word', null, 'irgendwas'), ' in den Chat'] : ['Schreib ', word, ' in den Chat']));
-    ruf();
+    const call = el('p.call', null, 'Schreib ', word, ' in den Chat');
     // Spiele mit late: true brauchen keinen Beitritt: Mehr Mitspieler machen sie nicht schwerer, jeder schreibt einfach mit
     const frei = !!game.late;
 
@@ -78,7 +77,7 @@
 
     const off = [
       chat.on('message', (m) => {
-        if (frei || (m.cmd !== keyword && !allBox.checked) || players.has(m.user.id)) return;
+        if (frei || m.cmd !== keyword || players.has(m.user.id)) return;
         if (m.user.isStreamer) return;
         players.set(m.user.id, m.user); M.sfx.plop(); render();
       }),
@@ -101,7 +100,6 @@
         store.set('keyword', keyword); word.textContent = '!' + keyword;
       },
     })));
-    if (!frei) options.push(el('label.opt.check', null, allBox, 'Jede Nachricht zählt als Beitritt'));
 
     function go() {
       if (players.size < min) return;

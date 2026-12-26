@@ -105,7 +105,7 @@
         { bild: (g, u) => { wiese(g, 120); blase(g, 110, 60, 'Torte?', auf(u, 0.2), 26); blase(g, 190, 128, 'Pizza!', auf(u, 0.9), 34); if (u > 1.6) A.label(g, 'Richtig!', 220, 176, 32, C.leaf); }, titel: 'Ihr ratet', text: 'Einfach in den Chat schreiben, ohne Befehl' },
         { bild: (g, u) => { wiese(g, 120); A.cowHead(g, 58, 138, 84, { mood: u > 1.3 ? 'sad' : 'normal' }); blase(g, 160, 42, '… aus Italien', auf(u, 0.2), 24); blase(g, 208, 128, '!tabu', auf(u, 1.1), 32); }, titel: 'Geschummelt?', befehle: ['!tabu'], text: 'Fünf Wörter darf sie nicht sagen. Welche, seht ihr danach' },
       ],
-      aluna: 'Erklär das Wort aus deinem Fenster, ohne es oder eines der fünf Tabu-Wörter zu sagen. Schafft genug Wörter in 3 Minuten!',
+      aluna: 'Erklär das Wort aus deinem Fenster, ohne es oder eines der fünf Tabu-Wörter zu sagen. Schafft genug Wörter, bevor die Zeit um ist!',
     },
     stall: {
       knopf: [1080, 36], ziel: 'Führt Aluna aufs Glatteis!',
@@ -175,7 +175,7 @@
       schritte: (live) => [
         { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
         { bild: (g, u, t) => { wiese(g, 110); g.save(); g.translate(150, 150); g.rotate(u > 1 ? 0.1 : 0); A.box(g, -120, -7, 240, 14, 7, C.wood, 4); A.cow(g, 70, -5 - Math.max(0, 1 - u) * 110, 66, { t, seed: 3 }); g.restore(); blase(g, 80, 40, '!rechts', auf(u, 0.1)); }, titel: 'Aufspringen', befehle: ['!links', '!mitte', '!rechts'], text: 'Nach ein paar Sekunden hüpfst du runter' },
-        { bild: (g, u, t) => { wiese(g, 110); g.save(); g.translate(150, 150); g.rotate(Math.min(0.36, u * 0.2)); A.box(g, -120, -7, 240, 14, 7, C.wood, 4); for (const x of [40, 72, 102]) A.cow(g, x, -5, 56, { t, seed: x, mood: u > 1.8 ? 'dizzy' : 'normal' }); g.restore(); if (u > 1.8) A.label(g, 'Umgekippt!', 150, 44, 38, C.rose); }, titel: 'Zusammen kippen', text: 'Dreimal umgekippt, und ihr gewinnt' },
+        { bild: (g, u, t) => { wiese(g, 110); g.save(); g.translate(150, 150); g.rotate(Math.min(0.36, u * 0.2)); A.box(g, -120, -7, 240, 14, 7, C.wood, 4); for (const x of [40, 72, 102]) A.cow(g, x, -5, 56, { t, seed: x, mood: u > 1.8 ? 'dizzy' : 'normal' }); g.restore(); if (u > 1.8) A.label(g, 'Umgekippt!', 150, 44, 38, C.rose); }, titel: 'Zusammen kippen', text: 'Nur eine Seite? Da hält Aluna gegen. Wechselt gemeinsam!' },
       ],
       aluna: 'Beweg die Maus: Du läufst auf der Wippe und hältst sie gerade.',
     },
@@ -187,6 +187,15 @@
         { bild: (g, u) => { wiese(g, 120); A.box(g, 40, 80, 220, 40, 16, '#fff', 4); A.box(g, 40, 80, 40 + Math.min(1, u / 2) * 180, 40, 16, C.berry, 4); A.label(g, 'Farbe', 150, 50, 34, C.ink); }, titel: 'Farbe auffüllen', text: 'Jeder Tipp gibt Aluna neue Farbe, auch ein falscher' },
       ],
       aluna: 'Mal das Wort aus deinem Fenster, ohne Buchstaben und Zahlen. Geht die Farbe aus, muss der Chat mehr raten.',
+    },
+    kong: {
+      knopf: [950, 26], paused: true, ziel: 'Haltet Aluna auf, bevor sie oben ist!',
+      schritte: (live) => [
+        { bild: mitmachen(kuhDu), titel: 'Mitmachen', befehle: ['!muh'], text: live ? 'Gilt für die nächste Runde' : 'Nur vor dem Start' },
+        { bild: (g, u, t) => { wiese(g, 150); g.save(); g.translate(150, 150); g.rotate(0.05); A.box(g, -160, 0, 320, 15, 2, '#ff8fae', 4); g.restore(); M.kong.kong(g, 62, 148, 78, t, u < 0.7 ? 1 : 0); M.kong.fass(g, 110 + u * 55, 132 + u * 3, 17, u * 6); blase(g, 190, 40, '!fass', auf(u, 0.2)); }, titel: 'Werfen', befehle: ['!fass', '!huhn', '!kanne 4'], text: 'Die Zahl ist die Spalte, 1 bis 7' },
+        { bild: (g, u, t) => { wiese(g, 150); const x = M.clamp((u - 0.4) / 0.7, 0, 1); M.kong.klempner(g, 140, 172 - Math.sin(x * Math.PI) * 62, 92, { mood: 'happy' }); M.kong.fass(g, 285 - u * 130, 156, 17, -u * 6); }, titel: 'Aluna weicht aus', text: 'Trefft sie, bis alle Herzen weg sind' },
+      ],
+      aluna: 'Pfeiltasten oder WASD zum Laufen und Klettern, Leertaste zum Springen. Rette oben die Kälbchen!',
     },
     muenzen: {
       knopf: [965, 24], paused: true, ziel: 'Schiebt eure Münze über die Kante!',
