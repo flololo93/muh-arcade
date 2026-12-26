@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
-  const L = 436, R = 1174, OBEN = 176, BAHN = 118, HEIM = 512, BEET = 540, S = 60;
+  const L = 436, R = 1256, OBEN = 176, BAHN = 118, HEIM = 512, BEET = 540, S = 60;
   const fuss = (b) => OBEN + b * BAHN + 98; // hier stehen die Kühe von Bahn 0 bis 4
-  const LEVEL = { leicht: { takt: 0.8, tempo: 66 }, normal: { takt: T.takt || 0.55, tempo: T.tempo || 85 }, schwer: { takt: 0.45, tempo: 105 } };
+  const LEVEL = { leicht: { takt: 0.95, tempo: 50 }, normal: { takt: T.takt || 0.7, tempo: T.tempo || 64 }, schwer: { takt: 0.5, tempo: 84 } };
   const HIN = 760, HER = 620, PANNE = 3, ZWERG = 9;
   const ROT = ['#d3122f', '#b30d26', '#ef2f49'], BUNT = ['#ff6b98', '#ffd84d', '#2fd6b5', '#a14bff', '#3d9df2'];
   const RUFE = [null, null, 'Doppelt gemäht!', 'Hackbraten!', 'Gulasch für alle!', 'Totales Muhssaker!'];
@@ -37,7 +37,7 @@
   M.games.push({
     id: 'rasen', cat: 'duell', order: 1.5, name: 'Rasenmuher', befehle: ['!1', '!2', '!3', '!4', '!5', '!zwerg 3'],
     tagline: 'Holt euch Alunas Salat! Aber Aluna hat einen Rasenmäher.',
-    rules: ['Mit !1 bis !5 schickst du deine Kuh auf eine Bahn. Kommt sie beim Beet an, frisst sie einen Salat.', 'Gemäht? Einfach nochmal schicken, Kühe habt ihr genug.', 'Mit !zwerg 1 bis !zwerg 5 stellt ihr einen Gartenzwerg auf. Fährt Aluna dagegen, streikt der Mäher.',
+    rules: ['Mit !1 bis !5 schickst du deine Kuh auf eine Bahn. Kommt sie beim Beet an, frisst sie einen Salat.', 'Gemäht? Einfach nochmal schicken, Kühe habt ihr genug. Sind viele dabei, laufen Kühe als Herde: Eine Herde frisst nur einen Salat.', 'Mit !zwerg 1 bis !zwerg 5 stellt ihr einen Gartenzwerg auf. Fährt Aluna dagegen, streikt der Mäher.',
       'Für Aluna: Mit der Maus oder den Pfeiltasten die Bahn wählen, mit Klick oder Leertaste losmähen. Nochmal klicken: früher umdrehen.', 'Ist der ganze Salat weg, gewinnt der Chat. Hält Aluna bis zum Ende durch, gewinnt sie.'],
     options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht: gemütliche Kühe'], ['normal', 'Normal'], ['schwer', 'Schwer: hungrige Kühe']] }, M.dauer(90, [60, 90, 120, 180]),
       { id: 'blut', label: 'Es spritzt', def: 'rot', choices: [['rot', 'Ketchup'], ['bunt', 'Konfetti']] }],
@@ -51,6 +51,7 @@
       // Flecken bleiben für den Rest der Runde auf dem Rasen
       const rasen = M.el('canvas', { width: R - L, height: BAHN * 5 + 30 }), rg = rasen.getContext('2d');
       const fleck = (x, y, r) => { rg.globalAlpha = 0.85; A.blob(rg, x - L, y - OBEN, r, r * 0.45, M.pick(farben)); for (let i = 0; i < 3; i++) A.blob(rg, x - L + M.rnd(-2, 2) * r, y - OBEN + M.rnd(-0.8, 0.8) * r, r * 0.22, r * 0.12, M.pick(farben)); rg.globalAlpha = 1; };
+      const MENGE = M.clamp((players.length / 30) ** (T.hoch || 0.4), 1, 1.8); // große Chats: etwas mehr Luft zwischen den Herden
       const mb = { x: HEIM, b: 2, y: fuss(2), art: 'heim', t: 0, serie: 0 }, gemaeht = Array(5).fill(HEIM);
       let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
@@ -62,20 +63,20 @@
         const x = k.x, y = fuss(k.b); k.tot = true; tote++; mb.serie++; plus(hack, k.p); wackel = Math.min(1, wackel + 0.45); M.sfx.splash(); if (mb.serie > 1) M.sfx.plop();
         for (const art of bunt ? ['kopf', 'blume', 'blume', 'blume', 'glocke', 'blume'] : ['kopf', 'bein', 'bein', 'bein', 'bein', 'steak', 'steak', 'knochen', 'auge', 'auge', 'glocke']) teile.push({ art, x: x + M.rnd(-20, 20), y: y - M.rnd(15, 60), vx: M.rnd(-120, 420), vy: M.rnd(-760, -260), rot: M.rnd(0, 6), vr: M.rnd(-13, 13), boden: y + M.rnd(-14, 16), s: M.rnd(26, 36), farbe: bunt ? M.pick(BUNT) : k.p.color, huepf: 2, l: 3 });
         for (let i = 0; i < 26; i++) teile.push({ art: 'tropfen', x, y: y - M.rnd(10, 60), vx: M.rnd(-200, 560), vy: M.rnd(-620, 40), rot: 0, vr: 0, boden: y + M.rnd(-22, 20), s: M.rnd(3, 10), farbe: M.pick(farben), huepf: 0, l: 2 });
-        fleck(x + 10, y, M.rnd(26, 44)); engel.push({ p: k.p, x, y: y - 40, t: 0 }); if (teile.length > 420) teile.splice(0, teile.length - 420);
+        fleck(x + 10, y, M.rnd(26, 44)); engel.push({ p: k.p, x, y: y - 40 - (mb.serie % 4) * 24, t: 0 }); if (teile.length > 420) teile.splice(0, teile.length - 420);
         if (mb.serie >= 2) { const s = RUFE[Math.min(RUFE.length - 1, mb.serie)]; const alt = pops.find((p) => p.serie); if (alt) Object.assign(alt, { s, l: 1.5 }); else pops.push({ s, l: 1.5, serie: true }); }
-        if (mb.serie >= 3) for (let i = 0; i < 4; i++) linse.push({ x: M.rnd(470, 1140), y: M.rnd(190, 640), r: M.rnd(18, 46), l: 2.6, c: M.pick(farben) });
+        if (mb.serie >= 3 && linse.length < 9) for (let i = 0; i < 4; i++) linse.push({ x: M.rnd(470, 1140), y: M.rnd(190, 640), r: M.rnd(18, 46), l: 2.6, c: M.pick(farben) });
       };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; const lebt = start <= 0 && !ende; wackel = Math.max(0, wackel - dt * 2.6);
         if (!bot && scene.mouse.y !== mausY) { mausY = scene.mouse.y; ziel = bahn(mausY); }
         if (lebt) {
           jetzt += dt; rest -= dt;
-          if ((naechste -= dt) <= 0) { const w = [...will].sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0))[0]; if (w) { const [id, q] = w; if (--q.n <= 0) will.delete(id); dran.set(id, jetzt + Math.random()); kuehe.push({ p: namen.get(id), b: q.b, x: R + 20, v: lv.tempo * M.rnd(0.88, 1.12), ph: Math.random() * 9 }); naechste = lv.takt * M.lerp(1.15, 0.8, 1 - rest / DAUER) * M.rnd(0.7, 1.3); } }
+          if ((naechste -= dt) <= 0) { const alle = [...will].sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0)); if (alle.length) { const b = alle[0][1].b, herde = { satt: false }, v = lv.tempo * M.rnd(0.88, 1.12), dabei = alle.filter(([, q]) => q.b === b).slice(0, M.clamp(Math.ceil(alle.length / 8), 1, 5)); dabei.forEach(([id, q], i) => { if (--q.n <= 0) will.delete(id); dran.set(id, jetzt + Math.random()); kuehe.push({ p: namen.get(id), b, x: R + 20 + i * 26, v, ph: Math.random() * 9, herde, mehr: i ? 0 : dabei.length - 1 }); }); naechste = lv.takt * MENGE * M.lerp(1.15, 0.8, 1 - rest / DAUER) * M.rnd(0.7, 1.3); } }
           // Der Gartenzwerg kommt per Abstimmung, höchstens einer auf einmal
           if (!gnom && (zwergIn -= dt) <= 0 && zwergStimmen.size) { const z = Array(5).fill(0); for (const [, b] of zwergStimmen) z[b]++; const b = z.indexOf(Math.max(...z)), wer = M.pick([...zwergStimmen].filter(([, c]) => c === b))[0]; gnom = { b, x: M.rnd(700, 960), p: namen.get(wer), t: 0 }; zwergStimmen = new Map(); M.sfx.plop(); }
           if (gnom && (gnom.t += dt) > 14) { gnom = null; zwergIn = ZWERG; }
-          for (const k of kuehe) { k.x -= k.v * dt; k.ph += dt * 9; if (k.x < BEET && !k.tot) { k.tot = true; blatt--; plus(satt, k.p); pops.push({ s: `${M.nm(k.p)} frisst Salat!`, l: 1.6 }); M.sfx.bad(); if (blatt <= 0) { ende = 2.6; M.sfx.muh(); } } }
+          for (const k of kuehe) { k.x -= k.v * dt; k.ph += dt * 9; if (k.x < BEET && !k.tot) { k.tot = true; plus(satt, k.p); if (k.herde.satt || ende) continue; k.herde.satt = true; blatt--; pops.push({ s: `${M.nm(k.p)} frisst Salat!`, l: 1.6 }); M.sfx.bad(); if (blatt <= 0) { ende = 2.6; M.sfx.muh(); } } }
           if (rest <= 0 && !ende) { sieg = true; ende = 2.2; M.sfx.good(); }
         }
         mb.t += dt;
@@ -95,12 +96,12 @@
         for (let b = 0; b < 5; b++) { const y = OBEN + b * BAHN; g.fillStyle = b % 2 ? '#7fd06a' : '#93df7c'; g.fillRect(L, y, R - L, BAHN); if (gemaeht[b] > HEIM + 5) { g.fillStyle = 'rgba(225,255,170,.4)'; g.fillRect(BEET, y + 8, Math.min(R, gemaeht[b] + 70) - BEET, BAHN - 16); } }
         g.drawImage(rasen, L, OBEN);
         g.fillStyle = '#8d5834'; g.fillRect(L, OBEN, 40, BAHN * 5); g.strokeStyle = C.ink; g.lineWidth = 5; g.strokeRect(L, OBEN, R - L, BAHN * 5); for (let i = 0; i < blatt; i++) salat(g, L + 20, OBEN + 24 + i * (BAHN * 5 - 46) / Math.max(1, SALAT - 1), Math.min(40, 560 / SALAT));
-        for (let b = 0; b < 5; b++) { A.box(g, R - 48, OBEN + b * BAHN + 8, 40, 38, 11, C.milk, 4); A.label(g, String(b + 1), R - 28, OBEN + b * BAHN + 28, 27, C.rose, null); }
+        for (let b = 0; b < 5; b++) { A.box(g, 1128, OBEN + b * BAHN + 8, 40, 38, 11, C.milk, 4); A.label(g, String(b + 1), 1148, OBEN + b * BAHN + 28, 27, C.rose, null); }
         if (mb.art === 'heim' && lebt) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(BEET, OBEN + mb.b * BAHN + 3, R - BEET, BAHN - 6); }
         const na = [];
         for (let b = 0; b < 5; b++) {
           const y = fuss(b); if (gnom && gnom.b === b) { zwerg(g, gnom.x, y, 66 * Math.min(1, gnom.t * 4)); A.label(g, M.nm(gnom.p), gnom.x, y + 12, 16); }
-          for (const k of kuehe) if (k.b === b) { const s = A.sprite(k.p.color, mb.art === 'hin' && mb.b === b && k.x > mb.x ? 'sad' : 'normal', Math.floor(k.ph) % 4, S); g.save(); g.translate(k.x, y); g.scale(-1, 1); g.drawImage(s, -S, -S * 1.35, S * 2, S * 1.5); g.restore(); if (!na.some(([x, z]) => z === b && Math.abs(x - k.x) < 105)) { na.push([k.x, b]); A.label(g, M.nm(k.p), M.clamp(k.x, L + 60, R - 55), y - 90, 17); } }
+          for (const k of kuehe) if (k.b === b) { const s = A.sprite(k.p.color, mb.art === 'hin' && mb.b === b && k.x > mb.x ? 'sad' : 'normal', Math.floor(k.ph) % 4, S); g.save(); g.translate(k.x, y); g.scale(-1, 1); g.drawImage(s, -S, -S * 1.35, S * 2, S * 1.5); g.restore(); if (!na.some(([x, z]) => z === b && Math.abs(x - k.x) < 105)) { na.push([k.x, b]); A.label(g, M.nm(k.p) + (k.mehr ? ` +${k.mehr}` : ''), M.clamp(k.x, L + 60, R - 55), y - 90, 17); } }
           if (mb.b === b) maeher(g, mb.x, mb.y, 92, t, { an: mb.art === 'hin', panne: mb.art === 'panne', mood: mb.art === 'panne' ? 'sad' : ende && !sieg ? 'dizzy' : mb.art === 'hin' ? 'happy' : 'normal', rot: Math.min(1, tote / 25), farben });
           for (const q of teile) if (bahn(q.boden - 20) === b) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, q.l * 2); if (q.art === 'tropfen') A.blob(g, 0, 0, q.s, q.s, q.farbe); else stueck(g, q.art, q.s, q.farbe); g.restore(); }
         }
