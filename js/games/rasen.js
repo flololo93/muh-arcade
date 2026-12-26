@@ -51,7 +51,9 @@
       // Flecken bleiben für den Rest der Runde auf dem Rasen
       const rasen = M.el('canvas', { width: R - L, height: BAHN * 5 + 30 }), rg = rasen.getContext('2d');
       const fleck = (x, y, r) => { rg.globalAlpha = 0.85; A.blob(rg, x - L, y - OBEN, r, r * 0.45, M.pick(farben)); for (let i = 0; i < 3; i++) A.blob(rg, x - L + M.rnd(-2, 2) * r, y - OBEN + M.rnd(-0.8, 0.8) * r, r * 0.22, r * 0.12, M.pick(farben)); rg.globalAlpha = 1; };
-      const MENGE = M.clamp((players.length / 30) ** (T.hoch || 0.55), 1, 2.4); // große Chats: etwas mehr Luft zwischen den Herden
+      // Es zählt, wer zuletzt wirklich Kühe geschickt hat: Bei wenigen schickt jeder mehrere, bei vielen kommen die Herden mit mehr Luft
+      const dabeiSeit = new Map(), aktiv = () => { let n = 0; for (const [, z] of dabeiSeit) if (jetzt - z < 35) n++; return Math.max(1, n); };
+      const luft = () => M.clamp((aktiv() / 12) ** 0.4, 1, 3);
       const mb = { x: HEIM, b: 2, y: fuss(2), art: 'heim', t: 0, serie: 0 }, gemaeht = Array(5).fill(HEIM);
       let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
@@ -72,7 +74,7 @@
         if (!bot && scene.mouse.y !== mausY) { mausY = scene.mouse.y; ziel = bahn(mausY); }
         if (lebt) {
           jetzt += dt; rest -= dt;
-          if ((naechste -= dt) <= 0) { const alle = [...will].sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0)); if (alle.length) { const b = alle[0][1].b, herde = { satt: false }, v = lv.tempo * M.rnd(0.88, 1.12), dabei = alle.filter(([, q]) => q.b === b).slice(0, M.clamp(Math.ceil(alle.length / 8), 1, 5)); dabei.forEach(([id, q], i) => { if (--q.n <= 0) will.delete(id); dran.set(id, jetzt + Math.random()); kuehe.push({ p: namen.get(id), b, x: R + 20 + i * 26, v, ph: Math.random() * 9, herde, mehr: i ? 0 : dabei.length - 1 }); }); naechste = lv.takt * MENGE * M.lerp(1.15, 0.8, 1 - rest / DAUER) * M.rnd(0.7, 1.3); } }
+          if ((naechste -= dt) <= 0) { const alle = [...will].sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0)); if (alle.length) { const b = alle[0][1].b, herde = { satt: false }, v = lv.tempo * M.rnd(0.88, 1.12), dabei = alle.filter(([, q]) => q.b === b).slice(0, M.clamp(Math.ceil(alle.length / 8), 1, 5)); dabei.forEach(([id, q], i) => { if (--q.n <= 0) will.delete(id); dran.set(id, jetzt + Math.random()); kuehe.push({ p: namen.get(id), b, x: R + 20 + i * 26, v, ph: Math.random() * 9, herde, mehr: i ? 0 : dabei.length - 1 }); }); naechste = lv.takt * luft() * M.lerp(1.15, 0.8, 1 - rest / DAUER) * M.rnd(0.7, 1.3); } }
           // Der Gartenzwerg kommt per Abstimmung, höchstens einer auf einmal
           if (!gnom && (zwergIn -= dt) <= 0 && zwergStimmen.size) { const z = Array(5).fill(0); for (const [, b] of zwergStimmen) z[b]++; const b = z.indexOf(Math.max(...z)), wer = M.pick([...zwergStimmen].filter(([, c]) => c === b))[0]; gnom = { b, x: M.rnd(700, 960), p: namen.get(wer), t: 0 }; zwergStimmen = new Map(); M.sfx.plop(); }
           if (gnom && (gnom.t += dt) > 14) { gnom = null; zwergIn = ZWERG; }
@@ -122,10 +124,9 @@
         A.box(g, 430, 826, 750, 58, 22, C.milk, 5); A.label(g, 'Chat:  !1  bis  !5  Kuh schicken     !zwerg 3', 805, 857, 29, '#c92f66', null);
         if (start > 0) A.label(g, start > 0.6 ? String(Math.ceil(start - 0.5)) : 'Los!', 805, 450, 150, C.rose);
       }, { down: () => { if (!bot) gas(); } });
-      const MAL = M.clamp(Math.round(24 / players.length), 1, 5);
       return {
         chat(m) {
-          if (!namen.has(m.user.id) || ende) return; const z = +m.cmd; if (z >= 1 && z <= 5 && z % 1 === 0) { will.set(m.user.id, { b: z - 1, n: MAL }); return; }
+          if (!namen.has(m.user.id) || ende) return; const z = +m.cmd; if (z >= 1 && z <= 5 && z % 1 === 0) { dabeiSeit.set(m.user.id, jetzt); will.set(m.user.id, { b: z - 1, n: M.clamp(Math.round(40 / aktiv()), 1, 6) }); return; }
           const q = /^zwerg([1-5])?$/.exec(m.cmd); if (q) { const b = +(q[1] || m.args[0]); if (b >= 1 && b <= 5 && b % 1 === 0) zwergStimmen.set(m.user.id, b - 1); }
         },
         // Mäht dort, wo es am dringendsten ist. Schwach übersieht viel und fährt gegen Zwerge.
