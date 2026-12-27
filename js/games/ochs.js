@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const M = window.MUH, { art: A, C } = M;
-  const OBEN = 300, UNTEN = 770, LAUF = 3, BLICK = 1.7, RUF = [3.2, 6.2]; // Der Ruf dauert immer länger als ein Lauf: Wer beim Klick rennt, ist rechtzeitig fertig
+  const OBEN = 300, UNTEN = 770, LAUF = 3, BLICK = 1.7, RUF = [3.2, 6.2]; // Unten am Berg dauert der Ruf länger als ein Lauf. Kurz vor dem Gipfel wird er kürzer: Wer erst beim Klick losrennt, wird meist erwischt
   const LEVEL = { leicht: { pause: 1.5 }, normal: { pause: 2.5 }, schwer: { pause: 4 } }, TAKT = (window.MUH_T || {}).takt || 18, SCHRITT = 20.4, T = window.MUH_T || {},  LAGER = [0, 20, 40, 60, 80];
 
   const ochse = (g, x, y, s, dreh, t, mood) => { // dreh 0 = schaut weg, 1 = schaut zum Chat
@@ -19,7 +19,7 @@
   M.games.push({
     id: 'ochs', cat: 'duell', order: 7, name: 'Ochs am Berg', befehle: ['!lauf', '!stopp'],
     tagline: 'Schleicht euch hoch! Aber wehe, Aluna dreht sich um.',
-    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: Mit Klick oder Leertaste rufst du „Ochs am Berg, 1, 2, 3“. Irgendwann danach drehst du dich um.', 'Je näher die Kühe dem Gipfel kommen, desto schneller kann Aluna sich wieder umdrehen.'],
+    rules: ['Mit !lauf rennt deine Kuh drei Sekunden bis zum nächsten Zaun. Dann verschnauft sie kurz.', 'Mit !stopp bleibt sie sofort stehen.', 'Aluna dreht sich um: Wer gerade läuft, purzelt zurück zum letzten Zaun.', 'Kommen genug Kühe oben an, gewinnt der Chat.', 'Für Aluna: Mit Klick oder Leertaste rufst du „Ochs am Berg, 1, 2, 3“. Irgendwann danach drehst du dich um.', 'Je näher die Kühe dem Gipfel kommen, desto schneller dreht Aluna sich um.'],
     options: [{ id: 'level', label: 'Schwierigkeit für Aluna', def: 'normal', choices: [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']] }, M.dauer(120, [90, 120, 180, 240])],
     icon(g) {
       A.meadow(g, 3, 60); g.fillStyle = '#9be086'; g.beginPath(); g.moveTo(40, 208); g.quadraticCurveTo(160, 0, 280, 208); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke();
@@ -32,13 +32,13 @@
       let rest = DAUER, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
       // Das Ziel richtet sich danach, wie viele wirklich mitspielen
       const mitspieler = () => { let k = 0; for (const z of aktiv.values()) if (z > 1) k++; return k; };
-      const noetig = () => Math.max(1, Math.round(mitspieler() * M.lerp(0.5, T.gross || 0.3, M.clamp((mitspieler() - 5) / (T.ab || 25), 0, 1)))), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
+      const noetig = () => Math.max(1, Math.round(mitspieler() * M.lerp(T.klein || 0.4, T.gross || 0.22, M.clamp((mitspieler() - 5) / (T.ab || 25), 0, 1)))), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
       // Schnelle Schreiber rasten länger: So bekommt jede Herde etwa gleich viele Läufe, und Alunas Timing entscheidet
       const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT * DAUER / 120 - (DAUER - rest), 3, 26);
       // Je höher die vorderste Kuh, desto schneller ist Aluna wieder bereit
       const eile = () => M.clamp((nah - 40) / 40, 0, 1), pause = () => L.pause * M.lerp(1, T.eile ?? 0.2, eile());
       const bereit = () => phase === 'weg' && seit >= pause() && start <= 0 && !ende;
-      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(RUF[0], M.lerp(RUF[1], 4.2, eile())); M.sfx.tick(); } };
+      const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(M.lerp(RUF[0], T.kurz || 2.2, eile()), M.lerp(RUF[1], T.lang || 3.4, eile())); M.sfx.tick(); } };
       const kuhBild = (farbe, mood, k) => {
         const key = farbe + mood + k; let c = bilder.get(key);
         if (!c) { if (bilder.size > 1500) bilder.clear(); c = M.el('canvas', { width: size * 4, height: size * 3 }); const q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; A.cow(q, size * 2, size * 2.7, size * 2, { spots: farbe, mood, walk: k < 0 ? null : k * Math.PI / 2, t: 1, seed: 1 }); bilder.set(key, c); }
@@ -82,7 +82,7 @@
         ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 3 : t, stimmung);
         if (phase === 'blick') { g.fillStyle = 'rgba(255,107,152,.16)'; g.beginPath(); g.moveTo(790, 185); g.lineTo(430, 800); g.lineTo(1170, 800); g.lineTo(810, 185); g.fill(); }
         // Der Ruf verrät, dass sie sich bald umdreht, aber nicht wann
-        if (phase === 'wende') { const w = ['Ochs', 'am', 'Berg', '1', '2', '3 …'], k = Math.min(w.length, 1 + Math.floor(seit / 0.55)); A.box(g, 905, 128, 270, 76, 24, C.milk, 5); A.label(g, w.slice(k > 3 ? 3 : 0, k).join(' '), 1040, 168, 34, C.rose, null); }
+        if (phase === 'wende') { const w = ['Ochs', 'am', 'Berg', '1', '2', '3 …'], k = Math.min(w.length, 1 + Math.floor(seit / M.lerp(0.55, 0.33, eile()))); A.box(g, 905, 128, 270, 76, 24, C.milk, 5); A.label(g, w.slice(k > 3 ? 3 : 0, k).join(' '), 1040, 168, 34, C.rose, null); }
         const pos = (q) => { const f = q.weg / 100, breit = M.lerp(1, 0.72, f); return [800 + (q.x - 800) * breit, M.lerp(UNTEN, OBEN, f) + q.tief * (1 - f), M.lerp(1, 0.78, f)]; };
         const namen = [];
         for (const q of kuehe.slice().sort((a, b) => b.weg - a.weg)) {

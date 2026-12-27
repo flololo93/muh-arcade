@@ -51,6 +51,7 @@
     root.append(el('div.home', null,
       section('duell', 'Aluna gegen den Chat', 'Eine gegen alle. Mitspielen geht direkt im Chat.'),
       section('los', 'Verlosung', 'Ein Name gewinnt. Jeder Account hat genau die gleiche Chance.')));
+    M.sticker(M.pick([...root.querySelectorAll('.shelf')]));
     const frosch = M.frosch(); if (frosch) root.querySelector('.shelf.los').append(frosch);
   });
 
@@ -118,7 +119,7 @@
         log && log.length > 0 && el('details.log', null, el('summary', null, 'Letzte Ziehungen'), el('p', null, 'Nur in diesem Browser gespeichert, höchstens 30.'),
           el('ol', null, log.map((x) => el('li', null, `${x.when}: ${x.name}${x.weitere && x.weitere.length ? `, dann ${x.weitere.join(' und ')}` : ''} (${x.of} im Lostopf, ${x.game})${x.test ? ', Test' : ''}`))))),
       el('div.info.regeln', null, el('ul.rules', null, game.rules.map((r) => el('li', null, r))))));
-    render();
+    render(); M.sticker(root.querySelector(frei ? '.go' : '.num'));
     return { stop: () => off.forEach((f) => f()) };
   });
 
@@ -127,7 +128,7 @@
     const stage = el('div.stage'); root.append(stage);
     document.body.classList.add('spielt');
     let ended = false, run = null, offMsg = null, probe = null;
-    const finish = (res) => { if (ended) return; ended = true; M.test.place = { game, run, ende: true, sieger: res.winner }; result(stage, game, players, res, probe, order); };
+    const finish = (res) => { if (ended) return; ended = true; ereignis.stop(); begleiter.stop(); M.test.place = { game, run, ende: true, sieger: res.winner }; result(stage, game, players, res, probe, order); };
     // Verlosung: Reihenfolge steht hier fest, bevor irgendeine Animation beginnt. order[0] gewinnt.
     let order = null;
     if (game.cat === 'los') {
@@ -139,6 +140,12 @@
     M.hilfe(game, stage);
     probe = M.test.probe(game, players, opts, run);
     M.test.place = { game, run };
+    const begleiter = M.begleiter(game, stage); let nachspiel = null;
+    // Sehr selten endet ein Duell mittendrin für alle: kein Gewinner, eigenes Schlussbild
+    const ereignis = game.cat === 'duell' ? M.ereignis(stage, opts, () => {
+      if (ended) return; ended = true; begleiter.stop(); if (run.stop) run.stop(); run = {}; chat.demo = null; M.test.place = { game, run, ende: true };
+      nachspiel = M.verglueht(stage, players, [el('button.big', { onclick: () => lobby(game, players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')]);
+    }) : { stop() {} };
     const dabei = new Set(players.map((p) => p.id));
     offMsg = chat.on('message', (m) => {
       // late: true: Wer zum ersten Mal passend mitschreibt, ist dabei. Alle anderen Spiele hören nur auf Mitspieler vom Start.
@@ -148,7 +155,7 @@
       }
       if (!ended) { probe.msg(m); if (run.chat) run.chat(m); } });
     chat.demo = run.demo || null;
-    return { stop() { offMsg(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
+    return { stop() { ereignis.stop(); begleiter.stop(); if (nachspiel) nachspiel(); offMsg(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
   });
 
   /* res für Duelle: {win:true|false (Aluna gewinnt?), title, text, lists:[{title, names:[...]}]}; für Verlosungen: nichts */

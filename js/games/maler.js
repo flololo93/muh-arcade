@@ -17,7 +17,7 @@
     start({ stage, opts, finish }) {
       const DAUER = +opts.dauer || 240, ziel = Math.round((ZIEL[opts.level] || 6) * DAUER / 240), karten = G.CARDS.filter((c) => !RAUS.has(c.word)), fx = M.particles(), rater = new Map(), aktiv = new Map(), galerie = [], feed = [], pops = [];
       const papier = M.el('canvas', { width: PW * 2, height: PH * 2 }), z = papier.getContext('2d'); z.scale(2, 2); z.lineCap = z.lineJoin = 'round';
-      let phase = 'vorher', card = null, punkte = 0, weiter = 4, rest = DAUER, farbe = FARBEN[0], dick = 8, tinte = VOLL, strich = null, striche = [], jetzt = 0, seit = 0, botAn = false, gemalt = false, fertig = false, endeIn = 0, trost = 0;
+      let phase = 'vorher', card = null, punkte = 0, weiter = 4, rest = DAUER, farbe = FARBEN[0], dick = 8, tinte = VOLL, strich = null, striche = [], jetzt = 0, seit = 0, botAn = false, gemalt = false, fertig = false, endeIn = 0, trost = 0, spruch = '';
       const leeren = () => { z.fillStyle = '#fffdf7'; z.fillRect(0, 0, PW, PH); }, neuMalen = () => { leeren(); for (const s of striche) zeichne(s, 0); };
       const zeichne = (s, ab) => { z.strokeStyle = z.fillStyle = s.f; z.lineWidth = s.d; if (s.p.length === 1) { z.beginPath(); z.arc(s.p[0][0], s.p[0][1], s.d / 2, 0, 7); z.fill(); return; } z.beginPath(); const a = Math.max(0, ab - 1); z.moveTo(...s.p[a]); for (let i = a + 1; i < s.p.length; i++) z.lineTo(...s.p[i]); z.stroke(); };
       const aufheben = (wer) => { if (striche.length || botAn) { const k = M.el('canvas', { width: 300, height: 216 }); k.getContext('2d').drawImage(papier, 0, 0, 300, 216); galerie.push({ bild: k, wort: card.word, wer }); } };
@@ -32,10 +32,10 @@
         if (phase !== 'runde' || M.paused) return;
         for (const k of KNOEPFE) if (Math.hypot(x - k.x, y - 712) < 24) { if (k.f) farbe = k.f; else dick = k.d; M.sfx.tick(); return; }
         if (y > 690 && y < 734 && x > 950 && x < 1064) { striche.pop(); neuMalen(); return; } if (y > 690 && y < 734 && x > 1070 && x < 1180) { striche = []; leeren(); return; }
-        if (y > 752 && y < 800 && x > 950 && x < 1180) { if (weiter > 0) { weiter--; if (striche.length && M.ei(12)) trost = 2.8; aufheben(null); neueKarte(); } return; }
+        if (y > 752 && y < 800 && x > 950 && x < 1180) { if (weiter > 0) { weiter--; if (striche.length && M.ei(10)) { trost = 2.8; spruch = M.pick([M.extra.trost, M.extra.schoen, M.extra.schoen]); } aufheben(null); neueKarte(); } return; }
         if (x > PX && x < PX + PW && y > PY && y < PY + PH) { strich = { f: farbe === '#ffffff' ? '#fffdf7' : farbe, d: farbe === '#ffffff' ? dick * 2.2 : dick, p: [] }; striche.push(strich); punkt(x, y); }
       };
-      const troesten = (g, x, y, t) => { g.save(); g.globalAlpha = Math.min(1, trost * 2); A.cowHead(g, x, y, 64, { mood: 'happy', tilt: Math.sin(t * 3) * 0.08 }); A.label(g, M.extra.trost, x, y + 50, 21, C.berry); g.restore(); };
+      const troesten = (g, x, y, t) => { g.save(); g.globalAlpha = Math.min(1, trost * 2); A.cowHead(g, x, y, 64, { mood: 'happy', tilt: Math.sin(t * 3) * 0.08 }); A.label(g, spruch, x, y + 50, 21, C.berry); g.restore(); };
       const scene = M.scene(stage, (g, dt, t) => {
         trost = Math.max(0, trost - dt);
         jetzt += dt; if (phase === 'runde') { rest -= dt; seit += dt; tinte = Math.min(VOLL, tinte + dt * 8); if (rest <= 0) schluss(); } if (phase === 'gleich' && (endeIn -= dt) <= 0) schluss();
@@ -58,7 +58,7 @@
       const los = () => { board.root.replaceChildren(wiederB); phase = 'runde'; neueKarte(); };
       const timer = setInterval(() => { const b = G.fenster.bereit(); if (phase === 'vorher') { holB.hidden = b; startB.hidden = !b; if (b) info.textContent = 'Super! Das erste Wort kommt, wenn du startest.'; } wiederB.hidden = phase !== 'runde' || b || botAn; }, 250);
       const schluss = () => {
-        if (phase === 'galerie' || fertig) return; if (phase === 'runde') { trost = striche.length && M.ei(8) ? 99 : 0; aufheben(null); } phase = 'galerie'; wiederB.hidden = true; const win = punkte >= ziel;
+        if (phase === 'galerie' || fertig) return; if (phase === 'runde') { trost = striche.length && M.ei(6) ? 99 : 0; spruch = M.pick([M.extra.trost, M.extra.schoen, M.extra.schoen]); aufheben(null); } phase = 'galerie'; wiederB.hidden = true; const win = punkte >= ziel;
         const ab = () => { if (fertig) return; fertig = true; finish({ win, title: win ? 'Alle Bilder erkannt!' : 'Die Zeit ist um!', text: `${punkte} Bilder erkannt, ${ziel} waren nötig.`, lists: [{ title: 'Beste Augen', names: [...rater].sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`) }] }); };
         if (!galerie.length) return ab(); board.root.append(el('button.big', { style: { left: '805px', bottom: '14px', transform: 'translateX(-50%)' }, onclick: ab }, 'Zum Ergebnis'));
       };

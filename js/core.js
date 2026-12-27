@@ -125,6 +125,8 @@ window.MUH = { games: [] };
     tick: () => tone(900, 850, 0.04, 'square', 0.03),
     splash: () => tone(500, 120, 0.25, 'triangle'),
     muh: () => { tone(165, 210, 0.25, 'sawtooth', 0.05); tone(210, 120, 0.7, 'sawtooth', 0.06, 0.22); },
+    grollen: (u) => tone(48 + u * 40, 32, 0.9, 'sawtooth', 0.03 + u * 0.09),
+    knall: () => { tone(180, 28, 2.2, 'sawtooth', 0.16); tone(90, 24, 2.6, 'square', 0.08); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.28, 'triangle', 0.12, i * 0.12)),
   };
 
