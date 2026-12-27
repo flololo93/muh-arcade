@@ -46,7 +46,15 @@
   /* ---------- Sticker aus Alunas Kanal ---------- */
   const STICKER = 'blink clap dance dancey danceuwu hamsti heya hihi love nod pet pikamuh point smirk sponge stare uwu2 wave wiu'.split(' ');
   const sticker = (klasse) => { const i = new Image(); i.src = `img/emotes/${M.pick(STICKER)}.webp`; i.alt = ''; i.className = 'sticker ' + klasse; return i; };
-  M.sticker = (wo) => { if (wo && M.ei(5)) wo.append(sticker('fest')); };
+  // Startseite, Lobby und Runde zählen gemeinsam: Von je fünf Bildschirmen bekommt genau einer einen Sticker, nie zwei hintereinander
+  const JE = 5;
+  const stickerDran = () => {
+    if ((window.MUH_T || {}).ei) return true;
+    let q = M.store.get('sticker', null); if (!q || !(q.i < JE)) q = { i: 0, p: M.randInt(JE) };
+    const ja = q.i === q.p; if (++q.i >= JE) q = { i: 0, p: q.p === JE - 1 ? 1 + M.randInt(JE - 1) : M.randInt(JE) };
+    M.store.set('sticker', q); return ja;
+  };
+  M.sticker = (wo) => { if (wo && stickerDran()) wo.append(sticker('fest')); };
   // Im Spiel sitzt ab und zu einer für ein paar Sekunden auf dem Gesicht einer Zuschauerkuh.
   // Die Spiele melden beim Malen, wo das Gesicht von p gerade ist (x, y, Größe im aktuellen Koordinatensystem)
   let folgt = null;
@@ -58,8 +66,9 @@
     const s = g.canvas.offsetWidth / M.W, b = Math.max(40, Math.hypot(m.a, m.b) / k * groesse * 1.2); f.da = jetzt; f.bild.style.opacity = 1;
     f.bild.style.width = b * s + 'px'; f.bild.style.transform = `translate(${g.canvas.offsetLeft + px * s}px, ${g.canvas.offsetTop + py * s}px) translate(-50%, -50%)`;
   };
+  const GESICHTER = ['ochs', 'rasen', 'wippe', 'ziehen', 'hauen', 'angeln', 'kugeln', 'greifer', 'katapult', 'ufo']; // nur hier sind Zuschauergesichter zu sehen
   M.begleiter = (game, stage) => {
-    if (['undercover', 'kuehe'].includes(game.id) || !M.ei(3)) return { stop() {} }; // dort ist geheim, wer welche Kuh ist
+    if (!GESICHTER.includes(game.id) || !stickerDran()) return { stop() {} };
     const f = folgt = { stage, name: '', ab: performance.now() + M.rnd(6000, 14000), bis: 0, da: 0, bild: null }, weg = () => { if (f.bild) f.bild.remove(); f.bild = null; f.name = ''; };
     const uhr = setInterval(() => { if (!f.name) return; const jetzt = performance.now(), fort = jetzt - f.da; if (fort > 90) f.bild.style.opacity = 0; if (jetzt > f.bis || fort > 1500) { f.ab = jetzt + (jetzt > f.bis ? M.rnd(18000, 32000) : 1000); weg(); } }, 50);
     return { stop() { clearInterval(uhr); weg(); if (folgt === f) folgt = null; } };
