@@ -49,7 +49,7 @@
       let countEl, timeEl, limitEl; const helpers = new Map(), fx = M.particles();
       const sc = M.scene(stage, (g, dt, t) => {
         A.meadow(g, t, 330);
-        if (phase !== 'raten') A.cow(g, 800, 780, 200, { t, seed: 6, mood, bell: C.mint });
+        if (phase !== 'raten') A.cow(g, 800, 780, 200, { t, aluna: true, seed: 6, mood, bell: C.mint });
         // Verdeckte Tipps liegen als Zettel auf der Wiese
         if (phase === 'sammeln') { const r = M.seeded('zettel' + round), n = Math.min(60, clues.size); for (let i = 0; i < n; i++) { const side = i % 2, x = side ? 960 + r() * 220 : 440 + r() * 220, y = 590 + r() * 180; g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.8); A.box(g, -34, -21, 68, 42, 9, C.milk, 4); A.label(g, '?', 0, 2, 27, C.rose, null); g.restore(); } }
         fx.draw(g, dt);

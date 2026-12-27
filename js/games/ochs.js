@@ -8,7 +8,7 @@
   const ochse = (g, x, y, s, dreh, t, mood) => { // dreh 0 = schaut weg, 1 = schaut zum Chat
     A.blob(g, x, y + s * 0.5, s * 0.75, s * 0.16, 'rgba(74,44,77,.2)');
     A.blob(g, x, y + s * 0.1, s * 0.58, s * 0.45, C.milk, 5); A.blob(g, x - s * 0.25, y, s * 0.17, s * 0.14, C.spot); A.blob(g, x + s * 0.24, y + s * 0.2, s * 0.15, s * 0.12, C.spot);
-    if (dreh > 0.5) { A.cowHead(g, x, y - s * 0.42, s * (0.85 + 0.15 * dreh), { mood }); g.strokeStyle = C.ink; g.lineWidth = 6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * s * 0.27, y - s * 0.68); g.lineTo(x + d * s * 0.05, y - s * 0.6); g.stroke(); } }
+    if (dreh > 0.5) { A.cowHead(g, x, y - s * 0.42, s * (0.85 + 0.15 * dreh), { mood, aluna: true }); if (!M.kopf) g.strokeStyle = C.ink; g.lineWidth = 6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * s * 0.27, y - s * 0.68); g.lineTo(x + d * s * 0.05, y - s * 0.6); g.stroke(); } }
     else {
       for (const d of [-1, 1]) { A.blob(g, x + d * s * 0.2, y - s * 0.82, s * 0.07, s * 0.13, '#ffe9b0', 5, d * 0.45); A.blob(g, x + d * s * 0.42, y - s * 0.56 + Math.sin(t * 5 + d) * 2, s * 0.16, s * 0.09, C.milk, 5, d * 0.35); }
       A.blob(g, x, y - s * 0.44, s * 0.34, s * 0.38, C.milk, 5); A.blob(g, x + s * 0.12, y - s * 0.6, s * 0.14, s * 0.13, C.spot);
@@ -29,7 +29,7 @@
       const DAUER = +opts.dauer || 120, n = players.length, L = { ...(LEVEL[opts.level] || LEVEL.normal), ...T }, size = n <= 12 ? 84 : n <= 40 ? 62 : n <= 120 ? 46 : n <= 250 ? 36 : 28;
       const platz = M.shuffle(players.map((_, i) => i)), kuehe = players.map((p, i) => ({ p, x: 450 + (platz[i] + 0.5) / n * 700, tief: (platz[i] * 7 % 5) * size * 0.1, weg: 0, lauf: 0, dizzy: 0, rast: 0, will: false, zurueck: 0, da: false, oft: 0, ph: i, zeig: 0 }));
       const byId = new Map(kuehe.map((k) => [k.p.id, k])), aktiv = new Map(), fx = M.particles(), bilder = new Map(), pops = [];
-      let rest = DAUER, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4;
+      let rest = DAUER, start = 3.9, phase = 'weg', seit = 9, drehs = 0, erwischt = 0, da = 0, laeufe = 0, ende = 0, fertig = false, stimmung = 'normal', nah = 0, ruf = 4, fort = 0, pos = null;
       // Das Ziel richtet sich danach, wie viele wirklich mitspielen
       const mitspieler = () => { let k = 0; for (const z of aktiv.values()) if (z > 1) k++; return k; };
       const noetig = () => Math.max(1, Math.round(mitspieler() * M.lerp(T.klein || 0.4, T.gross || 0.22, M.clamp((mitspieler() - 5) / (T.ab || 25), 0, 1)))), lager = (weg) => LAGER.filter((l) => l <= weg + 0.01).at(-1);
@@ -37,7 +37,7 @@
       const rast = () => M.clamp(10 + laeufe / Math.max(1, aktiv.size) * TAKT * DAUER / 120 - (DAUER - rest), 3, 26);
       // Je höher die vorderste Kuh, desto schneller ist Aluna wieder bereit
       const eile = () => M.clamp((nah - 40) / 40, 0, 1), pause = () => L.pause * M.lerp(1, T.eile ?? 0.2, eile());
-      const bereit = () => phase === 'weg' && seit >= pause() && start <= 0 && !ende;
+      const bereit = () => phase === 'weg' && seit >= pause() && start <= 0 && !ende && !fort;
       const umdrehen = () => { if (bereit()) { phase = 'wende'; seit = 0; drehs++; ruf = M.rnd(M.lerp(RUF[0], T.kurz || 2.2, eile()), M.lerp(RUF[1], T.lang || 3.4, eile())); M.sfx.tick(); } };
       const kuhBild = (farbe, mood, k) => {
         const key = farbe + mood + k; let c = bilder.get(key);
@@ -53,7 +53,7 @@
       addEventListener('keydown', taste);
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) rest -= dt;
-        seit += dt;
+        seit += dt; if (fort) { fort = Math.max(0, fort - dt); phase = 'weg'; seit = 0; }
         if (phase === 'wende' && seit >= ruf) {
           phase = 'blick'; seit = 0; M.sfx.muh(); let k = 0;
           for (const q of kuehe) if (q.lauf > 0 && !q.da) { k++; q.oft++; q.lauf = 0; q.rast = rast(); q.dizzy = 2.2; q.zurueck = q.weg; q.zeig = 3; if (k < 25) fx.burst(q.x, UNTEN - q.weg / 100 * (UNTEN - OBEN) - size / 2, { n: 6, speed: 150 }); }
@@ -62,10 +62,11 @@
         nah = 0;
         for (const q of kuehe) {
           q.zeig = Math.max(0, q.zeig - dt);
+          if (q.w || q.ufo > 0) { q.lauf = 0; q.ufo -= dt; if (q.w && (q.w.u += dt / 3) >= 1) q.w = null; continue; }
           if (q.rast > 0) q.rast -= dt;
           // Ein !lauf während der Rast wird gemerkt
           if (q.will && q.rast <= 0 && q.dizzy <= 0 && phase !== 'blick' && !q.da) { q.will = false; q.lauf = LAUF; q.zeig = 2.5; laeufe++; }
-          if (q.dizzy > 0) { q.dizzy -= dt; const l = lager(q.zurueck); q.weg = l + (q.zurueck - l) * M.clamp(q.dizzy / 1.4, 0, 1); if (q.dizzy <= 0) q.weg = l; }
+          if (q.dizzy > 0) { q.dizzy -= dt; const l = q.tiefer ?? lager(q.zurueck); q.weg = l + (q.zurueck - l) * M.clamp(q.dizzy / 1.4, 0, 1); if (q.dizzy <= 0) { q.weg = l; q.tiefer = null; } }
           else if (q.lauf > 0 && !ende) {
             q.lauf -= dt; q.ph += dt * 13; q.weg += SCHRITT / LAUF * dt; if (q.lauf <= 0) { q.weg = Math.min(100, Math.max(lager(q.weg), q.weg)); q.rast = rast(); }
             if (q.weg >= 100) { q.weg = 100; q.lauf = 0; q.da = true; da++; q.zeig = 5; M.sfx.good(); fx.burst(q.x, OBEN, { n: 26, speed: 260 }); pops.push({ s: M.nm(q.p) + ' ist oben!', l: 1.8 }); }
@@ -79,15 +80,15 @@
         g.fillStyle = '#a5e592'; g.beginPath(); g.moveTo(330, 900); g.bezierCurveTo(430, 520, 520, 250, 640, 235); g.lineTo(960, 235); g.bezierCurveTo(1080, 250, 1180, 520, 1280, 900); g.closePath(); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
         g.setLineDash([16, 12]); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(470, OBEN + 8); g.lineTo(1140, OBEN + 8); g.stroke(); g.setLineDash([]); A.label(g, 'ZIEL', 1105, OBEN - 16, 26, C.rose);
         for (const l of LAGER.slice(1)) { const f = l / 100, y = M.lerp(UNTEN, OBEN, f) + 6, b = 370 * M.lerp(1, 0.72, f); for (const [w, c] of [[12, C.ink], [6, C.wood]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(800 - b, y); g.lineTo(800 + b, y); for (let x = -b; x <= b + 1; x += b / 6) { g.moveTo(800 + x, y - 14); g.lineTo(800 + x, y + 10); } g.stroke(); } }
-        ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 3 : t, stimmung);
+        if (!fort) ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 3 : t, stimmung);
         if (phase === 'blick') { g.fillStyle = 'rgba(255,107,152,.16)'; g.beginPath(); g.moveTo(790, 185); g.lineTo(430, 800); g.lineTo(1170, 800); g.lineTo(810, 185); g.fill(); }
         // Der Ruf verrät, dass sie sich bald umdreht, aber nicht wann
         if (phase === 'wende') { const w = ['Ochs', 'am', 'Berg', '1', '2', '3 …'], k = Math.min(w.length, 1 + Math.floor(seit / M.lerp(0.55, 0.33, eile()))); A.box(g, 905, 128, 270, 76, 24, C.milk, 5); A.label(g, w.slice(k > 3 ? 3 : 0, k).join(' '), 1040, 168, 34, C.rose, null); }
-        const pos = (q) => { const f = q.weg / 100, breit = M.lerp(1, 0.72, f); return [800 + (q.x - 800) * breit, M.lerp(UNTEN, OBEN, f) + q.tief * (1 - f), M.lerp(1, 0.78, f)]; };
+        pos = (q) => { const f = q.weg / 100, breit = M.lerp(1, 0.72, f); return [800 + (q.x - 800) * breit, M.lerp(UNTEN, OBEN, f) + q.tief * (1 - f), M.lerp(1, 0.78, f)]; };
         const namen = [];
         for (const q of kuehe.slice().sort((a, b) => b.weg - a.weg)) {
-          const [x, y, k] = pos(q), c = kuhBild(q.p.color, q.dizzy > 0 ? 'dizzy' : q.da ? 'happy' : 'normal', q.lauf > 0 ? Math.floor(q.ph) % 4 : -1);
-          g.save(); g.translate(x, y); if (q.dizzy > 0) g.rotate(Math.sin(t * 20) * 0.15); g.scale(k, k); g.drawImage(c, -size, -size * 1.35, size * 2, size * 1.5); g.restore();
+          if (q.ufo > 0) continue; let [x, y, k] = pos(q); if (q.w) [x, y] = M.wirbel(q.w.von, [x, y], q.w.u); const c = kuhBild(q.p.color, q.dizzy > 0 ? 'dizzy' : q.da ? 'happy' : 'normal', q.lauf > 0 ? Math.floor(q.ph) % 4 : -1);
+          g.save(); g.translate(x, y); if (q.dizzy > 0) g.rotate(Math.sin(t * 20) * 0.15); g.scale(k, k); g.drawImage(c, -size, -size * 1.35, size * 2, size * 1.5); M.gesicht(g, q.p, size * 0.42, -size * 0.68, size * 0.56); g.restore();
           if (n <= 24 || q.zeig > 0) namen.push([q, x, y]);
         }
         const gesetzt = []; for (const [q, x, y] of namen.sort((a, b) => b[0].zeig - a[0].zeig)) { if (gesetzt.length > 26 || gesetzt.some(([a, b]) => Math.abs(a - x) < 130 && Math.abs(b - y) < 22)) continue; gesetzt.push([x, y]); A.label(g, M.nm(q.p), M.clamp(x, 490, 1110), y + 13, 18); }
@@ -118,6 +119,13 @@
           if (lv === 0 ? Math.random() < dt / 4 : l && warte > 0.3 && (l >= schnitt * [0, 0.9, 1.35][lv] || warte > [0, 1.5, 3][lv])) umdrehen();
         },
         demo: () => (Math.random() < 0.88 ? '!lauf' : '!stopp'),
+        ereignisse: {
+          bereit: () => start <= 0 && !ende, zeitlupe() {},
+          beben() { for (const q of kuehe) if (!q.da && !q.w && !(q.ufo > 0)) { q.lauf = 0; q.will = false; q.tiefer = Math.max(0, lager(q.weg) - 20); q.zurueck = q.weg; q.dizzy = 2.2; } },
+          ufo() { const l = M.shuffle(kuehe.filter((q) => !q.da)); if (Math.random() < 0.5 || !l.length) { fort = 5; return { x: 800, y: 240, aluna: true }; } const h = l.slice(0, Math.ceil(l.length / 2)); for (const q of h) q.ufo = 5; return { x: 800, y: 620, farben: h.map((q) => q.p.color) }; },
+          // Die Plätze werden neu gemischt, insgesamt bleibt der Chat gleich weit
+          kuhnado() { const l = kuehe.filter((q) => !q.da), wege = M.shuffle(l.map((q) => lager(q.weg))), xs = M.shuffle(l.map((q) => q.x)); l.forEach((q, i) => { q.w = { u: 0, von: pos(q).slice(0, 2) }; q.weg = wege[i]; q.x = xs[i]; q.dizzy = 0; q.tiefer = null; q.ufo = 0; q.lauf = 0; }); },
+        },
         stop() { scene.stop(); removeEventListener('keydown', taste); },
       };
     },

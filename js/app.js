@@ -136,6 +136,7 @@
       const w = order[0];
       store.set('log', [{ when: new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' }), name: w.name, weitere: order.slice(1, 3).map((p) => p.name), of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
     }
+    M.runde(); M.tempo = 1; M.kopf = game.cat === 'duell' && M.ei(10);
     run = game.start({ stage, players, order, opts, finish }) || {};
     M.hilfe(game, stage);
     probe = M.test.probe(game, players, opts, run);
@@ -145,7 +146,7 @@
     const ereignis = game.cat === 'duell' ? M.ereignis(stage, opts, () => {
       if (ended) return; ended = true; begleiter.stop(); if (run.stop) run.stop(); run = {}; chat.demo = null; M.test.place = { game, run, ende: true };
       nachspiel = M.verglueht(stage, players, [el('button.big', { onclick: () => lobby(game, players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')]);
-    }) : { stop() {} };
+    }, run.ereignisse) : { stop() {} };
     const dabei = new Set(players.map((p) => p.id));
     offMsg = chat.on('message', (m) => {
       // late: true: Wer zum ersten Mal passend mitschreibt, ist dabei. Alle anderen Spiele hören nur auf Mitspieler vom Start.
@@ -155,7 +156,7 @@
       }
       if (!ended) { probe.msg(m); if (run.chat) run.chat(m); } });
     chat.demo = run.demo || null;
-    return { stop() { ereignis.stop(); begleiter.stop(); if (nachspiel) nachspiel(); offMsg(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
+    return { stop() { M.kopf = false; ereignis.stop(); begleiter.stop(); if (nachspiel) nachspiel(); offMsg(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
   });
 
   /* res für Duelle: {win:true|false (Aluna gewinnt?), title, text, lists:[{title, names:[...]}]}; für Verlosungen: nichts */

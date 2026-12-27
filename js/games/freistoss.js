@@ -26,7 +26,7 @@
   const torwart = (g, x, y, s, haende, mood, trikot = 'Aluna') => {
     for (const [hx, hy] of haende) { for (const [l, c] of [[s * 0.25, C.ink], [s * 0.19, C.milk]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.moveTo(x, y - s * 0.05); g.lineTo(hx, hy); g.stroke(); } }
     for (const d of [-1, 1]) A.box(g, x + d * s * 0.22 - s * 0.1, y + s * 0.35, s * 0.2, s * 0.42, 8, C.milk, 5);
-    A.blob(g, x, y + s * 0.1, s * 0.46, s * 0.44, C.mint, 5); A.label(g, trikot, x, y + s * 0.26, s * (trikot.length > 1 ? 0.2 : 0.34), trikot === '5' ? C.rose : C.ink, trikot === '5' ? '#fff' : null); A.cowHead(g, x, y - s * 0.42, s * 0.86, { mood });
+    A.blob(g, x, y + s * 0.1, s * 0.46, s * 0.44, C.mint, 5); A.label(g, trikot, x, y + s * 0.26, s * (trikot.length > 1 ? 0.2 : 0.34), trikot === '5' ? C.rose : C.ink, trikot === '5' ? '#fff' : null); A.cowHead(g, x, y - s * 0.42, s * 0.86, { mood, aluna: true });
     for (const [hx, hy] of haende) { A.blob(g, hx, hy, s * 0.24, s * 0.22, C.sun, 5); A.blob(g, hx, hy, s * 0.12, s * 0.1, C.mango); }
   };
 
@@ -101,6 +101,7 @@
         // schwach rät, mittel und stark setzen zunehmend auf die Ecken, die der Chat gern nimmt
         autopilot(dt, lv) { if (lv < 0 || phase !== 'wahl') { warte = 0; return; } if ((warte += dt) < 1.2) return; warte = 0.6; const o = offen().filter((z) => !wahl.includes(z)), gern = [1, 3, 7, 8].filter((z) => o.includes(z)); decke(M.pick(lv && gern.length && Math.random() < [0, 0.5, 0.95][lv] ? gern : o)); },
         demo() { if (phase !== 'stimmen') return null; const o = offen(), gern = [1, 3, 7, 8].filter((z) => o.includes(z)); return '!' + M.pick(gern.length && Math.random() < 0.55 ? gern : o); },
+        ereignisse: { bereit: () => !fertig, zeitlupe() {} },
         stop() { scene.stop(); removeEventListener('keydown', taste); },
       };
     },

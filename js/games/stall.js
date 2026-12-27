@@ -32,7 +32,7 @@
     icon(g) {
       g.fillStyle = '#e9b27c'; g.fillRect(0, 0, 320, 208); g.strokeStyle = C.wood2; g.lineWidth = 4;
       for (let x = 40; x < 320; x += 56) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 208); g.stroke(); }
-      A.cow(g, 118, 194, 142, { mood: 'happy', seed: 2 }); A.box(g, 196, 22, 110, 62, 18, C.milk, 4.5); A.label(g, 'Schwöre!', 251, 54, 25, C.rose, null);
+      A.cow(g, 118, 194, 142, { mood: 'happy', seed: 2 }); A.box(g, 180, 20, 130, 60, 18, C.milk, 4.5); A.label(g, 'Schwöre!', 245, 51, 23, C.rose, null);
     },
     start({ stage, opts, finish }) {
       const ZIEL = +opts.punkte || 3;

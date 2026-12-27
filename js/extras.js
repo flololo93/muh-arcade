@@ -15,7 +15,6 @@
   const DAUER = 2200, gesehen = new Map(), oben = [], label = A.label;
   let zaehlt = -1e4, zaehlen = false; // letzter Countdown
   A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
-    if (folgt) folgen(g, text, x, y, size);
     if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(30); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - (y < 400 ? 108 : 135), 30, C.berry); }
     const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
     if (!m) return label(g, text, x, y, size, fill, outline, align);
@@ -48,21 +47,21 @@
   const STICKER = 'blink clap dance dancey danceuwu hamsti heya hihi love nod pet pikamuh point smirk sponge stare uwu2 wave wiu'.split(' ');
   const sticker = (klasse) => { const i = new Image(); i.src = `img/emotes/${M.pick(STICKER)}.webp`; i.alt = ''; i.className = 'sticker ' + klasse; return i; };
   M.sticker = (wo) => { if (wo && M.ei(3)) wo.append(sticker('fest')); };
-  // Im Spiel hängt ab und zu einer für ein paar Sekunden neben dem Namen eines Zuschauers
+  // Im Spiel sitzt ab und zu einer für ein paar Sekunden auf dem Gesicht einer Zuschauerkuh.
+  // Die Spiele melden beim Malen, wo das Gesicht von p gerade ist (x, y, Größe im aktuellen Koordinatensystem)
   let folgt = null;
-  const folgen = (g, text, x, y, size) => {
-    if (typeof text !== 'string' || text[0] !== '\u0001' || text.indexOf('\u0002') !== text.length - 1 || !g.canvas || !g.canvas.classList.contains('scene')) return;
-    const f = folgt, jetzt = performance.now(), k = g.canvas.width / M.W, p = g.getTransform().transformPoint({ x, y }), px = p.x / k, py = p.y / k;
-    if (px < 120 || px > 1240 || py < 130 || py > 780) return;
-    if (!f.name) { if (jetzt < f.ab || Math.random() > 0.03) return; f.name = text; f.bis = jetzt + 7000; f.bild = sticker('mit'); f.stage.append(f.bild); }
-    if (text !== f.name) return;
-    g.font = `600 ${size}px Fredoka, sans-serif`; const b = g.measureText(text.slice(8, -1)).width / 2, s = g.canvas.offsetWidth / M.W; f.da = jetzt;
-    f.bild.style.width = 50 * s + 'px'; f.bild.style.transform = `translate(${g.canvas.offsetLeft + (px + b + 2) * s}px, ${g.canvas.offsetTop + (py - 38) * s}px)`;
+  M.gesicht = (g, p, x, y, groesse) => {
+    const f = folgt; if (!f || !p || !p.id || !g.canvas.classList.contains('scene')) return; const jetzt = performance.now();
+    if (f.name ? f.name !== p.id : jetzt < f.ab || Math.random() > 0.03) return;
+    const m = g.getTransform(), k = g.canvas.width / M.W, q = m.transformPoint({ x, y }), px = q.x / k, py = q.y / k; if (px < 30 || px > 1570 || py < 100 || py > 810) return;
+    if (!f.name) { f.name = p.id; f.bis = jetzt + 8000; f.bild = sticker('mit'); f.stage.append(f.bild); }
+    const s = g.canvas.offsetWidth / M.W, b = Math.max(40, Math.hypot(m.a, m.b) / k * groesse * 1.2); f.da = jetzt; f.bild.style.opacity = 1;
+    f.bild.style.width = b * s + 'px'; f.bild.style.transform = `translate(${g.canvas.offsetLeft + px * s}px, ${g.canvas.offsetTop + py * s}px) translate(-50%, -50%)`;
   };
   M.begleiter = (game, stage) => {
-    if (['undercover', 'kuehe'].includes(game.id) || !M.ei(3)) return { stop() {} }; // dort sind Namen geheim
+    if (['undercover', 'kuehe'].includes(game.id) || !M.ei(3)) return { stop() {} }; // dort ist geheim, wer welche Kuh ist
     const f = folgt = { stage, name: '', ab: performance.now() + M.rnd(6000, 14000), bis: 0, da: 0, bild: null }, weg = () => { if (f.bild) f.bild.remove(); f.bild = null; f.name = ''; };
-    const uhr = setInterval(() => { if (!f.name) return; const jetzt = performance.now(), fort = jetzt - f.da; f.bild.style.opacity = fort > 300 ? 0 : 1; if (jetzt > f.bis || fort > 1500) { f.ab = jetzt + (jetzt > f.bis ? M.rnd(18000, 32000) : 1000); weg(); } }, 100);
+    const uhr = setInterval(() => { if (!f.name) return; const jetzt = performance.now(), fort = jetzt - f.da; if (fort > 90) f.bild.style.opacity = 0; if (jetzt > f.bis || fort > 1500) { f.ab = jetzt + (jetzt > f.bis ? M.rnd(18000, 32000) : 1000); weg(); } }, 50);
     return { stop() { clearInterval(uhr); weg(); if (folgt === f) folgt = null; } };
   };
 

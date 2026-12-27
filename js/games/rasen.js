@@ -24,7 +24,7 @@
   // Aufsitzmäher mit Aluna, Reifen auf y. rot: 0 bis 1, wie versaut er schon ist
   const maeher = (g, x, y, s, t, o = {}) => {
     g.save(); g.translate(x, y); g.scale(s / 100, s / 100); if (o.an) g.translate(Math.sin(t * 70) * 1.5, Math.sin(t * 53) * 1.5); if (o.panne) g.rotate(Math.sin(t * 40) * 0.04);
-    A.box(g, -52, -52, 26, 30, 8, C.ink); A.cow(g, -20, -30, 84, { t, seed: 3, bell: C.sun, mood: o.mood }); // sitzt drauf
+    A.box(g, -52, -52, 26, 30, 8, C.ink); A.cow(g, -20, -30, 84, { t, aluna: true, seed: 3, bell: C.sun, mood: o.mood }); // sitzt drauf
     g.save(); g.translate(16, -99); g.strokeStyle = C.ink; g.lineWidth = 4; A.blob(g, 0, 0, 34, 8, '#ffd98a', 4); A.box(g, -17, -20, 34, 20, 8, '#ffd98a', 4); g.fillStyle = C.rose; g.fillRect(-15, -7, 30, 6); g.restore();
     A.box(g, -56, -40, 92, 27, 9, '#e8364f', 4.5); A.box(g, 20, -52, 50, 38, 10, '#e8364f', 4.5); A.blob(g, 62, -36, 6, 7, C.sun, 3);
     A.box(g, 34, -16, 62, 16, 5, '#8d93a8', 4.5); g.fillStyle = '#fff'; g.strokeStyle = C.ink; g.lineWidth = 3; const k = o.an ? Math.floor(t * 40) % 2 * 5 : 0; g.beginPath(); for (let i = 0; i < 6; i++) { g.moveTo(38 + i * 10 - k, 0); g.lineTo(43 + i * 10 - k, 11); g.lineTo(48 + i * 10 - k, 0); } g.fill(); g.stroke();
@@ -54,10 +54,10 @@
       // Es zählt, wer zuletzt wirklich Kühe geschickt hat: Bei wenigen schickt jeder mehrere, bei vielen kommen die Herden mit mehr Luft
       const aktive = M.aktive(), luft = () => M.clamp((aktive.zahl(jetzt) / 12) ** (T.hoch || 0.4), 1, 3);
       const mb = { x: HEIM, b: 2, y: fuss(2), art: 'heim', t: 0, serie: 0 }, gemaeht = Array(5).fill(HEIM);
-      let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2;
+      let bot = null, rest = DAUER, start = 3.5, blatt = SALAT, naechste = 0, zwergIn = 6, gnom = null, zwergStimmen = new Map(), tote = 0, wackel = 0, ende = 0, sieg = false, fertig = false, jetzt = 0, ziel = 2, mini = 0, fort = 0;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), liste = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
       const bahn = (y) => M.clamp(Math.floor((y - OBEN) / BAHN), 0, 4);
-      const gas = () => { if (start > 0 || ende || M.paused) return; if (mb.art === 'heim') { mb.art = 'hin'; mb.serie = 0; M.sfx.muh(); } else if (mb.art === 'hin' && mb.x > HEIM + 60) mb.art = 'her'; };
+      const gas = () => { if (start > 0 || ende || M.paused || fort) return; if (mb.art === 'heim') { mb.art = 'hin'; mb.serie = 0; M.sfx.muh(); } else if (mb.art === 'hin' && mb.x > HEIM + 60) mb.art = 'her'; };
       const taste = (e) => { if (M.paused || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) gas(); } else if (k === 'arrowup' || k === 'w') { e.preventDefault(); ziel = Math.max(0, ziel - 1); } else if (k === 'arrowdown' || k === 's') { e.preventDefault(); ziel = Math.min(4, ziel + 1); } };
       addEventListener('keydown', taste); let mausY = null;
       const maehen = (k) => {
@@ -68,23 +68,30 @@
         if (mb.serie >= 2) { const s = RUFE[Math.min(RUFE.length - 1, mb.serie)]; const alt = pops.find((p) => p.serie); if (alt) Object.assign(alt, { s, l: 1.5 }); else pops.push({ s, l: 1.5, serie: true }); }
         if (mb.serie >= 3 && linse.length < 9) for (let i = 0; i < 4; i++) linse.push({ x: M.rnd(470, 1140), y: M.rnd(190, 640), r: M.rnd(18, 46), l: 2.6, c: M.pick(farben) });
       };
+      // Der Mäher erreicht eine Kuh: Mini-Kühe flutschen oft darunter durch, die Riesenkuh hält mehrere Treffer aus
+      const treffen = (k) => {
+        if (k.w || k.ufo > 0 || k.durch > jetzt) return;
+        if (mini && Math.random() < 0.5) { k.durch = jetzt + 1.5; pops.push({ s: 'Drunter durch!', l: 1 }); return; }
+        if (k.riese && --k.riese > 0) { mb.art = 'her'; k.x += 90; wackel = 1; M.sfx.muh(); pops.push({ s: k.riese === 1 ? 'Noch ein Treffer!' : `Noch ${k.riese} Treffer!`, l: 1.4 }); return; }
+        maehen(k);
+      };
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; const lebt = start <= 0 && !ende; wackel = Math.max(0, wackel - dt * 2.6);
         if (!bot && scene.mouse.y !== mausY) { mausY = scene.mouse.y; ziel = bahn(mausY); }
         if (lebt) {
-          jetzt += dt; rest -= dt;
+          jetzt += dt; rest -= dt; mini = Math.max(0, mini - dt); fort = Math.max(0, fort - dt);
           if ((naechste -= dt) <= 0) { const alle = [...will].sort((x, y) => (dran.get(x[0]) || 0) - (dran.get(y[0]) || 0)); if (alle.length) { const b = alle[0][1].b, herde = { satt: false }, v = lv.tempo * M.rnd(0.88, 1.12), dabei = alle.filter(([, q]) => q.b === b).slice(0, M.clamp(Math.ceil(alle.length / 8), 1, 5)); dabei.forEach(([id, q], i) => { if (--q.n <= 0) will.delete(id); dran.set(id, jetzt + Math.random()); kuehe.push({ p: namen.get(id), b, x: R + 20 + i * 26, v, ph: Math.random() * 9, herde, mehr: i ? 0 : dabei.length - 1 }); }); naechste = lv.takt * luft() * M.lerp(1.15, 0.8, 1 - rest / DAUER) * M.rnd(0.7, 1.3); } }
           // Der Gartenzwerg kommt per Abstimmung, höchstens einer auf einmal
           if (!gnom && (zwergIn -= dt) <= 0 && zwergStimmen.size) { const z = Array(5).fill(0); for (const [, b] of zwergStimmen) z[b]++; const b = z.indexOf(Math.max(...z)), wer = M.pick([...zwergStimmen].filter(([, c]) => c === b))[0]; gnom = { b, x: M.rnd(700, 960), p: namen.get(wer), t: 0 }; zwergStimmen = new Map(); M.sfx.plop(); }
           if (gnom && (gnom.t += dt) > 14) { gnom = null; zwergIn = ZWERG; }
-          for (const k of kuehe) { k.x -= k.v * dt; k.ph += dt * 9; if (k.x < BEET && !k.tot) { k.tot = true; plus(satt, k.p); if (k.herde.satt || ende) continue; k.herde.satt = true; blatt--; pops.push({ s: `${M.nm(k.p)} frisst Salat!`, l: 1.6 }); M.sfx.bad(); if (blatt <= 0) { ende = 2.6; M.sfx.muh(); } } }
+          for (const k of kuehe) { if (k.w) { if ((k.w.u += dt / 3) >= 1) k.w = null; continue; } if (k.ufo > 0) { k.ufo -= dt; continue; } k.x -= k.v * (mini ? 1.2 : 1) * dt; k.ph += dt * 9; if (k.x < BEET && !k.tot) { k.tot = true; plus(satt, k.p); if (k.herde.satt || ende) continue; k.herde.satt = true; blatt = Math.max(0, blatt - (k.riese ? 2 : 1)); pops.push({ s: `${M.nm(k.p)} frisst Salat!`, l: 1.6 }); M.sfx.bad(); if (blatt <= 0) { ende = 2.6; M.sfx.muh(); } } }
           if (rest <= 0 && !ende) { sieg = true; ende = 2.2; M.sfx.good(); }
         }
         mb.t += dt;
         if (mb.art === 'heim') { mb.x = HEIM; mb.b = ziel; mb.y += (fuss(mb.b) - mb.y) * Math.min(1, dt * 16); }
         else if (mb.art === 'hin') {
           mb.y = fuss(mb.b); mb.x += HIN * lv.gas * dt; gemaeht[mb.b] = Math.max(gemaeht[mb.b], mb.x);
-          for (const k of kuehe) if (!k.tot && k.b === mb.b && k.x < mb.x + 78 && k.x > mb.x - 50) maehen(k);
+          for (const k of kuehe) if (!k.tot && k.b === mb.b && k.x < mb.x + (k.riese ? 110 : 78) && k.x > mb.x - 50) treffen(k);
           if (gnom && gnom.b === mb.b && mb.x + 70 > gnom.x) { mb.art = 'panne'; mb.t = 0; mb.zettel = M.ei(5); fx.burst(gnom.x, fuss(gnom.b) - 30, { n: 40, colors: ['#e8364f', '#3d6df2', '#fff', '#8d93a8'] }); pops.push({ s: `Zwerg von ${M.nm(gnom.p)}!`, l: mb.zettel ? 0.8 : 2 }); gnom = null; zwergIn = ZWERG; wackel = 1; M.sfx.bad(); }
           else if (mb.x > R - 70) mb.art = 'her';
         } else if (mb.art === 'panne') { if (mb.t > PANNE) mb.art = 'her'; }
@@ -102,8 +109,8 @@
         const na = [];
         for (let b = 0; b < 5; b++) {
           const y = fuss(b); if (gnom && gnom.b === b) { zwerg(g, gnom.x, y, 66 * Math.min(1, gnom.t * 4)); A.label(g, M.nm(gnom.p), gnom.x, y + 12, 16); }
-          for (const k of kuehe) if (k.b === b) { const s = A.sprite(k.p.color, mb.art === 'hin' && mb.b === b && k.x > mb.x ? 'sad' : 'normal', Math.floor(k.ph) % 4, S); g.save(); g.translate(k.x, y); g.scale(-1, 1); g.drawImage(s, -S, -S * 1.35, S * 2, S * 1.5); g.restore(); if (!na.some(([x, z]) => z === b && Math.abs(x - k.x) < 105)) { na.push([k.x, b]); A.label(g, M.nm(k.p) + (k.mehr ? ` +${k.mehr}` : ''), M.clamp(k.x, L + 60, R - 55), y - 90, 17); } }
-          if (mb.b === b) maeher(g, mb.x, mb.y, 92, t, { an: mb.art === 'hin', panne: mb.art === 'panne', mood: mb.art === 'panne' ? 'sad' : ende && !sieg ? 'dizzy' : mb.art === 'hin' ? 'happy' : 'normal', rot: Math.min(1, tote / 25), farben });
+          for (const k of kuehe) if (k.b === b && !(k.ufo > 0)) { const z = k.riese ? 2.2 : mini ? 0.55 : 1, [kx, ky] = k.w ? M.wirbel(k.w.von, [k.x, y], k.w.u) : [k.x, y], s = A.sprite(k.p.color, mb.art === 'hin' && mb.b === b && k.x > mb.x ? 'sad' : 'normal', Math.floor(k.ph) % 4, S); g.save(); g.translate(kx, ky); g.scale(-z, z); g.drawImage(s, -S, -S * 1.35, S * 2, S * 1.5); M.gesicht(g, k.p, S * 0.42, -S * 0.68, S * 0.56); g.restore(); if (!k.w && !na.some(([x, z]) => z === b && Math.abs(x - k.x) < 105)) { na.push([k.x, b]); A.label(g, M.nm(k.p) + (k.mehr ? ` +${k.mehr}` : ''), M.clamp(k.x, L + 60, R - 55), Math.max(150, y - 90 * z), 17); } }
+          if (mb.b === b && !fort) maeher(g, mb.x, mb.y, 92, t, { an: mb.art === 'hin', panne: mb.art === 'panne', mood: mb.art === 'panne' ? 'sad' : ende && !sieg ? 'dizzy' : mb.art === 'hin' ? 'happy' : 'normal', rot: Math.min(1, tote / 25), farben });
           if (mb.b === b && mb.art === 'panne' && mb.zettel && mb.t > 0.8) { g.save(); g.translate(mb.x - 8, mb.y - 30); g.rotate(-0.09); A.box(g, -82, -30, 164, 60, 3, '#fff', 3); A.box(g, -14, -37, 28, 13, 2, 'rgba(255,216,77,.85)'); M.extra.techniker.forEach((s, i) => A.label(g, s, 0, -11 + i * 24, 23, C.ink, null)); g.restore(); }
           for (const q of teile) if (bahn(q.boden - 20) === b) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, q.l * 2); if (q.art === 'tropfen') A.blob(g, 0, 0, q.s, q.s, q.farbe); else stueck(g, q.art, q.s, q.farbe); g.restore(); }
         }
@@ -136,6 +143,14 @@
           const wert = [0, 1, 2, 3, 4].map((b) => { const k = kuehe.filter((q) => q.b === b && !(st && gnom && gnom.b === b && q.x > gnom.x - 60)), nah = Math.min(9e3, ...k.map((q) => q.x)); if (!k.length || (!st && gnom && gnom.b === b && Math.random() < 0.3 && nah > 640)) return -1; return k.length * 0.25 + Math.max(0, (1100 - nah) / 200) ** 2 * 0.4 + Math.random() * [4, 1.2, 0.2][st]; }), b = wert.indexOf(Math.max(...wert)); if (wert[b] < 0.6) return; ziel = bot.plan = b; bot.wait = [0.55, 0.32, 0.16][st];
         },
         demo: () => (Math.random() < 0.1 ? '!zwerg ' : '!') + (1 + M.randInt(5)),
+        ereignisse: {
+          bereit: () => start <= 0 && !ende, zeitlupe() {}, dunkel: () => [mb.x + 10, mb.y - 50, 210],
+          mini() { mini = 12; },
+          muhnami() { const farben = kuehe.map((k) => k.p.color); kuehe.length = teile.length = linse.length = engel.length = 0; gnom = null; zwergIn = ZWERG; rg.clearRect(0, 0, rasen.width, rasen.height); if (mb.art !== 'heim') mb.art = 'her'; return { farben }; },
+          ufo() { const l = M.shuffle(kuehe.slice()); if (Math.random() < 0.5 || l.length < 2) { const x = mb.x, y = mb.y; fort = 5; mb.art = 'heim'; return { x, y, aluna: true }; } const h = l.slice(0, Math.ceil(l.length / 2)); for (const k of h) k.ufo = 5; return { x: 850, y: 560, farben: h.map((k) => k.p.color) }; },
+          riese() { const p = M.shuffle([...will.keys()].map((id) => namen.get(id)))[0] || M.shuffle(kuehe.map((k) => k.p))[0] || M.shuffle([...namen.values()])[0]; if (!p) return; kuehe.push({ p, b: 1 + M.randInt(4), x: R + 30, v: lv.tempo * 0.6, ph: 0, herde: { satt: false }, mehr: 0, riese: 3 }); return { wer: M.nm(p) }; },
+          kuhnado() { for (const k of kuehe) { k.w = { u: 0, von: [k.x, fuss(k.b)] }; k.b = M.randInt(5); k.x = M.rnd(740, R - 20); } },
+        },
         stop() { scene.stop(); removeEventListener('keydown', taste); },
       };
     },

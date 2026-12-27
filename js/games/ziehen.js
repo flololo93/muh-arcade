@@ -17,7 +17,7 @@
       const staerke = LEVEL[opts.level] || 1, fx = M.particles(), letzte = new Map(), zuege = new Map(), namen = new Map(players.map((p) => [p.id, p]));
       let lage = 0, tempo = 0, rest = +opts.dauer || 60, start = 3.9, ende = 0, fertig = false, taste = M.randInt(4), falsch = 0, treffer = 0, serie = 0, best = 0, ruckLeiste = new Set(), wackel = 0, sperre = 0, letzterRuck = -9;
       const zieher = [], pops = []; // lage: -100 Aluna gewinnt, +100 Chat gewinnt
-      let jetzt = 0;
+      let jetzt = 0, riese = 0, riesin = null;
       const zugZeiten = [];
       const aktive = () => { let k = 0; for (const z of letzte.values()) if (jetzt - z < 20) k++; return k; };
       const drueck = (i) => {
@@ -44,7 +44,7 @@
           // Sonst zählt, wie fleißig jeder Aktive im Schnitt zieht. Gedämpft: Doppelt so schnell schreiben hilft, ist aber nicht doppelt so stark
           while (zugZeiten.length && t - zugZeiten[0] > 6) zugZeiten.shift();
           const k = aktive(), fleiss = k ? zugZeiten.length / 6 / k * 10 : 0.5;
-          tempo += KRAFT * Math.pow(Math.min(fleiss, 3), 0.15) * staerke * dt;
+          riese = Math.max(0, riese - dt); tempo += KRAFT * Math.pow(Math.min(fleiss, 3), 0.15) * staerke * dt * (riese ? 1.3 : 1);
           if (Math.abs(lage) >= 100 || rest <= 0) { ende = 2.4; lage = M.clamp(lage, -100, 100); M.sfx.splash(); fx.burst(800, 560, { n: 60, colors: ['#8d5834', '#7a4a2b', '#a06a42'], speed: 420 }); }
         } else if ((ende -= dt) <= 0) schluss();
         falsch = Math.max(0, falsch - dt); sperre = Math.max(0, sperre - dt); wackel = Math.max(0, wackel - dt);
@@ -56,12 +56,13 @@
         seil(g, 560 + s, 1040 + s, y, t);
         g.save(); g.translate(800 + s, y); g.fillStyle = C.rose; g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.moveTo(-13, 4); g.lineTo(13, 4); g.lineTo(18, 48); g.lineTo(0, 36); g.lineTo(-18, 48); g.closePath(); g.fill(); g.stroke(); g.restore();
         const zug = start <= 0 && !aus;
-        g.save(); g.translate(540 + s + (wA ? 160 : 0), 540); g.rotate(wA ? 0.5 : zug ? -0.1 - Math.sin(t * 14) * 0.03 : 0); A.cow(g, 0, 0, 190, { t, seed: 3, bell: C.sun, mood: wA ? 'dizzy' : wC ? 'happy' : 'normal' }); g.restore();
+        g.save(); g.translate(540 + s + (wA ? 160 : 0), 540); g.rotate(wA ? 0.5 : zug ? -0.1 - Math.sin(t * 14) * 0.03 : 0); A.cow(g, 0, 0, 190, { t, aluna: true, seed: 3, bell: C.sun, mood: wA ? 'dizzy' : wC ? 'happy' : 'normal' }); g.restore();
         A.label(g, 'Aluna', 540 + s, 566, 30);
         while (zieher.length > 7) zieher.shift();
+        if (riese) { const sz = 300 * Math.min(1, riese * 2, (15 - riese) * 2); g.save(); g.translate(1130 + s - (wC ? 150 : 0), 545); g.rotate(wC ? -0.5 : 0.1 + Math.sin(t * 14) * 0.02); A.cow(g, 0, 0, sz, { t, seed: 9, dir: -1, spots: riesin.color }); g.restore(); A.label(g, M.nm(riesin), 1160 + s, 580, 26); }
         for (let i = 6; i >= 0; i--) {
           const q = zieher[zieher.length - 1 - i], x = 1000 + (i % 4) * 58 + (i > 3 ? 30 : 0) + s, yy = 540 - (i > 3 ? 42 : 0), neu = q ? M.clamp(1 - (t - q.t) * 2.5, 0, 1) : 0;
-          g.save(); g.translate(x - (wC ? 150 : 0) + neu * 12, yy); g.rotate(wC ? -0.5 : zug ? 0.1 + neu * 0.12 : 0); A.cow(g, 0, 0, i > 3 ? 92 : 108, { t, seed: i + 5, dir: -1, spots: q ? q.p.color : C.spot, mood: wC ? 'dizzy' : wA ? 'happy' : 'normal' }); g.restore();
+          g.save(); g.translate(x - (wC ? 150 : 0) + neu * 12, yy); g.rotate(wC ? -0.5 : zug ? 0.1 + neu * 0.12 : 0); A.cow(g, 0, 0, i > 3 ? 92 : 108, { t, seed: i + 5, dir: -1, spots: q ? q.p.color : C.spot, mood: wC ? 'dizzy' : wA ? 'happy' : 'normal' }); if (q) { const z = i > 3 ? 92 : 108; M.gesicht(g, q.p, -z * 0.42, -z * 0.68, z * 0.56); } g.restore();
         }
         zieher.slice(-3).forEach((q, i) => A.label(g, M.nm(q.p), 1040, 330 - (2 - i) * 32, 22 + (i === 2 ? 4 : 0), q.p.color));
         g.restore();
@@ -93,6 +94,7 @@
         },
         autopilot(dt, lv) { if (lv < 0) return; sammel += dt * form * [1.9, 2.4, 2.9][lv]; while (sammel >= 1) { sammel -= 1; drueck(Math.random() < [0.12, 0.05, 0.02][lv] ? (taste + 1) % 4 : taste); } },
         demo: () => '!zieh',
+        ereignisse: { bereit: () => start <= 0 && !ende && namen.size > 0, riese() { riesin = zieher.length ? M.pick(zieher).p : M.pick([...namen.values()]); riese = 15; return { wer: M.nm(riesin) }; }, zeitlupe() {} },
         stop() { scene.stop(); removeEventListener('keydown', key); },
       };
     },

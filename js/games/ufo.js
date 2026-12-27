@@ -80,11 +80,12 @@
         return cache.get(key);
       };
       const drawCow = (g, x, y, s, c, mood, rot = 0, hop = 0) => {
-        if (s > 90) { g.save(); g.translate(x, y - hop - s / 2); g.rotate(rot); A.cow(g, 0, s / 2, s, { seed: c.seed, mood, dir: c.dir, t: clock, bell: C.sun }); g.restore(); return; }
+        if (s > 90) { g.save(); g.translate(x, y - hop - s / 2); g.rotate(rot); A.cow(g, 0, s / 2, s, { seed: c.seed, mood, dir: c.dir, t: clock, bell: C.sun }); M.gesicht(g, c.p, c.dir * s * 0.42, -s * 0.18, s * 0.56); g.restore(); return; }
         const im = stamp(c.seed, mood), k = s / im.big;
-        g.save(); g.translate(x, y - hop - s / 2); g.rotate(rot); g.scale(c.dir * k, k); g.drawImage(im.c, -im.big * 0.88, -im.big * 0.77); g.restore();
+        g.save(); g.translate(x, y - hop - s / 2); g.rotate(rot); g.scale(c.dir * k, k); g.drawImage(im.c, -im.big * 0.88, -im.big * 0.77); M.gesicht(g, c.p, im.big * 0.42, -im.big * 0.18, im.big * 0.56); g.restore();
       };
 
+      let dusk = 0;
       const scene = M.scene(stage, (g, dt, t) => {
         clock = t;
         while (gone < outs.length && t >= outs[gone].out) { const c = outs[gone++]; c.gone = true; left--; last = c;
@@ -113,10 +114,9 @@
 
         g.save(); kam.anwenden(g);
         const vl = cam.x - 800 / cam.z, vr = cam.x + 800 / cam.z;
-        if (vl < 0) { g.save(); g.scale(-1, 1); A.meadow(g, t, 300); g.restore(); }
-        if (vr > M.W) { g.save(); g.translate(M.W * 2, 0); g.scale(-1, 1); A.meadow(g, t, 300); g.restore(); }
+        if (vl < 0 || vr > M.W) A.meadow(g, t, 300, -M.W, M.W * 2);
         A.meadow(g, t, 300); g.fillStyle = C.grass2; g.fillRect(-M.W, M.H - 1, M.W * 3, 200);
-        const dusk = M.clamp(t / 2, 0, 1) * (next || n === 1 ? 1 : 0.2);
+        dusk = M.clamp(t / 2, 0, 1) * (next || n === 1 ? 1 : 0.2);
         g.fillStyle = `rgba(74,50,140,${0.28 * dusk})`; g.fillRect(vl - 5, -200, vr - vl + 10, 1400);
         const uy = u.y + Math.sin(t * 2.4) * 9;
         const beam = beaming ? 1 : next && gap < 0.6 && t > START - 0.3 ? 0.75 : n === 1 && t > 1.5 && t < end - 1.3 ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
@@ -165,7 +165,9 @@
           if (Math.random() < dt * 4) fx.burst(M.rnd(200, 1400), M.rnd(150, 450), { n: 22 });
         }
         if (t > end + 3.2 && !over) { over = true; finish({ winner: order[0] }); }
-      });
+      }, { rand(g, x0, x1, t) { // dieselbe Wiese aus Sicht der Kamera
+        g.save(); kam.anwenden(g); const { x, z } = kam.cam, a = Math.min(-1, x + (x0 - 805) / z), b = x + (x1 - 795) / z; A.meadow(g, t, 300, a, b); g.fillStyle = C.grass2; g.fillRect(a, M.H - 1, b - a, 200); g.fillStyle = `rgba(74,50,140,${0.28 * dusk})`; g.fillRect(a, -200, b - a, 1400); g.restore();
+      } });
       return { stop: () => { kam.stop(); scene.stop(); }, kam, shown: () => { const a = cows.filter((c) => !c.gone); return a.length === 1 ? a[0].p : null; }, info: () => ({ seconds: end }) };
     },
   });

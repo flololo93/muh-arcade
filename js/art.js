@@ -73,12 +73,18 @@
     }
     g.translate(42, -68 + (w == null ? Math.sin((o.t || 0) * 2 + seed) * 1.5 : 0));
     if (o.bell) { blob(g, -6, 27, 8, 8, o.bell, 3); blob(g, -6, 33, 2.5, 2.5, C.ink); }
-    A.cowHead(g, 0, 0, 56, { mood: o.mood, spots, blink: ((o.t || 0) + seed * 1.7) % 4 < 0.12 });
+    A.cowHead(g, 0, 0, 56, { mood: o.mood, spots, aluna: o.aluna, blink: ((o.t || 0) + seed * 1.7) % 4 < 0.12 });
     g.restore();
   };
 
   /* Kuhkopf von vorn, Mitte (x,y), size = Höhe. o: {mood, spots, blink, tilt} */
+  const kopf = new Image(); kopf.src = 'img/kopf.webp';
   A.cowHead = (g, x, y, size = 100, o = {}) => {
+    if (o.aluna && M.kopf && kopf.complete && kopf.naturalWidth) { // in manchen Runden trägt Alunas Kuh ein anderes Gesicht
+      const s = size / 100, l = 4.5 / Math.max(0.45, s) * 0.62 + 1.5; g.save(); g.translate(x, y); g.rotate((o.tilt || 0) + (o.mood === 'dizzy' ? 0.3 : 0)); g.scale(s, s);
+      for (const d of [-1, 1]) { blob(g, d * 24, -50, 8, 15, '#ffe9b0', l, d * 0.45); blob(g, d * 52, -26, 21, 12, C.milk, l, d * 0.35); blob(g, d * 53, -25, 12, 6.5, C.pink, 0, d * 0.35); }
+      g.drawImage(kopf, -55.8, -53.8, 111.6, 96.4); g.restore(); return;
+    }
     const s = size / 100, L = 4.5 / Math.max(0.45, s) * 0.62 + 1.5;
     g.save(); g.translate(x, y); g.rotate(o.tilt || 0); g.scale(s, s);
     for (const d of [-1, 1]) {
@@ -131,18 +137,19 @@
   };
 
   /* Wiese mit Himmel, Sonne, Hügeln und Zaun. horizon = Höhe des Horizonts. */
-  A.meadow = (g, t = 0, horizon = 300) => {
-    const W = M.W, H = M.H;
+  // x0 und x1: So weit reicht die Wiese, wenn sie über das Spielbild hinausgeht
+  A.meadow = (g, t = 0, horizon = 300, x0 = 0, x1 = M.W) => {
+    const W = M.W, H = M.H, weit = x0 < 0; if (g.canvas && g.canvas.classList.contains('scene')) g.canvas.wiese = [t, horizon];
     let gr = g.createLinearGradient(0, 0, 0, horizon); gr.addColorStop(0, C.sky); gr.addColorStop(1, C.sky2);
-    g.fillStyle = gr; g.fillRect(0, 0, W, horizon + 40);
+    g.fillStyle = gr; g.fillRect(x0, 0, x1 - x0, horizon + 40);
     blob(g, 1420, 95, 62, 62, 'rgba(255,216,77,.35)'); blob(g, 1420, 95, 46, 46, C.sun);
-    for (let i = 0; i < 4; i++) A.cloud(g, ((i * 470 + t * (6 + i * 2)) % (W + 300)) - 150, 60 + (i * 53) % 110, 0.7 + (i % 3) * 0.25);
-    for (let i = 0; i < 5; i++) blob(g, i * 420 - 40, horizon + 50, 330, 95 + (i % 2) * 30, i % 2 ? '#a9e694' : '#9be086');
+    for (let i = 0; i < 4; i++) for (const d of weit ? [-W - 300, 0, W + 300] : [0]) A.cloud(g, ((i * 470 + t * (6 + i * 2)) % (W + 300)) - 150 + d, 60 + (i * 53) % 110, 0.7 + (i % 3) * 0.25);
+    for (let i = weit ? Math.floor(x0 / 420) : 0; i < (weit ? Math.ceil(x1 / 420) + 1 : 5); i++) blob(g, i * 420 - 40, horizon + 50, 330, 95 + (i & 1) * 30, i % 2 ? '#a9e694' : '#9be086');
     gr = g.createLinearGradient(0, horizon, 0, H); gr.addColorStop(0, C.grass); gr.addColorStop(1, C.grass2);
-    g.fillStyle = gr; g.fillRect(0, horizon + 28, W, H);
-    const r = M.seeded('wiese');
+    g.fillStyle = gr; g.fillRect(x0, horizon + 28, x1 - x0, H);
+    const r = M.seeded(weit ? 'rand' : 'wiese');
     for (let i = 0; i < 70; i++) {
-      const x = r() * W, y = horizon + 50 + r() * (H - horizon - 60), k = 0.6 + (y - horizon) / (H - horizon) * 0.7;
+      const q = r(), x = weit ? (q < 0.5 ? -12 - q * 1400 : W + 12 + (q - 0.5) * 1400) : q * W, y = horizon + 50 + r() * (H - horizon - 60), k = 0.6 + (y - horizon) / (H - horizon) * 0.7;
       if (i % 4 === 0) { for (let p = 0; p < 5; p++) blob(g, x + Math.cos(p * TAU / 5) * 6 * k, y + Math.sin(p * TAU / 5) * 6 * k, 4 * k, 4 * k, ['#fff', '#ffc1d6', '#fff0a8'][i % 3]); blob(g, x, y, 3.4 * k, 3.4 * k, C.mango); }
       else { g.strokeStyle = 'rgba(63,157,87,.45)'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(x - 6 * k, y - 9 * k); g.lineTo(x, y); g.lineTo(x + 6 * k, y - 9 * k); g.stroke(); }
     }

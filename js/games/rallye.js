@@ -127,7 +127,7 @@
     g.save(); g.translate(x, y); g.rotate(o.tilt || 0);
     A.blob(g, 0, 38, 74, 11, 'rgba(74,44,77,.22)');
     const b = o.ride ? Math.sin(t * 22) * 1.5 : 0;
-    A.cowHead(g, 14, -42 + b, 78, { mood: o.mood, blink: t % 3.4 < 0.12 });
+    A.cowHead(g, 14, -42 + b, 78, { mood: o.mood, aluna: true, blink: t % 3.4 < 0.12 });
     A.box(g, -62, -8 + b, 122, 36, 14, o.schild ? C.mint : C.rose, 4.5);
     A.box(g, -46, 0 + b, 64, 12, 6, 'rgba(255,255,255,.45)');
     A.blob(g, 58, 8 + b, 8, 8, C.sun, 3.5);
@@ -149,10 +149,10 @@
     g.fillStyle = C.ink; g.fillRect(0, TOP - 14, M.W, 5); g.fillRect(0, TOP + LH * LANES + 9, M.W, 5);
   };
   const mod = (a, n) => ((a % n) + n) % n;
-  const scenery = (g, off, t) => {
+  const scenery = (g, off, t, dx = 0) => { // dx: Verschiebung, wenn die Landschaft neben dem Spielbild weitergeht
     let gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, C.sky); gr.addColorStop(1, C.sky2);
     g.fillStyle = gr; g.fillRect(0, 0, M.W, 320);
-    for (let i = 0; i < 4; i++) A.cloud(g, mod(i * 480 - off * 0.04, 1900) - 150, 165 + (i * 37) % 50, 0.6 + (i % 3) * 0.2);
+    for (let i = 0; i < 4; i++) for (const d of dx ? [-1900, 0, 1900] : [0]) A.cloud(g, mod(i * 480 - off * 0.04, 1900) - 150 - dx + d, 165 + (i * 37) % 50, 0.6 + (i % 3) * 0.2);
     for (let i = 0; i < 6; i++) A.blob(g, mod(i * 400 - off * 0.15, 2400) - 400, 300, 290, 60 + (i % 2) * 28, i % 2 ? '#a9e694' : '#9be086');
     g.fillStyle = C.grass; g.fillRect(0, 262, M.W, 60);
     g.fillStyle = C.grass2; g.fillRect(0, TOP + LH * LANES + 14, M.W, 100);
@@ -402,7 +402,7 @@
           if (r === rows) { g.fillStyle = C.rose; g.fillRect(mx(r), Y + 6, 7, H - 12); }
         }
         for (const n of nebel) { const a = Math.max(X + 50, mx(n.r - 0.45)), b = Math.min(X + W - 8, mx(n.r - 0.45 + NEBEL)); if (b > a) A.box(g, a, Y + 6, b - a, H - 12, 12, 'rgba(140,155,190,.4)'); }
-        A.cowHead(g, X + 32, Y + 14 + (y - laneY(0)) / LH * 19, 28, {});
+        A.cowHead(g, X + 32, Y + 14 + (y - laneY(0)) / LH * 19, 28, { aluna: true });
         A.label(g, 'Hier baut der Chat', Math.min(hx + 12, X + W - 205), Y + H + 20, 23, '#137a66', '#fff', 'left');
         if (noticeT > 0 && !over) A.label(g, notice, X + 8, Y + H + 20, 22, C.ink, '#fff', 'left');
         // Herzen und Fortschritt
@@ -423,7 +423,7 @@
         else if (time < 0.9) A.label(g, 'Los!', 800, 540, 170, C.sun, C.ink);
       };
 
-      const scene = M.scene(stage, (g, dt, t) => { update(dt); draw(g, dt, t); });
+      const scene = M.scene(stage, (g, dt, t) => { update(dt); draw(g, dt, t); }, { rand(g, x0, x1, t) { for (const d of [-M.W, M.W]) { g.save(); g.translate(d, 0); scenery(g, pos, t, d); road(g, pos + d); g.restore(); } } });
 
       const chat = (m) => {
         const hit = /^(heu|matsch|huhn|shaker|eis|stier|ufo|nebel)([1-5])?$/.exec(m.cmd);
@@ -472,6 +472,7 @@
         autopilot,
         chat,
         demo: () => { const z = Math.random(); return z < 0.06 ? '!nebel' : (z < 0.16 ? '!shaker ' : '!' + M.pick(['heu', 'matsch', 'huhn', 'eis', 'stier', 'ufo']) + ' ') + (1 + M.randInt(LANES)); },
+        ereignisse: { bereit: () => time > 1 && !over, dunkel: () => [CARX + 110, y - 20, 330], zeitlupe() {} },
         stop() { scene.stop(); window.removeEventListener('keydown', key); M.rallye.run = null; },
       };
     },

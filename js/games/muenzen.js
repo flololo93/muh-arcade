@@ -99,6 +99,7 @@
           if (lv && !luft && muenzen.filter((q) => q.p && Math.abs(q.x - bx) < 125 && q.y > KANTE - 60).length > 2) pusten();
         },
         demo: () => '!wurf',
+        ereignisse: { bereit: () => start <= 0 && !fertig, zeitlupe() {} },
         stop() { scene.stop(); },
       };
     },

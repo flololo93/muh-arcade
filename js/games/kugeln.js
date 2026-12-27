@@ -214,6 +214,14 @@
     for (let p = 0; p < 6; p++) A.blob(g, x + Math.cos(p * TAU / 6) * r * 0.62, y + Math.sin(p * TAU / 6) * r * 0.62, r * 0.42, r * 0.42, col, 3);
     A.blob(g, x, y, r * 0.62, r * 0.62, col); A.blob(g, x, y, r * 0.4, r * 0.4, C.sun, 3);
   };
+  // Was immer gleich aussieht, wird nur einmal gemalt und danach als fertiges Bild gezeigt
+  const fertige = new Map();
+  const stempel = (g, name, x, y, w, h, male) => {
+    let c = fertige.get(name);
+    if (!c) { c = M.el('canvas', { width: Math.ceil(w * 2), height: Math.ceil(h * 2) }); const q = c.getContext('2d'); q.scale(2, 2); q.translate(w / 2, h / 2); q.lineJoin = q.lineCap = 'round'; male(q); fertige.set(name, c); }
+    g.drawImage(c, x - w / 2, y - h / 2, w, h);
+  };
+  const blume = (g, x, y, r, col) => { const w = r * 2.3 + 10; stempel(g, 'blume' + r + col, x, y, w, w, (q) => flower(q, 0, 0, r, col)); };
   const drawCourse = (g, K, top, bot, t) => {
     const vis = (y, p = 130) => y > top - p && y < bot + p;
     A.box(g, 0, top - 30, CW, bot - top + 60, 0, '#a9ea93');
@@ -230,9 +238,9 @@
       g.strokeStyle = C.wood2; g.lineWidth = 2; g.beginPath(); g.moveTo(o.x1, o.y1 + 2); g.lineTo(o.x2, o.y2 + 2); g.stroke();
     }
     for (const o of K.pegs) if (vis(o.y)) {
-      if (o.kind === 'daisy') flower(g, o.x, o.y, o.r + 3, PASTEL[o.c]);
+      if (o.kind === 'daisy') blume(g, o.x, o.y, o.r + 3, PASTEL[o.c]);
       else if (o.kind === 'can') { A.blob(g, o.x, o.y, o.r, o.r, '#dfeaf5', 5); A.cowHead(g, o.x, o.y, 78, { mood: 'happy' }); }
-      else flower(g, o.x, o.y, o.r + 5, [C.pink, '#c9a5ff', '#8fe9d5'][o.c || 0]);
+      else blume(g, o.x, o.y, o.r + 5, [C.pink, '#c9a5ff', '#8fe9d5'][o.c || 0]);
     }
     for (const o of K.spins) if (vis(o.y)) {
       g.save(); g.translate(o.x, o.y); g.rotate(o.p + o.w * t);
@@ -247,8 +255,10 @@
       const k = o.open == null ? 0 : M.clamp((t - o.open) * 4, 0, 1);
       for (const d of [0, 1]) {
         g.save(); g.translate(d ? CW : 0, o.y); g.rotate((d ? -1 : 1) * k * 1.35); g.scale(d ? -1 : 1, 1);
-        A.box(g, 0, -9, 500, 8, 3, C.milk, 3); A.box(g, 0, 7, 500, 8, 3, C.milk, 3);
-        for (let i = 0; i < 9; i++) A.box(g, 20 + i * 57, -14, 13, 36, 4, C.milk, 3);
+        stempel(g, 'zaun', 250, 4, 520, 50, (q) => {
+          q.translate(-250, -4); A.box(q, 0, -9, 500, 8, 3, C.milk, 3); A.box(q, 0, 7, 500, 8, 3, C.milk, 3);
+          for (let i = 0; i < 9; i++) A.box(q, 20 + i * 57, -14, 13, 36, 4, C.milk, 3);
+        });
         g.restore();
       }
     }
@@ -296,18 +306,22 @@
         liste: () => order.map((p, k) => ({ id: owner ? race.rank[k] : p.id, name: p.name, info: k >= MAX ? (phase === 'race' ? `${p.name} ist in der Vorrunde ausgeschieden` : 'Die Vorrunde läuft noch') : null })),
         schritt: (i, r) => { if (phase !== 'race' || !ranks.length) return null; const k = i == null ? (r > 0 ? -1 : 0) : ranks.indexOf(i); return ranks[(k + r + n) % n]; },
       });
+      // Alle Kugeln liegen auf einem gemeinsamen Bild und werden schon im Vorspann nach und nach gemalt
+      const blatt = M.el('canvas', { width: 20 * 100, height: Math.ceil(n / 20) * 100 }), bg = blatt.getContext('2d'); let gemalt = 0, platz = null;
+      const malen = () => { const i = gemalt++; bg.drawImage(sprite(field[i].color, i), i % 20 * 100 + 2, Math.floor(i / 20) * 100 + 2); };
+      const kugel = (g, i, x, y, s) => { const k = platz[i]; g.drawImage(sprites, k % 20 * 100 + 2, Math.floor(k / 20) * 100 + 2, 96, 96, x, y, s, s); };
       const lastX = new Float32Array(n), spin = new Float32Array(n);
 
       const scene = M.scene(stage, (g, dt, t) => {
         let f0 = race.frames[0], f1 = f0, mix = 0;
         if (phase === 'intro') {
-          race.work(12);
+          race.work(12); for (let i = 0; i < 4 && gemalt < n; i++) malen();
           const left = Math.ceil(intro - t);
           if (left !== lastTick && left > 0 && left <= 3) { lastTick = left; M.sfx.tick(); }
           if (t > intro && race.ready) {
             // Jetzt erst treffen Namen und Kugeln aufeinander: Platz k gehört order[k]
             owner = []; race.rank.forEach((ball, k) => { owner[ball] = field[k]; });
-            sprites = owner.map((p, i) => sprite(p.color, i));
+            while (gemalt < n) malen(); sprites = blatt; platz = owner.map((p) => field.indexOf(p));
             for (let i = 0; i < n; i++) lastX[i] = race.frames[0][i * 2];
             phase = 'race'; M.sfx.muh();
             // Schon vor dem Start gesucht? Dann ab jetzt verfolgen
@@ -341,14 +355,14 @@
         // Umgebung
         g.fillStyle = C.grass2; g.fillRect(0, 0, M.W, M.H);
         g.save(); kam.anwenden(g);
-        for (let y = Math.floor(top / 48) * 48; y < bot + 40; y += 48) for (const bx of [-24, CW + 24]) A.blob(g, bx, y, 34, 30, (y / 48) % 2 ? C.leaf : '#55b36b');
+        for (let y = Math.floor(top / 48) * 48; y < bot + 40; y += 48) for (const bx of [-24, CW + 24]) { const q = (y / 48) % 2 ? C.leaf : '#55b36b'; stempel(g, 'hecke' + q, bx, y, 76, 68, (b) => A.blob(b, 0, 0, 34, 30, q)); }
         g.save(); g.beginPath(); g.rect(-5, top - 10, CW + 10, bot - top + 20); g.clip();
         drawCourse(g, K, top, bot, phase === 'race' ? rt : 0);
         if (phase === 'race') {
           for (let i = 0; i < n; i++) {
             const x = px(i), y = py(i); spin[i] += (x - lastX[i]) / rad * 0.7; lastX[i] = x;
             if (y < top - 60 || y > bot + 60) continue;
-            g.save(); g.translate(x, y); g.rotate(spin[i]); g.drawImage(sprites[i], -br - 1.5, -br - 1.5, br * 2 + 3, br * 2 + 3); g.restore();
+            g.save(); g.translate(x, y); g.rotate(spin[i]); kugel(g, i, -br - 1.5, -br - 1.5, br * 2 + 3); g.restore(); M.gesicht(g, players[i], x, y, br * 1.5);
           }
           if (big != null) {
             const x = px(big), y = py(big), r = br + (9 + Math.sin(t * 7) * 3) / cam.z;
@@ -392,11 +406,11 @@
           zeilen.forEach((i, k) => {
             const y = ly + 62 + k * 40, me = i === big, rk = me ? mine : k;
             if (me || !k) A.box(g, lx + 8, y - 19, lw - 16, 38, 13, me ? C.pink : C.sun);
-            A.label(g, String(rk + 1), lx + 34, y, 22, C.ink, null); g.drawImage(sprites[i], lx + 58, y - 15, 30, 30);
+            A.label(g, String(rk + 1), lx + 34, y, 22, C.ink, null); kugel(g, i, lx + 58, y - 15, 30);
             A.label(g, M.nm(owner[i], short(owner[i].name, 17)), lx + 96, y, 21, C.ink, me || !k ? '#fff' : null, 'left');
           });
           if (big != null && !won) {
-            A.box(g, 480, 60, 650, 66, 26, C.pink, 5); g.drawImage(sprites[big], 494, 70, 46, 46);
+            A.box(g, 480, 60, 650, 66, 26, C.pink, 5); kugel(g, big, 494, 70, 46);
             const nm = short(owner[big].name, 22); A.label(g, M.nm(owner[big], nm), 556, 94, Math.min(38, 640 / nm.length), C.ink, '#fff', 'left'); A.label(g, 'Platz ' + (mine + 1), 1108, 94, 32, '#c92f66', '#fff', 'right');
           }
         }
@@ -423,7 +437,7 @@
         if (won) M.platz23(g, [1, 2].map((k) => (k < n && (k < crossed.length || zuEnde) ? owner[race.rank[k]].name : null)), 234);
         if (zuEnde && !fertig) fertig = t;
         if (won && fertig && t > won + 2.8 && t > fertig + 0.8 && !over) { over = true; finish({ winner: order[0] }); }
-      });
+      }, { rand(g, x0, x1) { g.fillStyle = C.grass2; g.fillRect(x0, 0, x1 - x0, 900); if (phase === 'intro') { g.fillStyle = 'rgba(74,44,77,.45)'; g.fillRect(x0, 0, x1 - x0, 900); } } });
       return {
         stop: () => { kam.stop(); scene.stop(); }, kam,
         // für Tests: wer hat im Bild gewonnen, und wie lange lief das Rennen

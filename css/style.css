@@ -65,6 +65,7 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 .log { margin-top: 16px; text-align: left; font-size: 15px; }
 
 .stage { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; display: grid; place-items: center; background: #3a2140; }
+.stage { isolation: isolate; } .rand { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .scene { grid-area: 1 / 1; display: block; touch-action: none; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(74, 44, 77, .55); padding: 16px; overflow: auto; animation: in .3s; z-index: 20; }
 .panel { background: var(--milk); border: 5px solid var(--ink); border-radius: 34px; padding: 30px clamp(20px, 4vw, 54px); text-align: center; max-width: 900px; max-height: 100%; overflow: auto; }
@@ -174,7 +175,7 @@ button.big:active:not(:disabled) { box-shadow: 0 2px 0 var(--ink); transform: tr
 /* Sticker */
 .sticker { pointer-events: none; width: 58px; height: auto; } .sticker.fest { position: absolute; }
 .num, .go { position: relative; } .num .fest { right: 4px; top: 50%; translate: 0 -50%; } .go .fest { right: 4px; top: 50%; translate: 0 -50%; } .shelf > .fest { right: 150px; top: -2px; width: 64px; }
-.sticker.mit { position: absolute; left: 0; top: 0; z-index: 5; transition: opacity .2s; }
+.sticker.mit { position: absolute; left: 0; top: 0; z-index: 3; }
 
 /* Chat mitlesen */
 .mitlesen { position: fixed; left: 5px; bottom: 4px; z-index: 30; font-size: 13px; }

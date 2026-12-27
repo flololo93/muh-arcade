@@ -47,7 +47,7 @@
         const best = Math.max(0, ...kuehe.filter((k) => k.steht).map((k) => k.d)); if (best > 0 && best > links) { g.strokeStyle = C.rose; g.lineWidth = 5; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(best + 26, -92); g.lineTo(best + 26, 56); g.stroke(); g.setLineDash([]); }
         if (z > 0) for (const k of kuehe.filter((q) => q.x > links - 60 && q.x < rechts + 60).sort((a, b) => a.spur - b.spur).slice(-260)) {
           const y = 22 + k.spur * 20 - k.y; if (k.y > 30) A.blob(g, k.x, 24 + k.spur * 20, 24, 6, 'rgba(74,44,77,.18)'); if (k.staub) for (let i = 0; i < 3; i++) A.blob(g, k.x - 22 + i * 20 - (0.5 - k.staub) * 60, 24 + k.spur * 20, 12 * k.staub * 2, 8 * k.staub * 2, 'rgba(255,255,255,.8)');
-          g.save(); g.translate(k.x, y - 26); g.rotate(k.dreh); g.drawImage(A.sprite(k.p.color, k.steht ? (k === kuehe[0] && t > ENDE ? 'happy' : 'normal') : 'dizzy', -1, S), -S, -S * 1.35 + 26, S * 2, S * 1.5); g.restore();
+          g.save(); g.translate(k.x, y - 26); g.rotate(k.dreh); g.drawImage(A.sprite(k.p.color, k.steht ? (k === kuehe[0] && t > ENDE ? 'happy' : 'normal') : 'dizzy', -1, S), -S, -S * 1.35 + 26, S * 2, S * 1.5); M.gesicht(g, k.p, S * 0.42, 26 - S * 0.68, S * 0.56); g.restore();
         }
         if (z > 0) { const na = []; for (const k of reihe) { if (na.length > 9) break; if (k.x < links + 300 || k.x > cam + 430) continue; const y = -44 - k.y + k.spur * 20, w = k.p.name.length * 6 + 8; if (y < -600 || na.some(([a, b, c]) => Math.abs(a - k.x) < w + c && Math.abs(b - y) < 24)) continue; na.push([k.x, y, w]); A.label(g, M.nm(k.p, kurz(k.p.name, 16)), k.x, y, k === reihe[0] ? 27 : 20); } }
         g.restore();

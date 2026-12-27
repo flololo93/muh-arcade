@@ -18,11 +18,11 @@
     start({ stage, players, opts, finish }) {
       const DAUER = +opts.dauer || 90, lahm = LAHM[opts.level] || 1;
       const quote = QUOTE[opts.level] || 75, namen = new Map(players.map((p) => [p.id, p])), will = new Map(), dran = new Map(), fx = M.particles(), diebe = new Map(), beulen = new Map(), pops = [];
-      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0, seite = 0, gezeigt = false;
+      const kuh = Array(9).fill(null); let rest = DAUER, start = 3.5, naechste = 0, a = 0, c = 0, schlag = 0, hx = 805, hy = 500, ruhe = 0, babyIn = 9, ende = 0, fertig = false, jetzt = 0, seite = 0, gezeigt = false, mini = 0;
       const plus = (map, p) => map.set(p.id, (map.get(p.id) || 0) + 1), top = (map) => [...map].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id, k]) => `${namen.get(id).name} (${k})`);
       const hau = (x, y) => {
         hx = x; hy = y; if (M.paused || start > 0 || ende || ruhe > 0) return; schlag = 0.22;
-        const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < 92 && y > l.y - 135 && y < l.y + 34);
+        const i = LOCH.findIndex((l, j) => kuh[j] && !kuh[j].aus && kuh[j].t > 0.08 && Math.abs(l.x - x) < (mini ? 58 : 92) && y > l.y - (mini ? 100 : 135) && y < l.y + 34);
         if (i < 0) { ruhe = 0.32; M.sfx.tick(); return; }
         const k = kuh[i]; k.aus = 0.55; ruhe = 0.12; fx.burst(LOCH[i].x, LOCH[i].y - 90, { n: 18, speed: 240 });
         if (k.p) { a++; plus(beulen, k.p); M.sfx.plop(); if (!gezeigt && M.ei(30)) { gezeigt = true; seite = 5.4; } pops.push({ s: 'Bonk!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 0.8, c: C.rose }); } else { c++; M.sfx.bad(); pops.push({ s: 'Nicht das Baby!', x: LOCH[i].x, y: LOCH[i].y - 140, l: 1.6, c: C.berry }); }
@@ -30,7 +30,7 @@
       const scene = M.scene(stage, (g, dt, t) => {
         if (start > 0) start -= dt; else if (!ende) { rest -= dt; jetzt += dt; if (rest <= 0) ende = 1.6; }
         if (ende && (ende -= dt) <= 0 && !fertig) { fertig = true; const pro = a + c ? Math.floor(a / (a + c) * 100) : 0, win = a + c > 0 && pro >= quote; finish({ win, title: win ? 'Die Möhren sind sicher!' : 'Alle Möhren geklaut!', text: `Aluna hat ${pro} % erwischt, nötig waren ${quote} %.`, lists: [{ title: 'Möhrendiebe', names: top(diebe) }, { title: 'Meiste Beulen', names: top(beulen) }] }); }
-        ruhe = Math.max(0, ruhe - dt); schlag = Math.max(0, schlag - dt);
+        mini = Math.max(0, mini - dt); ruhe = Math.max(0, ruhe - dt); schlag = Math.max(0, schlag - dt);
         // Höchstens alle paar Zehntel eine neue Kuh, egal wie viele mitspielen. Wer länger nicht dran war, kommt zuerst.
         if (start <= 0 && !ende && (naechste -= dt) <= 0) {
           const f = 1 - rest / DAUER; naechste = M.lerp(...TAKT, f) * lahm; babyIn -= 1; const frei = kuh.map((k, i) => (k ? -1 : i)).filter((i) => i >= 0);
@@ -42,8 +42,8 @@
           const l = LOCH[i], k = kuh[i]; loch(g, l);
           if (k) {
             if (k.aus) k.aus -= dt; else k.t += dt; const u = k.t / (M.lerp(...OBEN, 1 - rest / DAUER) * lahm), hoch = k.aus ? 0.72 : M.clamp(Math.min(u / 0.16, (1 - u) / 0.14), 0, 1);
-            g.save(); g.beginPath(); g.rect(l.x - 130, l.y - 220, 260, 220); g.ellipse(l.x, l.y, 90, 28, 0, 0, Math.PI); g.clip(); const y = l.y + 70 - hoch * 118;
-            if (k.p) { A.cowHead(g, l.x, y, 118, { mood: k.aus ? 'dizzy' : 'happy', spots: k.p.color }); A.blob(g, l.x + 40, y - 48, 9, 9, k.p.color, 3); if (!k.aus) moehre(g, l.x + 62, y + 22, 30, 0.7); } else { A.cowHead(g, l.x, y + 14, 88, { mood: k.aus ? 'sad' : 'happy' }); g.beginPath(); g.arc(l.x, y - 6, 38, Math.PI, 0); g.closePath(); g.fillStyle = C.sun; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); }
+            g.save(); g.beginPath(); g.rect(l.x - 130, l.y - 220, 260, 220); g.ellipse(l.x, l.y, 90, 28, 0, 0, Math.PI); g.clip(); const y = l.y + 70 - hoch * 118, z = mini ? 0.55 : 1;
+            if (k.p) { A.cowHead(g, l.x, y, 118 * z, { mood: k.aus ? 'dizzy' : 'happy', spots: k.p.color }); A.blob(g, l.x + 40 * z, y - 48 * z, 9 * z, 9 * z, k.p.color, 3); if (hoch > 0.7) M.gesicht(g, k.p, l.x, y - 6 * z, 82 * z); if (!k.aus) moehre(g, l.x + 62 * z, y + 22 * z, 30 * z, 0.7); } else { A.cowHead(g, l.x, y + 14, 88, { mood: k.aus ? 'sad' : 'happy' }); g.beginPath(); g.arc(l.x, y - 6, 38, Math.PI, 0); g.closePath(); g.fillStyle = C.sun; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke(); }
             g.restore(); if (hoch > 0.3) A.label(g, k.p ? M.nm(k.p) : 'Baby', l.x, l.y - 118, 23, k.p ? C.ink : C.berry);
             if (k.aus < 0 || u >= 1) { if (!k.aus && k.p && !ende) { c++; plus(diebe, k.p); pops.push({ s: '+1 Möhre', x: l.x, y: l.y - 70, l: 1, c: C.mango }); M.sfx.tick(); } kuh[i] = null; }
           }
@@ -68,6 +68,7 @@
           botAn = lv >= 0; if (!botAn || (bot.wait -= dt) > 0) return; const r = [0.55, 0.42, 0.32][lv], i = kuh.findIndex((k) => k && !k.aus && k.t > r && (k.p || Math.random() < [0.02, 0.008, 0][lv])); if (i < 0) return; bot.wait = [0.72, 0.52, 0.36][lv]; if (Math.random() < [0.65, 0.82, 0.95][lv]) hau(LOCH[i].x, LOCH[i].y - 40); else hau(LOCH[i].x + 125, LOCH[i].y);
         },
         demo: () => '!' + (1 + M.randInt(9)),
+        ereignisse: { bereit: () => start <= 0 && !ende, mini() { mini = 12; }, zeitlupe() {}, muhnami() { const farben = []; kuh.forEach((k, i) => { if (k) { farben.push(k.p ? k.p.color : C.sun); kuh[i] = null; } }); return { farben }; } },
         stop() { scene.stop(); },
       };
     },

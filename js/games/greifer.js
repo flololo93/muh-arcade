@@ -37,7 +37,7 @@
       }
       for (const q of griffe) { q.t0 = z; q.x0 = x0; q.hin = 1.1 + Math.random() * 0.5; q.ab = 1; q.zu = 0.45; q.auf = q.platz === 1 ? 2.1 : 1.3; q.weg = q.platz ? 1.2 : 0.9; q.ende = q.t0 + q.hin + q.ab + q.zu + q.auf + (q.platz ? q.weg + 1.5 : q.weg); z = q.ende; x0 = q.platz ? SCHACHT : q.tier.x; }
       const SCHLUSS = z; let fertig = false, idx = -1, gefallen = null, geklickt = '', raus = [];
-      const plueschkuh = (g, q, x, y, rot, k = 1, mood = 'normal') => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(q.dir * k, k); g.drawImage(A.sprite(q.p.color, mood, -1, S), -S, -S * 1.35, S * 2, S * 1.5); g.restore(); };
+      const plueschkuh = (g, q, x, y, rot, k = 1, mood = 'normal') => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(q.dir * k, k); g.drawImage(A.sprite(q.p.color, mood, -1, S), -S, -S * 1.35, S * 2, S * 1.5); M.gesicht(g, q.p, S * 0.42, -S * 0.68, S * 0.56); g.restore(); };
       const ton = (key, fn) => { if (geklickt !== key) { geklickt = key; fn(); } };
       const scene = M.scene(stage, (g, dt, t) => {
         const i = griffe.findIndex((q) => t < q.ende), q = i < 0 ? null : griffe[i]; if (i !== idx && i >= 0) { idx = i; gefallen = null; }

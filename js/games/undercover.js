@@ -44,7 +44,7 @@
       const klick = (x, y) => {
         if (M.paused) return;
         if (phase === 'bereit') { if (x > 620 && x < 990 && y > 560 && y < 640) { phase = 'augen'; seit = 0; uhr = -1; } return; }
-        const k = kuehe.filter((q) => !q.weg).map((q) => [Math.hypot(q.x - x, q.y - 22 - y), q]).sort((a, b) => a[0] - b[0])[0]; if (k && k[0] < 46) wirf(k[1]);
+        const k = kuehe.filter((q) => !q.weg && !q.w).map((q) => [Math.hypot(q.x - x, q.y - 22 - y), q]).sort((a, b) => a[0] - b[0])[0]; if (k && k[0] < 46) wirf(k[1]);
       };
       const scene = M.scene(stage, (g, dt, t) => {
         seit += dt;
@@ -54,7 +54,7 @@
         if (ende && (ende -= dt) <= 0 && !fertig) { fertig = true; finish({ win: sieg, title: sieg ? 'Tarnung aufgeflogen!' : fehl < 0 ? 'Aluna fängt die Falschen!' : 'Die Herde ist satt!', text: `${erwischt} von ${F} verkleideten Kühen erwischt, ${satt} wurden satt. Der Chat brauchte ${ziel()} satte Kühe.`, lists: [{ title: 'Satt geworden', names: namenSatt }, { title: 'Erwischt', names: namenErw }] }); }
         if (lebt) for (let i = plan.length - 1; i >= 0; i--) if (plan[i].um <= seit) { const p = plan.splice(i, 1)[0]; schritt(p.k, p.tun); }
         for (const k of kuehe) {
-          if (k.weg) { k.wegT += dt; continue; } k.wackel = Math.max(0, (k.wackel || 0) - dt);
+          if (k.weg) { k.wegT += dt; continue; } if (k.w) { if ((k.w.u += dt / 3) >= 1) k.w = null; continue; } k.wackel = Math.max(0, (k.wackel || 0) - dt);
           const dx = k.zx - k.x, dy = k.zy - k.y, d = Math.hypot(dx, dy); k.laeuft = d > 3 && k.frisst <= 0; if (k.laeuft) { const v = Math.min(d, 62 * dt); k.x += dx / d * v; k.y += dy / d * v; k.ph += dt * 9; }
           if (k.frisst > 0 && (k.frisst -= dt) <= 0) {
             const b = blumen.map((q) => [Math.hypot(q.x - k.x, (q.y - k.y) * 1.2), q]).sort((p, q) => p[0] - q[0])[0];
@@ -72,7 +72,7 @@
         const augen = phase === 'augen' && seit > VOR;
         for (const k of kuehe.slice().sort((p, q) => p.y - q.y)) {
           if (k.weg && k.wegT > 1) continue; const c = A.sprite(k.farbe, k.weg === 1 ? 'dizzy' : k.weg === 2 ? 'happy' : 'normal', k.laeuft ? Math.floor(k.ph) % 4 : -1, S);
-          g.save(); g.globalAlpha = k.weg ? 1 - k.wegT : 1; g.translate(k.x, k.y - (k.weg ? k.wegT * 70 : 0)); g.scale(k.dir, 1); if (k.wackel) g.rotate(Math.sin(t * 25) * 0.15); if (k.frisst > 0) { g.translate(6, 0); g.rotate(0.16 + Math.sin(t * 11) * 0.05); } g.drawImage(c, -S, -S * 1.35, S * 2, S * 1.5); g.restore();
+          g.save(); g.globalAlpha = k.weg ? 1 - k.wegT : 1; const [kx, ky] = k.w ? M.wirbel(k.w.von, [k.x, k.y], k.w.u) : [k.x, k.y]; g.translate(kx, ky - (k.weg ? k.wegT * 70 : 0)); g.scale(k.dir, 1); if (k.wackel) g.rotate(Math.sin(t * 25) * 0.15); if (k.frisst > 0) { g.translate(6, 0); g.rotate(0.16 + Math.sin(t * 11) * 0.05); } g.drawImage(c, -S, -S * 1.35, S * 2, S * 1.5); g.restore();
           if (k.frisst > 0) for (let i = 0; i < 3; i++) A.blob(g, k.x + k.dir * (34 + i * 6), k.y - 4 - ((t * 40 + i * 9) % 18), 3, 3, C.leaf);
         }
         if (augen || ende) {
@@ -106,6 +106,8 @@
           const k = von.get(u.id); if (phase !== 'spiel' || !k || k.weg) return null; if (Math.random() < 0.15) return '!' + M.pick(['links', 'rechts', 'hoch', 'runter']);
           const b = blumen.map((q) => [Math.hypot(q.x - k.x, q.y - k.y), q]).sort((p, q) => p[0] - q[0])[0]; if (b[0] < 58) return '!fressen'; const x = b[1].x - k.x, y = b[1].y - k.y; return '!' + (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'rechts' : 'links') : y > 0 ? 'runter' : 'hoch');
         },
+        // Alle Kühe landen woanders. Man sieht sie dabei fliegen, wer aufpasst, behält seine im Blick
+        ereignisse: { bereit: () => phase === 'spiel' && !ende && !lasso, kuhnado() { for (const k of kuehe) if (!k.weg) { k.w = { u: 0, von: [k.x, k.y] }; k.x = -999; } for (const k of kuehe) if (!k.weg) { [k.x, k.y] = platz(); k.zx = k.x; k.zy = k.y; k.frisst = 0; } } },
         stop() { scene.stop(); },
       };
     },

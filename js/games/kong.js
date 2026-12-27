@@ -20,8 +20,8 @@
     g.strokeStyle = C.ink; g.lineWidth = 5; g.beginPath(); g.moveTo(-22, -34); g.quadraticCurveTo(-44, -36, -40, -56); g.stroke(); A.blob(g, -40, -58, 6, 7, C.spot, 3);
     for (const d of [-1, 1]) for (const [b, c] of [[17, C.ink], [10, C.milk]]) { g.strokeStyle = c; g.lineWidth = b; g.beginPath(); g.moveTo(d * 20, -46); g.lineTo(d * 34, o.hoch ? -72 + d * Math.sin(o.hoch) * 9 : -34 - d * w * 0.6); g.stroke(); }
     A.blob(g, 0, -38, 27, 25, C.milk, 4.5); A.blob(g, -13, -48, 8, 7, C.spot); A.box(g, -18, -42, 36, 28, 9, '#3d6df2', 4); for (const d of [-1, 1]) A.blob(g, d * 11, -36, 3.5, 3.5, C.sun, 2);
-    if (o.rueck) { A.blob(g, 0, -78, 24, 24, C.milk, 4.5); A.blob(g, 8, -80, 9, 9, C.spot); } else A.cowHead(g, 2, -76, 58, { mood: o.mood });
-    if (!o.rueck) { g.fillStyle = C.ink; g.beginPath(); g.moveTo(4, -70); g.quadraticCurveTo(-8, -76, -18, -64); g.quadraticCurveTo(-8, -59, 4, -65); g.quadraticCurveTo(16, -59, 26, -64); g.quadraticCurveTo(16, -76, 4, -70); g.fill(); }
+    if (o.rueck) { A.blob(g, 0, -78, 24, 24, C.milk, 4.5); A.blob(g, 8, -80, 9, 9, C.spot); } else A.cowHead(g, 2, -76, 58, { mood: o.mood, aluna: true });
+    if (!o.rueck && !M.kopf) { g.fillStyle = C.ink; g.beginPath(); g.moveTo(4, -70); g.quadraticCurveTo(-8, -76, -18, -64); g.quadraticCurveTo(-8, -59, 4, -65); g.quadraticCurveTo(16, -59, 26, -64); g.quadraticCurveTo(16, -76, 4, -70); g.fill(); }
     g.beginPath(); g.arc(1, -92, 22, Math.PI, 0); g.closePath(); g.fillStyle = '#e8364f'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4.5; g.stroke(); if (!o.rueck) { A.box(g, 2, -96, 32, 8, 4, '#e8364f', 4); A.blob(g, 3, -103, 7, 6.5, '#fff', 2.5); }
     g.restore();
   };
@@ -173,6 +173,12 @@
           if (a.etage < 5 && Math.abs(zielX - a.x) < 10 && !a.luft) { k.add('o'); return; } k.add(h > 0 ? 'r' : 'l');
         },
         demo: () => { const r = Math.random(); return r < 0.55 ? '!fass' : r < 0.72 ? '!huhn' : '!kanne ' + (1 + M.randInt(7)); },
+        ereignisse: {
+          bereit: () => start <= 0 && !ende && !jubel, zeitlupe() {}, dunkel: () => [a.x, a.y - 30, 200],
+          muhnami() { const farben = dinge.map((d) => d.p.color); dinge.length = 0; return { farben }; },
+          // Alles purzelt herunter, Aluna fällt eine Etage tiefer
+          beben() { for (const d of dinge) fx.burst(d.x, d.y - 15, { n: 10 }); dinge.length = 0; if (a.leiter || a.etage > 0) { a.leiter = null; a.luft = true; a.vy = 60; a.y += 8; } },
+        },
         stop() { scene.stop(); removeEventListener('keydown', runter); removeEventListener('keyup', hoch); removeEventListener('blur', weg); },
       };
     },

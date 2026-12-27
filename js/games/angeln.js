@@ -20,7 +20,7 @@
     A.box(g, -34, -74, 68, 76, 26, C.rose, 5);
     g.save(); g.beginPath(); g.roundRect(-32, -72, 64, 72, 24); g.clip(); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) g.fillRect(-40, -56 + i * 18, 80, 7); g.restore();
     A.blob(g, 27, -48, 12, 10, C.milk, 4);
-    A.cowHead(g, 0, -112, 88, { mood: o.mood, blink: o.t % 3.7 < 0.12, tilt: Math.sin(o.t * 1.6) * 0.05 });
+    A.cowHead(g, 0, -112, 88, { mood: o.mood, aluna: true, blink: o.t % 3.7 < 0.12, tilt: Math.sin(o.t * 1.6) * 0.05 });
     // Strohhut
     A.blob(g, 0, -150, 48, 11, C.sun, 4); g.beginPath(); g.ellipse(0, -153, 27, 24, 0, Math.PI, TAU); g.closePath(); g.fillStyle = C.sun; g.fill(); g.stroke();
     g.strokeStyle = C.rose; g.lineWidth = 6; g.beginPath(); g.moveTo(-25, -157); g.quadraticCurveTo(0, -151, 25, -157); g.stroke();
@@ -37,15 +37,16 @@
     g.lineWidth = 9; g.strokeStyle = c; g.stroke();
   };
 
+  const WEIT = 700; // so weit reicht der See links und rechts über das Spielbild hinaus
   const backdrop = () => {
-    const c = M.el('canvas', { width: M.W, height: M.H }), g = c.getContext('2d');
-    A.meadow(g, 12, 120);
+    const c = M.el('canvas', { width: M.W + 2 * WEIT, height: M.H }), g = c.getContext('2d'); g.translate(WEIT, 0);
+    A.meadow(g, 12, 120, -WEIT, M.W + WEIT); g.save(); g.beginPath(); g.rect(0, 0, M.W, M.H); g.clip(); A.meadow(g, 12, 120); g.restore();
     const gr = g.createLinearGradient(0, SURF, 0, M.H);
     gr.addColorStop(0, '#6fd9f2'); gr.addColorStop(0.55, '#3fb0e0'); gr.addColorStop(1, '#3a7fc4');
-    g.fillStyle = gr; g.fillRect(0, SURF, M.W, M.H);
+    g.fillStyle = gr; g.fillRect(-WEIT, SURF, M.W + 2 * WEIT, M.H);
     g.fillStyle = 'rgba(255,255,255,.1)';
-    for (let i = 0; i < 6; i++) { const x = 60 + i * 290; g.beginPath(); g.moveTo(x, SURF); g.lineTo(x + 80, SURF); g.lineTo(x - 60, M.H); g.lineTo(x - 210, M.H); g.fill(); }
-    g.beginPath(); g.moveTo(0, FLOOR); for (let x = 0; x <= M.W; x += 100) g.quadraticCurveTo(x + 50, FLOOR - 22 + (x % 300) / 12, x + 100, FLOOR); g.lineTo(M.W, M.H); g.lineTo(0, M.H); g.closePath();
+    for (let i = -3; i < 9; i++) { const x = 60 + i * 290; g.beginPath(); g.moveTo(x, SURF); g.lineTo(x + 80, SURF); g.lineTo(x - 60, M.H); g.lineTo(x - 210, M.H); g.fill(); }
+    g.beginPath(); g.moveTo(-WEIT - 100, FLOOR); for (let x = -WEIT - 100; x <= M.W + WEIT; x += 100) g.quadraticCurveTo(x + 50, FLOOR - 22 + ((x + 900) % 300) / 12, x + 100, FLOOR); g.lineTo(M.W + WEIT + 100, M.H + 20); g.lineTo(-WEIT - 100, M.H + 20); g.closePath();
     g.fillStyle = '#ffe3a3'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
     return c;
   };
@@ -91,7 +92,7 @@
       const byId = new Map(fish.map((f) => [f.p.id, f]));
       const hook = { x: 800, y: TOP, state: 'oben', bait: bites, load: [] };
       const flying = [], feed = [], pops = [];
-      let bx = 800, lean = 0, caught = 0, left = dauer(n), count = 3.99, mood = 'normal', moodT = 0, turbo = 0, shake = null, nextShake = 14, end = 0, done = false, tickAt = 11, warned = false;
+      let bx = 800, lean = 0, caught = 0, left = dauer(n), count = 3.99, mood = 'normal', moodT = 0, turbo = 0, shake = null, nextShake = 14, end = 0, done = false, tickAt = 11, warned = false, mini = 0;
 
       const say = (text, color) => { feed.unshift({ text, color, life: 5 }); feed.length = Math.min(feed.length, 5); };
       const pop = (text, x, y, color = C.rose, s = 34) => { if (s < 40 && pops.some((p) => p.life > 0.7 && Math.hypot(p.x - x, p.y - y) < 110)) return; pops.push({ text, x, y, color, s, life: 1.3 }); if (pops.length > 14) pops.shift(); };
@@ -145,7 +146,7 @@
       };
 
       const update = (dt, t, mouse) => {
-        clock += dt;
+        clock += dt; mini = Math.max(0, mini - dt);
         for (const f of fish) if (f.state === 'frei') swim(f, dt, t);
         moodT -= dt; if (moodT < 0) mood = 'normal';
         turbo = Math.max(0, turbo - dt);
@@ -164,7 +165,7 @@
         if (hook.state === 'ab') { hook.y += 470 * dt; if (!mouse.down || over || hook.y >= FLOOR - 40) { hook.y = Math.min(hook.y, FLOOR - 40); hook.state = 'auf'; } }
         if (hook.state === 'auf') {
           hook.y -= (turbo ? 640 : 430) * (1 - 0.3 * hook.load.length / cap) * dt;
-          const limit = turbo ? cap * 2 : cap, r = reach * (turbo ? 1.4 : 1);
+          const limit = turbo ? cap * 2 : cap, r = reach * (turbo ? 1.4 : 1) * (mini ? 0.55 : 1);
           if (hook.bait) for (const f of fish) {
             if (hook.load.length >= limit) break;
             if (f.state !== 'frei' || f.blase || (f.hide && f.y > WEED - 10) || Math.hypot(f.x - hook.x, f.y - hook.y) > r) continue;
@@ -215,14 +216,15 @@
       };
       const drawFish = (g, f, t) => {
         const hooked = f.state === 'haken', hid = f.hide && f.y > WEED - 10;
-        g.globalAlpha = hid ? 0.5 : 1;
+        g.save(); if (mini) { g.translate(f.x, f.y); g.scale(0.5, 0.5); g.translate(-f.x, -f.y); }
+        g.globalAlpha = hid ? 0.5 : 1; if (!hid && !hooked) M.gesicht(g, f.p, f.x + f.dir * size * 0.2, f.y - size * 0.04, size * 0.55);
         paint(g, f.x, f.y, f.p.color, { dir: f.dir, phase: f.ph, cow: M.hash(f.p.id) % 3 === 0, mood: hooked || f.dizzy ? 'dizzy' : hid || f.loot ? 'happy' : 'normal', rot: hooked ? -f.dir * (1.1 + Math.sin(f.ph) * 0.2) : f.dash ? f.dir * f.dy * 0.6 : 0 });
         if (f.blase && !hooked) { // Schutzblase, blinkt kurz vor dem Platzen
           const r = size * (0.62 + Math.sin(t * 4 + f.ph) * 0.02);
           if (f.blase > 2 || Math.sin(t * 16) > -0.2) { g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke(); A.blob(g, f.x - r * 0.45, f.y - r * 0.5, r * 0.2, r * 0.12, '#fff', 0, -0.7); }
         }
         if (f.bite && !f.dizzy) A.label(g, '!', f.x, f.y - size * 0.55, size * 0.5, C.rose);
-        g.globalAlpha = 1;
+        g.globalAlpha = 1; g.restore();
       };
       const drawName = (g, f) => {
         A.label(g, M.nm(f.p), clamp(f.x, LI, RE), f.y + size * 0.52, n <= 12 ? 23 : n <= 40 ? 19 : 17);
@@ -230,16 +232,16 @@
 
       const scene = M.scene(stage, (g, dt, t) => {
         update(dt, t, scene.mouse);
-        g.drawImage(bg, 0, 0, M.W, M.H);
+        g.drawImage(bg, -WEIT, 0);
         for (let i = 0; i < 14; i++) { const y = FLOOR - ((t * (35 + i * 4) + i * 97) % (FLOOR - SURF - 20)); A.blob(g, 60 + i * 113 + Math.sin(t + i) * 10, y, 4 + i % 4 * 2, 4 + i % 4 * 2, 'rgba(255,255,255,.3)'); }
-        for (let i = 0; i < 20; i++) weed(g, 30 + i * 82, FLOOR + 14, 80 + (i * 37) % 50, t, '#3f9d57');
+        for (let i = -1; i < 21; i++) weed(g, 30 + i * 82, FLOOR + 14, 80 + ((i + 50) * 37) % 50, t, '#3f9d57');
         // Bojenleinen: So weit geht der Teich
         for (const x of [LI - 32, RE + 32]) {
           g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.setLineDash([10, 12]); g.beginPath(); g.moveTo(x, SURF + 20); g.lineTo(x, FLOOR); g.stroke(); g.setLineDash([]);
           const by = SURF + 16 + Math.sin(t * 2 + x) * 4; A.blob(g, x, by, 19, 19, '#fff', 4); g.beginPath(); g.arc(x, by, 17, 0, Math.PI); g.fillStyle = C.rose; g.fill(); A.blob(g, x, by, 19, 19, null, 4);
         }
         for (const f of fish) if (f.state === 'frei') drawFish(g, f, t);
-        for (let i = 0; i < 20; i++) weed(g, 70 + i * 82, FLOOR + 24, 55 + (i * 53) % 50, t + 2, '#5fc56e');
+        for (let i = -2; i < 20; i++) weed(g, 70 + i * 82, FLOOR + 24, 55 + ((i + 50) * 53) % 50, t + 2, '#5fc56e');
         if (shake) { g.globalAlpha = Math.min(1, shake.life); A.blob(g, shake.x, shake.y - 32, 58 + Math.sin(t * 5) * 5, 58 + Math.sin(t * 5) * 5, 'rgba(255,255,255,.35)'); A.shaker(g, shake.x, shake.y + Math.sin(t * 3) * 7, 84, shake.fl, Math.sin(t * 2) * 0.2); g.globalAlpha = 1; }
 
         // Schnur und Haken
@@ -280,7 +282,12 @@
           A.label(g, count >= 1 ? String(Math.floor(count)) : 'Los!', 800, 440, 170 + (count % 1) * 40, C.rose);
           A.label(g, 'Maus halten: Haken runter. Loslassen: einholen.', 805, 580, 32);
         }
-      });
+      }, { rand(g, x0, x1, t) {
+        g.drawImage(bg, -WEIT, 0);
+        for (let i = -9; i < 29; i++) weed(g, 30 + i * 82, FLOOR + 14, 80 + ((i + 50) * 37) % 50, t, '#3f9d57');
+        for (let i = -9; i < 29; i++) weed(g, 70 + i * 82, FLOOR + 24, 55 + ((i + 50) * 53) % 50, t + 2, '#5fc56e');
+        for (const [o, c] of [[0, 'rgba(255,255,255,.75)'], [9, 'rgba(111,217,242,.8)']]) { g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); for (let x = -700; x <= 2300; x += 20) g.lineTo(x, SURF + 20 + o + Math.sin(x / 45 + t * 2 + o) * 5); g.stroke(); }
+      } });
 
       /* Testmodus: spielt über dieselbe Maus wie ein Mensch und nutzt nur, was im Wasser zu sehen ist. */
       const bot = { wait: 0, aimed: false, x: 800, y: 600 };
@@ -321,6 +328,7 @@
       const DASH = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], tief: [0, 1], runter: [0, 1] };
       return {
         autopilot,
+        ereignisse: { bereit: () => count <= 0 && !end, titel: { mini: 'Mini-Fische!' }, mini() { mini = 12; }, zeitlupe() {} },
         chat(m) {
           const f = byId.get(m.user.id);
           if (!f || f.state !== 'frei' || f.dizzy || count > 0) return;

@@ -378,7 +378,7 @@
         }
         if (phase === 'intro') intro(g); else if (phase === 'urteil') verdict(g); else if (phase === 'daemmerung' && report) story(g); else bottom(g);
         parts.draw(g, dt); hud(g);
-      }, { down });
+      }, { down, rand(g, x0, x1, t) { A.meadow(g, t, 160, x0, x1); if (dark > 0.01) { g.globalAlpha = dark; g.fillStyle = 'rgba(38,26,102,.56)'; g.fillRect(x0, 0, x1 - x0, 900); g.globalAlpha = 1; } } });
 
       /* Testmodus: klickt wie ein Mensch und nutzt nur Fragezeichen und die Nächte auf der Karte der Kühe, nie c.fake. */
       const bot = { wait: 3, target: null };

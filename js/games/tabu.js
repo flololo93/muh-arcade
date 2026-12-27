@@ -36,7 +36,7 @@
       const DAUER = +opts.dauer || 180, ziel = Math.round((ZIEL[opts.level] || 6) * DAUER / 180), fx = M.particles(), now = () => performance.now() / 1000, rater = new Map();
       let phase = 'vorher', card = null, punkte = 0, weiter = WEITER, endeUm = 0, seit = 0, letztes = null, mood = 'normal', moodBis = 0, rufe = new Set(), tipps = [], botAn = false, pause = null, fertigUm = 0;
       let timeEl, standEl, tippEl, seiteEl, weiterB, holB, startB, infoEl, fensterB;
-      const sc = M.scene(stage, (g, dt, t) => { A.meadow(g, t, 330); if (now() > moodBis) mood = 'normal'; A.cow(g, 800, 760, 230, { t, seed: 4, mood, bell: C.sun }); fx.draw(g, dt); });
+      const sc = M.scene(stage, (g, dt, t) => { A.meadow(g, t, 330); if (now() > moodBis) mood = 'normal'; A.cow(g, 800, 760, 230, { t, aluna: true, seed: 4, mood, bell: C.sun }); fx.draw(g, dt); });
       const board = G.board(stage), root = board.root, show = (...k) => root.replaceChildren(...k.filter(Boolean));
       const zeigen = () => G.fenster.zeige(card && { word: card.word, tabu: card.tabu });
       const neueKarte = () => {
