@@ -132,10 +132,11 @@ window.MUH = { games: [] };
 
   /* ---------- Zeichenfläche: immer 1600x900 Einheiten, skaliert passend ---------- */
   M.W = 1600; M.H = 900;
+  M.ruck = [0, 0]; // Wackeln in Pixeln, gilt für Spielbild und Umgebung zugleich
   // frame(g, dt, t) wird pro Bild gerufen. Gibt {canvas, mouse:{x,y,down}, stop()} zurück.
   M.scene = (stage, frame, on = {}) => {
     // rand liegt hinter dem Spielbild und führt die Landschaft bis zum Fensterrand weiter
-    const canvas = M.el('canvas.scene'), rand = M.el('canvas.rand'), rg = rand.getContext('2d'); let bx = 0, by = 0, takt = 0;
+    const canvas = M.el('canvas.scene'), rand = M.el('canvas.rand'), rg = rand.getContext('2d'); let bx = 0, by = 0, takt = 0, fein = 1, ruhig = true;
     stage.append(rand, canvas);
     const g = canvas.getContext('2d');
     const mouse = { x: 800, y: 450, down: false };
@@ -145,15 +146,19 @@ window.MUH = { games: [] };
       const s = Math.min(w / M.W, h / M.H), dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.style.width = M.W * s + 'px'; canvas.style.height = M.H * s + 'px';
       canvas.width = Math.max(1, Math.round(M.W * s * dpr)); canvas.height = Math.max(1, Math.round(M.H * s * dpr));
-      scale = canvas.width / M.W; takt = 0;
+      scale = canvas.width / M.W; takt = 0; fein = dpr;
       rand.width = Math.round(w * dpr); rand.height = Math.round(h * dpr); bx = (rand.width - canvas.width) / 2; by = (rand.height - canvas.height) / 2;
     };
-    const umgebung = (t) => {
-      if ((bx < 1.5 && by < 1.5) || takt++ % 2) return;
-      const W = canvas.width, H = canvas.height, w = rand.width, h = rand.height, malen = on.rand || (canvas.wiese && on.rand !== false && ((q, x0, x1) => M.art.meadow(q, ...canvas.wiese, x0, x1)));
+    const maler = () => on.rand || (canvas.wiese && on.rand !== false && ((q, x0, x1) => M.art.meadow(q, ...canvas.wiese, x0, x1)));
+    const umgebung = (t, rx, ry) => {
+      // Wackelt das Spiel seine Wiese selbst, wackelt die Umgebung genauso mit
+      const v = on.rand ? canvas.wackeln : canvas.versatz; if (v) [rx, ry] = v;
+      const still = !rx && !ry, vorher = ruhig; ruhig = still;
+      if ((bx < 1.5 && by < 1.5) || (takt++ % 2 && still && vorher)) return;
+      const W = canvas.width, H = canvas.height, w = rand.width, h = rand.height, malen = maler();
       rg.setTransform(1, 0, 0, 1, 0, 0);
-      if (by > 1.5) { rg.drawImage(canvas, 0, 3, W, 1, 0, 0, w, by + 2); rg.drawImage(canvas, 0, H - 4, W, 1, 0, h - by - 2, w, by + 2); }
-      else if (malen) { rg.setTransform(scale, 0, 0, scale, bx, by); rg.lineJoin = rg.lineCap = 'round'; malen(rg, -bx / scale - 2, M.W + bx / scale + 2, t); }
+      if (by > 1.5) { const z = still ? 3 : Math.ceil(8 + Math.abs(ry)); rg.drawImage(canvas, 0, z, W, 1, 0, 0, w, by + 2); rg.drawImage(canvas, 0, H - z - 1, W, 1, 0, h - by - 2, w, by + 2); }
+      else if (malen) { rg.setTransform(scale, 0, 0, scale, bx + rx, by + ry); rg.lineJoin = rg.lineCap = 'round'; malen(rg, -bx / scale - 2, M.W + bx / scale + 2, t); }
       else { const x = Math.round(12 * scale); rg.drawImage(canvas, x, 0, 1, H, 0, by, bx + 2, H); rg.drawImage(canvas, W - x, 0, 1, H, w - bx - 2, by, bx + 2, H); }
     };
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
@@ -170,12 +175,14 @@ window.MUH = { games: [] };
       if (dead) return;
       raf = requestAnimationFrame(loop);
       const dt = M.paused ? 0 : Math.min(0.05, last ? Math.min(0.05, (now - last) / 1000) * (M.tempo || 1) : 0); last = now; t += dt; // M.paused: Hilfe ist offen
-      g.setTransform(scale, 0, 0, scale, 0, 0);
-      g.clearRect(0, 0, M.W, M.H);
+      const rx = M.ruck[0] * fein, ry = M.ruck[1] * fein;
+      // Beim Wackeln wird am Bildrand ein Streifen frei: Dort zeigt sich die Umgebung oder, ohne Umgebung, das vorige Bild
+      g.setTransform(1, 0, 0, 1, 0, 0); if (ruhig || (bx > 1.5 && maler())) g.clearRect(0, 0, canvas.width, canvas.height);
+      g.setTransform(scale, 0, 0, scale, rx, ry); canvas.versatz = null;
       g.lineJoin = g.lineCap = 'round';
       frame(g, dt, t);
-      if (M.nachBild) { g.setTransform(scale, 0, 0, scale, 0, 0); M.nachBild(g); }
-      umgebung(t);
+      if (M.nachBild) { g.setTransform(scale, 0, 0, scale, rx, ry); M.nachBild(g); }
+      umgebung(t, rx, ry);
     };
     raf = requestAnimationFrame(loop);
     return {

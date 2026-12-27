@@ -13,7 +13,7 @@
   const supernova = (stage, opts, aus) => {
     const d = +opts.dauer || 0; let warte = probe ? 8 : d ? Math.min(d * M.rnd(0.35, 0.55) + 4, d - 13) : M.rnd(45, 80), t = 0, letzte = 0, raf = 0, puls = 0, c = null, g = null, tot = false;
     const X = 0.5, Y = 0.36;
-    const stop = () => { tot = true; cancelAnimationFrame(raf); if (c) c.remove(); for (const s of stage.querySelectorAll('.scene')) s.style.translate = ''; };
+    const stop = () => { tot = true; cancelAnimationFrame(raf); if (c) c.remove(); M.ruck = [0, 0]; };
     const lauf = (jetzt) => {
       if (tot) return; raf = requestAnimationFrame(lauf);
       const dt = M.paused ? 0 : Math.min(0.05, letzte ? (jetzt - letzte) / 1000 : 0); letzte = jetzt;
@@ -30,7 +30,7 @@
       zacken(g, x, y, r * atmen, r * 0.5 + 5, 22, t * 0.25, Math.floor(t * 7)); g.fillStyle = '#c1121f'; g.fill(); g.strokeStyle = C.ink; g.lineWidth = Math.min(7, 2 + r * 0.05); g.stroke();
       zacken(g, x, y, r * 0.8 * atmen, r * 0.32, 18, -t * 0.4, Math.floor(t * 9) + 5); g.fillStyle = '#ff3b30'; g.fill();
       const kern = g.createRadialGradient(x, y, 0, x, y, r * 0.8); kern.addColorStop(0, '#fff3e6'); kern.addColorStop(0.35, '#ffb199'); kern.addColorStop(1, 'rgba(255,59,48,0)'); g.fillStyle = kern; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.fill();
-      if (!ruhig) { g.strokeStyle = 'rgba(255,170,150,.9)'; g.lineWidth = 1.5 + u * 3; for (let i = 0; i < 2 + u * 7; i++) blitz(g, x, y, Math.random() * 7, r * 1.1, r * (1.5 + Math.random() * 0.7) + 14); const s = u * u * 9; for (const q of stage.querySelectorAll('.scene')) q.style.translate = `${(Math.random() - 0.5) * s}px ${(Math.random() - 0.5) * s}px`; }
+      if (!ruhig) { g.strokeStyle = 'rgba(255,170,150,.9)'; g.lineWidth = 1.5 + u * 3; for (let i = 0; i < 2 + u * 7; i++) blitz(g, x, y, Math.random() * 7, r * 1.1, r * (1.5 + Math.random() * 0.7) + 14); const s = u * u * 9; M.ruck = [(Math.random() - 0.5) * s, (Math.random() - 0.5) * s]; }
       if (u > 0.9) { g.fillStyle = `rgba(255,225,215,${(u - 0.9) * 10})`; g.fillRect(0, 0, w, h); }
       if (t >= DAUER + 0.15) { stop(); M.sfx.knall(); aus(); }
     };
@@ -89,7 +89,7 @@
 
   const klein = (stage, opts, name, tun) => {
     const E = ART[name], d = +opts.dauer || 0; let warte = probe ? 7 : (d ? d * M.rnd(0.35, 0.6) : M.rnd(40, 75)), t = 0, letzte = 0, raf = 0, c = null, g = null, getan = false, info = {}, brumm = 0, tot = false;
-    const schuetteln = (s) => { if (!ruhig) for (const q of stage.querySelectorAll('.scene')) q.style.translate = s ? `${(Math.random() - 0.5) * s}px ${(Math.random() - 0.5) * s}px` : ''; };
+    const schuetteln = (s) => { M.ruck = s && !ruhig ? [(Math.random() - 0.5) * s, (Math.random() - 0.5) * s] : [0, 0]; };
     const stop = () => { if (tot) return; tot = true; cancelAnimationFrame(raf); if (c) c.remove(); schuetteln(0); M.tempo = 1; };
     const lauf = (jetzt) => {
       if (tot) return; raf = requestAnimationFrame(lauf);

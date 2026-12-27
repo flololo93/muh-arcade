@@ -139,9 +139,9 @@
   /* Wiese mit Himmel, Sonne, Hügeln und Zaun. horizon = Höhe des Horizonts. */
   // x0 und x1: So weit reicht die Wiese, wenn sie über das Spielbild hinausgeht
   A.meadow = (g, t = 0, horizon = 300, x0 = 0, x1 = M.W) => {
-    const W = M.W, H = M.H, weit = x0 < 0; if (g.canvas && g.canvas.classList.contains('scene')) g.canvas.wiese = [t, horizon];
+    const W = M.W, H = M.H, weit = x0 < 0; let y0 = 0; if (g.canvas && g.canvas.classList.contains('scene')) { const m = g.getTransform(); g.canvas.wiese = [t, horizon]; g.canvas.versatz = [m.e, m.f]; if ((m.e || m.f) && Math.abs(m.a * W - g.canvas.width) < 2) { x0 -= 20; x1 += 20; y0 = -20; } }
     let gr = g.createLinearGradient(0, 0, 0, horizon); gr.addColorStop(0, C.sky); gr.addColorStop(1, C.sky2);
-    g.fillStyle = gr; g.fillRect(x0, 0, x1 - x0, horizon + 40);
+    g.fillStyle = gr; g.fillRect(x0, y0, x1 - x0, horizon + 40 - y0);
     blob(g, 1420, 95, 62, 62, 'rgba(255,216,77,.35)'); blob(g, 1420, 95, 46, 46, C.sun);
     for (let i = 0; i < 4; i++) for (const d of weit ? [-W - 300, 0, W + 300] : [0]) A.cloud(g, ((i * 470 + t * (6 + i * 2)) % (W + 300)) - 150 + d, 60 + (i * 53) % 110, 0.7 + (i % 3) * 0.25);
     for (let i = weit ? Math.floor(x0 / 420) : 0; i < (weit ? Math.ceil(x1 / 420) + 1 : 5); i++) blob(g, i * 420 - 40, horizon + 50, 330, 95 + (i & 1) * 30, i % 2 ? '#a9e694' : '#9be086');

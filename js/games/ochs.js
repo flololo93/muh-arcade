@@ -77,7 +77,7 @@
         if (ende && (ende -= dt) <= 0) schluss();
 
         A.meadow(g, t, 150);
-        g.fillStyle = '#a5e592'; g.beginPath(); g.moveTo(330, 900); g.bezierCurveTo(430, 520, 520, 250, 640, 235); g.lineTo(960, 235); g.bezierCurveTo(1080, 250, 1180, 520, 1280, 900); g.closePath(); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
+        g.fillStyle = '#a5e592'; g.beginPath(); g.moveTo(322, 930); g.lineTo(330, 900); g.bezierCurveTo(430, 520, 520, 250, 640, 235); g.lineTo(960, 235); g.bezierCurveTo(1080, 250, 1180, 520, 1280, 900); g.lineTo(1288, 930); g.closePath(); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 5; g.stroke();
         g.setLineDash([16, 12]); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(470, OBEN + 8); g.lineTo(1140, OBEN + 8); g.stroke(); g.setLineDash([]); A.label(g, 'ZIEL', 1105, OBEN - 16, 26, C.rose);
         for (const l of LAGER.slice(1)) { const f = l / 100, y = M.lerp(UNTEN, OBEN, f) + 6, b = 370 * M.lerp(1, 0.72, f); for (const [w, c] of [[12, C.ink], [6, C.wood]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(800 - b, y); g.lineTo(800 + b, y); for (let x = -b; x <= b + 1; x += b / 6) { g.moveTo(800 + x, y - 14); g.lineTo(800 + x, y + 10); } g.stroke(); } }
         if (!fort) ochse(g, 800, 220, 120, phase === 'weg' ? 0 : phase === 'wende' ? 0.2 : 1, phase === 'wende' ? t * 3 : t, stimmung);

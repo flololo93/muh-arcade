@@ -141,21 +141,22 @@
     g.restore();
   };
   const road = (g, off) => {
-    g.fillStyle = '#e9bd86'; g.fillRect(0, TOP - 10, M.W, LH * LANES + 20);
-    for (let l = 0; l < LANES; l++) if (l % 2 === 0) { g.fillStyle = '#efc994'; g.fillRect(0, TOP + l * LH, M.W, LH); }
+    g.fillStyle = '#e9bd86'; g.fillRect(-1, TOP - 10, M.W + 2, LH * LANES + 20);
+    for (let l = 0; l < LANES; l++) if (l % 2 === 0) { g.fillStyle = '#efc994'; g.fillRect(-1, TOP + l * LH, M.W + 2, LH); }
     g.strokeStyle = 'rgba(255,250,243,.85)'; g.lineWidth = 5; g.setLineDash([46, 44]); g.lineDashOffset = off % 90;
     for (let l = 1; l < LANES; l++) { g.beginPath(); g.moveTo(0, TOP + l * LH); g.lineTo(M.W, TOP + l * LH); g.stroke(); }
     g.setLineDash([]);
-    g.fillStyle = C.ink; g.fillRect(0, TOP - 14, M.W, 5); g.fillRect(0, TOP + LH * LANES + 9, M.W, 5);
+    g.fillStyle = C.ink; g.fillRect(-1, TOP - 14, M.W + 2, 5); g.fillRect(-1, TOP + LH * LANES + 9, M.W + 2, 5);
   };
   const mod = (a, n) => ((a % n) + n) % n;
   const scenery = (g, off, t, dx = 0) => { // dx: Verschiebung, wenn die Landschaft neben dem Spielbild weitergeht
+    g.save(); g.beginPath(); g.rect(-1, -20, M.W + 2, 960); g.clip(); // nichts ragt in den Nachbarabschnitt
     let gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, C.sky); gr.addColorStop(1, C.sky2);
-    g.fillStyle = gr; g.fillRect(0, 0, M.W, 320);
+    g.fillStyle = gr; g.fillRect(-1, 0, M.W + 2, 320);
     for (let i = 0; i < 4; i++) for (const d of dx ? [-1900, 0, 1900] : [0]) A.cloud(g, mod(i * 480 - off * 0.04, 1900) - 150 - dx + d, 165 + (i * 37) % 50, 0.6 + (i % 3) * 0.2);
     for (let i = 0; i < 6; i++) A.blob(g, mod(i * 400 - off * 0.15, 2400) - 400, 300, 290, 60 + (i % 2) * 28, i % 2 ? '#a9e694' : '#9be086');
-    g.fillStyle = C.grass; g.fillRect(0, 262, M.W, 60);
-    g.fillStyle = C.grass2; g.fillRect(0, TOP + LH * LANES + 14, M.W, 100);
+    g.fillStyle = C.grass; g.fillRect(-1, 262, M.W + 2, 60);
+    g.fillStyle = C.grass2; g.fillRect(-1, TOP + LH * LANES + 14, M.W + 2, 100);
     for (let i = 0; i < 9; i++) { // Zaun
       const x = mod(i * 200 - off, 1800) - 100;
       A.box(g, x - 100, 276, 200, 9, 4, C.wood, 3); A.box(g, x - 8, 262, 16, 44, 5, C.wood, 3);
@@ -165,6 +166,7 @@
       for (let p = 0; p < 5; p++) A.blob(g, x + Math.cos(p * 1.257) * 7, y + Math.sin(p * 1.257) * 7, 5, 5, ['#fff', '#ffc1d6', '#fff0a8'][i % 3]);
       A.blob(g, x, y, 4, 4, C.mango);
     }
+    g.restore();
   };
   const item = (g, c, x, y, t) => {
     if (c.kind === 'heu') hay(g, x, y, 1);
@@ -217,7 +219,7 @@
       }
 
       let time = -3, pos = 0, speed = L.v0, lane = 2, y = laneY(2), hearts = L.hearts, schild = false, magnet = 0, rutsch = 0, zuletzt = 1, safe = 0, bremse = 0, tilt = 0;
-      let shake = 0, over = 0, won = false, beat = 4, passed = 0, notice = '', noticeT = 0;
+      let ruck = [0, 0], shake = 0, over = 0, won = false, beat = 4, passed = 0, notice = '', noticeT = 0;
       let mouseY = null, clock = 0;
       const leftAt = Array(LANES).fill(-9), floats = [], splats = [];
       const bits = M.particles();
@@ -344,7 +346,7 @@
 
       const draw = (g, dt, t) => {
         g.save();
-        if (shake > 0) { shake -= dt; g.translate(Math.sin(t * 70) * 9 * shake * 3, Math.cos(t * 60) * 5 * shake * 3); }
+        ruck = [0, 0]; if (shake > 0) { shake -= dt; ruck = [Math.sin(t * 70) * 9 * shake * 3, Math.cos(t * 60) * 5 * shake * 3]; } g.translate(...ruck); { const m = g.getTransform(); g.canvas.wackeln = [m.e, m.f]; }
         scenery(g, pos, t); road(g, pos);
         for (let l = 0; l < LANES; l++) { A.blob(g, 448, laneY(l), 22, 22, 'rgba(255,250,243,.9)', 4); A.label(g, String(l + 1), 448, laneY(l) + 1, 27, C.ink, null); }
         const gx = goal - pos + CARX;
@@ -423,7 +425,7 @@
         else if (time < 0.9) A.label(g, 'Los!', 800, 540, 170, C.sun, C.ink);
       };
 
-      const scene = M.scene(stage, (g, dt, t) => { update(dt); draw(g, dt, t); }, { rand(g, x0, x1, t) { for (const d of [-M.W, M.W]) { g.save(); g.translate(d, 0); scenery(g, pos, t, d); road(g, pos + d); g.restore(); } } });
+      const scene = M.scene(stage, (g, dt, t) => { update(dt); draw(g, dt, t); }, { rand(g, x0, x1, t) { for (const d of [-M.W, 0, M.W]) { if (!d && !ruck[0] && !M.ruck[0]) continue; g.save(); g.translate(d, 0); scenery(g, pos, t, d); road(g, pos + d); g.restore(); } } });
 
       const chat = (m) => {
         const hit = /^(heu|matsch|huhn|shaker|eis|stier|ufo|nebel)([1-5])?$/.exec(m.cmd);

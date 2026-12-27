@@ -46,7 +46,7 @@
   /* ---------- Sticker aus Alunas Kanal ---------- */
   const STICKER = 'blink clap dance dancey danceuwu hamsti heya hihi love nod pet pikamuh point smirk sponge stare uwu2 wave wiu'.split(' ');
   const sticker = (klasse) => { const i = new Image(); i.src = `img/emotes/${M.pick(STICKER)}.webp`; i.alt = ''; i.className = 'sticker ' + klasse; return i; };
-  M.sticker = (wo) => { if (wo && M.ei(3)) wo.append(sticker('fest')); };
+  M.sticker = (wo) => { if (wo && M.ei(5)) wo.append(sticker('fest')); };
   // Im Spiel sitzt ab und zu einer für ein paar Sekunden auf dem Gesicht einer Zuschauerkuh.
   // Die Spiele melden beim Malen, wo das Gesicht von p gerade ist (x, y, Größe im aktuellen Koordinatensystem)
   let folgt = null;
