@@ -187,7 +187,11 @@
       for (const d of [-1, 1]) { g.beginPath(); g.roundRect(d * 19 - 16, -20, 32, 23, [3, 3, 13, 13]); g.fillStyle = C.ink; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(d * 19 - 9, -5); g.lineTo(d * 19 - 1, -14); g.stroke(); }
     } else {
       for (const [x, r, px, py] of [[-17, 15, 6, 4], [18, 12, -5, -4]]) { blob(g, x, -11, r, r, '#fff', 4); blob(g, x + px, -11 + py, 4.5, 4.5, C.ink); }
-      blob(g, 10, 46, 9, 14, C.rose, 4); g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 40); g.lineTo(10, 50); g.stroke();
+      // Breites Grinsen statt des kleinen Lächelns, die Zunge hängt aus dem Mundwinkel heraus
+      blob(g, 0, 34, 12, 7, C.pink);
+      g.beginPath(); g.moveTo(0, 40); g.lineTo(0, 50); g.bezierCurveTo(0, 60, 14, 60, 14, 50); g.lineTo(14, 33.3); g.arc(0, 22, 18, 0.216 * Math.PI, 0.5 * Math.PI); g.closePath(); g.fillStyle = C.rose; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 4; g.stroke();
+      g.lineWidth = 2.5; g.beginPath(); g.moveTo(7, 42); g.lineTo(7, 49); g.stroke();
+      g.lineWidth = 4.5; g.beginPath(); g.arc(0, 22, 18, 0.18 * Math.PI, 0.82 * Math.PI); g.stroke();
     }
     g.restore();
   };
