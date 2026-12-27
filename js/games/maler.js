@@ -33,7 +33,7 @@
         for (const k of KNOEPFE) if (Math.hypot(x - k.x, y - 712) < 24) { if (k.f) farbe = k.f; else dick = k.d; M.sfx.tick(); return; }
         if (y > 690 && y < 734 && x > 950 && x < 1064) { striche.pop(); neuMalen(); return; } if (y > 690 && y < 734 && x > 1070 && x < 1180) { striche = []; leeren(); return; }
         if (y > 752 && y < 800 && x > 950 && x < 1180) { if (weiter > 0) { weiter--; if (striche.length && M.ei(10)) { trost = 2.8; spruch = M.pick([M.extra.trost, M.extra.schoen, M.extra.schoen]); } aufheben(null); neueKarte(); } return; }
-        if (x > PX && x < PX + PW && y > PY && y < PY + PH) { strich = { f: farbe === '#ffffff' ? '#fffdf7' : farbe, d: farbe === '#ffffff' ? dick * 2.2 : dick, p: [] }; striche.push(strich); punkt(x, y); }
+        if (x > PX && x < PX + PW && y > PY && y < PY + PH) { strich = { f: farbe === '#ffffff' ? '#fffdf7' : farbe, d: farbe === '#ffffff' ? dick * 2.2 : dick, p: [] }; punkt(x, y); if (strich) striche.push(strich); }
       };
       const troesten = (g, x, y, t) => { g.save(); g.globalAlpha = Math.min(1, trost * 2); A.cowHead(g, x, y, 64, { mood: 'happy', tilt: Math.sin(t * 3) * 0.08 }); A.label(g, spruch, x, y + 50, 21, C.berry); g.restore(); };
       const scene = M.scene(stage, (g, dt, t) => {

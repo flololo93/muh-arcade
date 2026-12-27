@@ -174,7 +174,7 @@
         },
         demo: () => { const r = Math.random(); return r < 0.55 ? '!fass' : r < 0.72 ? '!huhn' : '!kanne ' + (1 + M.randInt(7)); },
         ereignisse: {
-          bereit: () => start <= 0 && !ende && !jubel, zeitlupe() {}, dunkel: () => [a.x, a.y - 30, 200],
+          bereit: () => start <= 0 && !ende && !jubel, zeitlupe() {}, supernova() {}, dunkel: () => [a.x, a.y - 30, 200],
           muhnami() { const farben = dinge.map((d) => d.p.color); dinge.length = 0; return { farben }; },
           // Alles purzelt herunter, Aluna fällt eine Etage tiefer
           beben() { for (const d of dinge) fx.burst(d.x, d.y - 15, { n: 10 }); dinge.length = 0; if (a.leiter || a.etage > 0) { a.leiter = null; a.luft = true; a.vy = 60; a.y += 8; } },

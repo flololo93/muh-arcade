@@ -144,7 +144,7 @@
         },
         demo: () => (Math.random() < 0.1 ? '!zwerg ' : '!') + (1 + M.randInt(5)),
         ereignisse: {
-          bereit: () => start <= 0 && !ende, zeitlupe() {}, dunkel: () => [mb.x + 10, mb.y - 50, 210],
+          bereit: () => start <= 0 && !ende, zeitlupe() {}, supernova() {}, dunkel: () => [mb.x + 10, mb.y - 50, 210],
           mini() { mini = 12; },
           muhnami() { const farben = kuehe.map((k) => k.p.color); kuehe.length = teile.length = linse.length = engel.length = 0; gnom = null; zwergIn = ZWERG; rg.clearRect(0, 0, rasen.width, rasen.height); if (mb.art !== 'heim') mb.art = 'her'; return { farben }; },
           ufo() { const l = M.shuffle(kuehe.slice()); if (Math.random() < 0.5 || l.length < 2) { const x = mb.x, y = mb.y; fort = 5; mb.art = 'heim'; return { x, y, aluna: true }; } const h = l.slice(0, Math.ceil(l.length / 2)); for (const k of h) k.ufo = 5; return { x: 850, y: 560, farben: h.map((k) => k.p.color) }; },

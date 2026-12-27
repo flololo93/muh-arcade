@@ -3,6 +3,7 @@
   'use strict';
   const M = window.MUH, { el, C } = M, A = M.art, G = M.geheim;
   const NOETIG = { 3: 2, 5: 4, 7: 5 }, ZEIGEN = 6, WISSEN = [20, 40, 75];
+  const benutzt = new Set(); // damit sich bis zum Neuladen kein Wort wiederholt
   const CSS = `
 .ei-clues{left:430px;width:750px;top:236px;height:404px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center}
 .ei-clue{font-size:36px;padding:6px 22px;border-radius:22px;background:var(--milk);animation:ei .35s backwards}
@@ -29,7 +30,7 @@
     befehle: ['!tipp '],
     tagline: 'Gebt Aluna Tipps. Aber doppelte Tipps verpuffen!',
     rules: ['Aluna macht die Augen zu. Dann erscheint kurz das geheime Wort.', 'Schreibt ein einziges Wort als Tipp: !tipp Wort',
-      'Schreiben zu viele dasselbe, verpufft der Tipp. Je mehr mitspielen, desto öfter darf ein Wort vorkommen.', 'Aluna rät mit zwei Versuchen pro Runde. Von fünf Wörtern muss sie vier schaffen.',
+      'Schreiben zu viele dasselbe, verpufft der Tipp. Je mehr mitspielen, desto öfter darf ein Wort vorkommen.', 'Aluna rät mit zwei Versuchen pro Runde. Zum Sieg braucht sie 2 von 3, 4 von 5 oder 5 von 7 Wörtern.',
       'Aluna: Chat bitte ausblenden, sonst siehst du die Tipps zu früh.'],
     options: [{ id: 'zeit', label: 'Zeit für Tipps', def: '75', choices: [['45', '45 Sekunden'], ['75', '75 Sekunden'], ['120', '2 Minuten']] },
       { id: 'runden', label: 'Runden', def: '5', choices: [['3', '3 Runden'], ['5', '5 Runden'], ['7', '7 Runden']] }, M.vorlauf, M.merken(8, [5, 8, 12, 20, 30])],
@@ -43,7 +44,8 @@
       document.getElementById('ei-style') || document.head.append(el('style', { id: 'ei-style' }, CSS));
       const RUNDEN = +opts.runden || 5, noetig = NOETIG[RUNDEN];
       const VOR = +opts.vorlauf || 3, MERKEN = +opts.merken || 8;
-      const cards = M.shuffle(G.CARDS).slice(0, RUNDEN), dur = +opts.zeit;
+      let frei = G.CARDS.filter((c) => !benutzt.has(c)); if (frei.length < RUNDEN) { benutzt.clear(); frei = G.CARDS; }
+      const cards = M.shuffle(frei).slice(0, RUNDEN), dur = +opts.zeit;
       let round = 0, phase = 'bereit', clues = new Map(), points = 0, endAt = 0, mood = 'normal', tries = 2;
       const bot = { wait: 8, ask: null, said: [], know: null };
       let countEl, timeEl, limitEl; const helpers = new Map(), fx = M.particles();
@@ -71,7 +73,7 @@
         show(el('div.g-card.g-center', { style: { top: '400px' } }, gross, klein)); M.sfx.tick();
         const weiter = () => {
           if (phase !== 'augen') return; if (M.paused) { uhr = setTimeout(weiter, 500); return; }
-          if (--n > 0) { klein.textContent = n; M.sfx.tick(); } else if (n === 0) { gross.textContent = cards[round].word; klein.textContent = `Merkt es euch! (${MERKEN})`; } else if (n > -MERKEN) klein.textContent = `Merkt es euch! (${MERKEN + n})`; if (n <= -MERKEN) return collect();
+          if (--n > 0) { klein.textContent = n; M.sfx.tick(); } else if (n === 0) { benutzt.add(cards[round]); gross.textContent = cards[round].word; klein.textContent = `Merkt es euch! (${MERKEN})`; } else if (n > -MERKEN) klein.textContent = `Merkt es euch! (${MERKEN + n})`; if (n <= -MERKEN) return collect();
           uhr = setTimeout(weiter, 1000);
         };
         uhr = setTimeout(weiter, 1000);

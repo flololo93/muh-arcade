@@ -28,10 +28,11 @@
     $('connect').addEventListener('submit', (e) => { e.preventDefault(); chat.connect($('channel').value); });
     $('test').onclick = () => { M.test.toggle(); status(); };
     const mute = () => { $('mute').textContent = M.muted ? 'Ton an' : 'Ton aus'; };
-    $('mute').onclick = () => { M.setMuted(!M.muted); mute(); }; mute();
-    $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('main').requestFullscreen()).catch(() => {});
+    // blur bei allen dreien: Die Leertaste gehört dem Spiel
+    $('mute').onclick = () => { M.setMuted(!M.muted); mute(); $('mute').blur(); }; mute();
+    $('full').onclick = () => { $('full').blur(); (document.fullscreenElement ? document.exitFullscreen() : $('main').requestFullscreen()).catch(() => {}); };
     const kuh = () => { const g = $('cool').firstElementChild.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 88); g.translate(48, 46); g.scale(0.68, 0.68); g.lineJoin = g.lineCap = 'round'; M.art.knopfkuh(g, M.cool); $('cool').setAttribute('aria-pressed', M.cool); $('cool').title = M.cool ? 'Aluner' : 'Aluna'; };
-    $('cool').onclick = () => { M.setCool(!M.cool); kuh(); M.sfx.plop(); $('cool').blur(); }; kuh(); // blur: Leertaste gehört dem Spiel
+    $('cool').onclick = () => { M.setCool(!M.cool); kuh(); M.sfx.plop(); $('cool').blur(); }; kuh();
     chat.on('status', status); status();
   };
 
@@ -128,13 +129,23 @@
     const stage = el('div.stage'); root.append(stage);
     document.body.classList.add('spielt');
     let ended = false, run = null, offMsg = null, probe = null;
-    const finish = (res) => { if (ended) return; ended = true; ereignis.stop(); begleiter.stop(); M.test.place = { game, run, ende: true, sieger: res.winner }; result(stage, game, players, res, probe, order); };
+    const finish = (res) => { if (ended) return; ended = true; ereignis.stop(); begleiter.stop(); M.test.place = { game, run, ende: true, sieger: res.winner }; result(stage, game, players, res, probe, order, gebannt); };
+    // Wer nach dem Start gebannt wird, gewinnt nichts mehr und kommt nicht in die nächste Runde. Eine Auszeit auf Zeit zählt hier nicht, die verteilen auch Bots
+    const gebannt = new Set(), rein = (l) => l.filter((p) => !gebannt.has(p.id));
+    const offBan = chat.on('ban', (b) => {
+      const p = !b.auszeit && players.find((q) => q.id === b.id || q.login === b.login); if (!p) return;
+      gebannt.add(p.id);
+      const log = store.get('log', []), x = order && log.find((q) => q.when === wann && q.game === game.name);
+      if (x) { const l = rein(order); x.name = l.length ? l[0].name : 'niemand'; x.weitere = l.slice(1, 3).map((q) => q.name); store.set('log', log); }
+      if (stage._neu) stage._neu();
+    });
     // Verlosung: Reihenfolge steht hier fest, bevor irgendeine Animation beginnt. order[0] gewinnt.
-    let order = null;
+    let order = null, wann = '';
     if (game.cat === 'los') {
       order = M.shuffle(players);
       const w = order[0];
-      store.set('log', [{ when: new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' }), name: w.name, weitere: order.slice(1, 3).map((p) => p.name), of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
+      wann = new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' });
+      store.set('log', [{ when: wann, name: w.name, weitere: order.slice(1, 3).map((p) => p.name), of: players.length, game: game.name, test: w.isTest }, ...store.get('log', [])].slice(0, 30));
     }
     M.runde(); M.tempo = 1; M.kopf = game.cat === 'duell' && M.ei(10);
     run = game.start({ stage, players, order, opts, finish }) || {};
@@ -145,7 +156,7 @@
     // Sehr selten endet ein Duell mittendrin für alle: kein Gewinner, eigenes Schlussbild
     const ereignis = game.cat === 'duell' ? M.ereignis(stage, opts, () => {
       if (ended) return; ended = true; begleiter.stop(); if (run.stop) run.stop(); run = {}; chat.demo = null; M.test.place = { game, run, ende: true };
-      nachspiel = M.verglueht(stage, players, [el('button.big', { onclick: () => lobby(game, players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')]);
+      nachspiel = M.verglueht(stage, rein(players), [el('button.big', { onclick: () => lobby(game, rein(players)) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')]);
     }, run.ereignisse) : { stop() {} };
     const dabei = new Set(players.map((p) => p.id));
     offMsg = chat.on('message', (m) => {
@@ -156,29 +167,40 @@
       }
       if (!ended) { probe.msg(m); if (run.chat) run.chat(m); } });
     chat.demo = run.demo || null;
-    return { stop() { M.kopf = false; ereignis.stop(); begleiter.stop(); if (nachspiel) nachspiel(); offMsg(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
+    return { stop() { M.kopf = false; ereignis.stop(); begleiter.stop(); if (nachspiel) nachspiel(); offMsg(); offBan(); probe.stop(); if (run.stop) run.stop(); if (stage._off) stage._off(); } };
   });
 
   /* res für Duelle: {win:true|false (Aluna gewinnt?), title, text, lists:[{title, names:[...]}]}; für Verlosungen: nichts */
-  const result = (stage, game, players, res = {}, probe, order) => {
+  const result = (stage, game, players, res = {}, probe, order, gebannt) => {
     M.sfx.win();
-    const again = (list) => () => lobby(game, list);
-    const panel = el('div.panel'), zeile = M.nebenbei(res.win);
+    const rein = (l) => l.filter((p) => !gebannt.has(p.id));
+    const again = (list) => () => lobby(game, list && rein(list));
+    const panel = el('div.panel'), zeile = M.nebenbei(res.win), measured = probe.summary(res);
+    let bauen; // Inhalt der Tafel. Läuft nochmal, wenn jemand gebannt wird, während sie offen ist
     if (game.cat === 'los') {
-      const w = res.winner;
-      const said = el('p.said', null, M.bunt(`${M.nm(w)}, bist du da? Schreib was in den Chat!`));
-      const platz = (i) => order[i] && el('div.platz', null, el('span', null, `Platz ${i + 1}`), el('strong', { style: { color: M.farbe(order[i]) } }, order[i].name));
-      stage._off = chat.on('message', (m) => { if (m.user.id === w.id) said.replaceChildren(...M.bunt(M.nm(w) + ': '), m.text); });
-      panel.append(el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', { style: { color: M.farbe(w) } }, w.name), order.length > 1 ? el('div.plaetze', null, platz(1), platz(2)) : '', said,
-        el('div.btns', null, el('button.big', { onclick: again(players.filter((p) => p.id !== w.id)) }, 'Weiter ohne ' + w.name),
-          el('button.quiet', { onclick: again(players) }, 'Gleicher Lostopf'), el('button.quiet', { onclick: again() }, 'Neuer Lostopf')));
+      let w = null, said = null;
+      const platz = (p, i) => p && el('div.platz', null, el('span', null, `Platz ${i}`), el('strong', { style: { color: M.farbe(p) } }, p.name));
+      stage._off = chat.on('message', (m) => { if (w && m.user.id === w.id) said.replaceChildren(...M.bunt(M.nm(w) + ': '), m.text); });
+      bauen = () => {
+        const l = rein(order), alt = w; w = l[0];
+        if (!w) return [el('h1', null, 'Niemand mehr im Lostopf'), el('div.btns', null, el('button.big', { onclick: again() }, 'Neuer Lostopf'), el('a.quiet', { href: '#' }, 'Alle Spiele'))];
+        if (w !== alt) said = el('p.said', null, M.bunt(`${M.nm(w)}, bist du da? Schreib was in den Chat!`));
+        return [el('p.kicker', null, 'Gewonnen hat'), el('h1.winner', { style: { color: M.farbe(w) } }, w.name), w !== order[0] && el('p', null, M.bunt(`${M.nm(w)} rückt nach.`)),
+          l.length > 1 && el('div.plaetze', null, platz(l[1], 2), platz(l[2], 3)), said,
+          el('div.btns', null, el('button.big', { onclick: again(players.filter((p) => p.id !== w.id)) }, 'Weiter ohne ' + w.name),
+            el('button.quiet', { onclick: again(players) }, 'Gleicher Lostopf'), el('button.quiet', { onclick: again() }, 'Neuer Lostopf'), el('a.quiet', { href: '#' }, 'Alle Spiele'))];
+      };
     } else {
-      panel.append(el('p.kicker', null, el('span', null, res.win ? 'Aluna gewinnt' : 'Der Chat gewinnt', zeile ? el('span.neben', null, zeile) : null)), el('h1', null, res.title), res.text ? el('p', null, M.zahlen(res.text)) : '',
-        ...(res.lists || []).filter((l) => l.names.length).map((l) => el('div.reslist', null, el('h3', null, l.title),
-          el('div.chips', null, l.names.slice(0, 40).map((n) => el('span.chip', { style: { '--c': M.farbe(n), color: M.farbe(n) } }, n)), l.names.length > 40 && el('span', null, `und ${l.names.length - 40} weitere`)))),
-        el('div.btns', null, el('button.big', { onclick: again(players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele')));
+      const text = res.text && el('p', null, M.zahlen(res.text));
+      bauen = () => {
+        const weg = new Set(players.filter((p) => gebannt.has(p.id)).map((p) => p.name)), da = (n) => !weg.has(n.replace(/ \(\d+×?\)$/, ''));
+        return [el('p.kicker', null, el('span', null, res.win ? 'Aluna gewinnt' : 'Der Chat gewinnt', zeile ? el('span.neben', null, zeile) : null)), el('h1', null, res.title), text,
+          ...(res.lists || []).map((l) => ({ title: l.title, names: l.names.filter(da) })).filter((l) => l.names.length).map((l) => el('div.reslist', null, el('h3', null, l.title),
+            el('div.chips', null, l.names.slice(0, 40).map((n) => el('span.chip', { style: { '--c': M.farbe(n), color: M.farbe(n) } }, n)), l.names.length > 40 && el('span', null, `und ${l.names.length - 40} weitere`)))),
+          el('div.btns', null, el('button.big', { onclick: again(players) }, 'Nochmal'), el('a.quiet', { href: '#' }, 'Alle Spiele'))];
+      };
     }
-    const measured = probe.summary(res); if (measured) panel.append(measured);
+    stage._neu = () => panel.replaceChildren(...[...bauen(), measured].filter(Boolean)); stage._neu();
     const overlay = el('div.overlay', null, panel); stage.append(overlay); M.obendrauf(overlay, panel);
   };
 

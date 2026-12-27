@@ -185,7 +185,7 @@
     befehle: ['!heu 1', '!matsch 5', '!huhn 4', '!eis 2', '!stier 3', '!ufo 4', '!nebel', '!shaker 1'],
     tagline: 'Aluna rast durchs Dorf, und ihr stellt ihr alles in den Weg.',
     rules: [
-      'Einmal beitreten, dann mitbauen. Das geht auch, wenn das Rennen schon läuft.',
+      'Tretet vor dem Start bei. Bauen könnt ihr dann das ganze Rennen lang.',
       'Aluna wechselt die Spur mit den Pfeiltasten, W und S oder der Maus.',
       'Ihr baut mit !heu 3, !matsch 2 oder !huhn 4. Die Zahl ist die Spur von 1 bis 5.',
       '!eis 2 lässt Aluna rutschen, !stier 3 rennt quer in die Spur, !ufo 4 klaut Münzen, !nebel verdeckt die Strecke.',
@@ -474,7 +474,7 @@
         autopilot,
         chat,
         demo: () => { const z = Math.random(); return z < 0.06 ? '!nebel' : (z < 0.16 ? '!shaker ' : '!' + M.pick(['heu', 'matsch', 'huhn', 'eis', 'stier', 'ufo']) + ' ') + (1 + M.randInt(LANES)); },
-        ereignisse: { bereit: () => time > 1 && !over, dunkel: () => [CARX + 110, y - 20, 330], zeitlupe() {} },
+        ereignisse: { bereit: () => time > 1 && !over, dunkel: () => [CARX + 110, y - 20, 330], zeitlupe() {}, supernova() {} },
         stop() { scene.stop(); window.removeEventListener('keydown', key); M.rallye.run = null; },
       };
     },

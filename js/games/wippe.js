@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C } = M, T = window.MUH_T || {};
   const PX = 805, PY = 640, HALB = 345, BLEIBT = 11, KIPP = 0.4;
   const KRAFT = { leicht: 0.75, normal: T.kraft || 0.55, schwer: 0.45 }; // Alunas Gewicht im Verhältnis zur Herde
-  const WO = { links: -0.68, mitte: 0, rechts: 0.68 };
+  const WO = { __proto__: null, links: -0.68, mitte: 0, rechts: 0.68 };
 
   M.games.push({
     id: 'wippe', cat: 'duell', order: 12, name: 'Kuhwippe', befehle: ['!links', '!mitte', '!rechts'],
@@ -61,7 +61,7 @@
         demo: () => (T.nur ? '!' + T.nur : T.welle ? (Math.floor((DAUER - rest) / T.welle) % 2 ? '!rechts' : '!links') : Math.random() < 0.12 ? '!mitte' : Math.random() < 0.68 === w >= 0 ? '!rechts' : '!links'),
         ereignisse: {
           bereit: () => start <= 0 && !ende && !pause,
-          zeitlupe() {},
+          zeitlupe() {}, supernova() {},
           beben() { for (const q of da.values()) faellt.push({ x: PX + Math.cos(w) * q.x * HALB, y: PY + Math.sin(w) * q.x * HALB - 20, vx: M.rnd(-320, 320), vy: M.rnd(-620, -260), p: q.p }); da.clear(); v += M.pick([-1, 1]) * 0.22; },
           ufo() { const l = M.shuffle([...da.values()]); if (Math.random() < 0.5 || l.length < 2) { const x = PX + ax * HALB; fort = 5; return { x, y: PY - 40, aluna: true }; } const h = l.slice(0, Math.ceil(l.length / 2)); for (const q of h) q.ufo = 5; return { x: PX, y: PY - 40, farben: h.map((q) => q.p.color) }; },
           riese() { let q = M.shuffle([...da.values()].filter((k) => !(k.ufo > 0)))[0]; if (!q) { const p = M.shuffle(players)[0]; if (!p) return; q = { p, x: M.pick([-0.5, 0.5]), fall: 1, t: 0 }; da.set(p.id, q); } q.riese = 15; q.last = Math.max(3, da.size * 0.3); return { wer: M.nm(q.p) }; },

@@ -120,7 +120,7 @@
         },
         demo: () => (Math.random() < 0.88 ? '!lauf' : '!stopp'),
         ereignisse: {
-          bereit: () => start <= 0 && !ende, zeitlupe() {},
+          bereit: () => start <= 0 && !ende, zeitlupe() {}, supernova() {},
           beben() { for (const q of kuehe) if (!q.da && !q.w && !(q.ufo > 0)) { q.lauf = 0; q.will = false; q.tiefer = Math.max(0, lager(q.weg) - 20); q.zurueck = q.weg; q.dizzy = 2.2; } },
           ufo() { const l = M.shuffle(kuehe.filter((q) => !q.da)); if (Math.random() < 0.5 || !l.length) { fort = 5; return { x: 800, y: 240, aluna: true }; } const h = l.slice(0, Math.ceil(l.length / 2)); for (const q of h) q.ufo = 5; return { x: 800, y: 620, farben: h.map((q) => q.p.color) }; },
           // Die Plätze werden neu gemischt, insgesamt bleibt der Chat gleich weit

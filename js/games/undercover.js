@@ -5,7 +5,7 @@
   const X0 = 460, X1 = 1150, Y0 = 215, Y1 = 765, BLUMEN = 14, SATT = T.satt || 4, S = 44;
   const LASSOS = { leicht: 0.6, normal: T.lasso ?? 0.4, schwer: 0.2 }; // Fehlwürfe je verkleideter Kuh, dazu zwei
   const FARBEN = ['#4a2c4d', '#8a5a3c', '#e0457b', '#3d9df2', '#2ab7a9', '#f29a2e', '#7a5cf0', '#7d8b2f'];
-  const TUN = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], runter: [0, 1], tief: [0, 1], fressen: null, friss: null };
+  const TUN = { __proto__: null, links: [-1, 0], rechts: [1, 0], hoch: [0, -1], runter: [0, 1], tief: [0, 1], fressen: null, friss: null };
 
   const blume = (g, x, y, k, c) => { g.strokeStyle = '#3d9b57'; g.lineWidth = 4 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 14 * k); g.stroke(); for (let i = 0; i < 5; i++) A.blob(g, x + Math.cos(i * 1.257) * 8 * k, y - 20 * k + Math.sin(i * 1.257) * 8 * k, 6 * k, 6 * k, c, 2); A.blob(g, x, y - 20 * k, 5 * k, 5 * k, C.sun, 2); };
 
@@ -107,7 +107,7 @@
           const b = blumen.map((q) => [Math.hypot(q.x - k.x, q.y - k.y), q]).sort((p, q) => p[0] - q[0])[0]; if (b[0] < 58) return '!fressen'; const x = b[1].x - k.x, y = b[1].y - k.y; return '!' + (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'rechts' : 'links') : y > 0 ? 'runter' : 'hoch');
         },
         // Alle Kühe landen woanders. Man sieht sie dabei fliegen, wer aufpasst, behält seine im Blick
-        ereignisse: { bereit: () => phase === 'spiel' && !ende && !lasso, kuhnado() { for (const k of kuehe) if (!k.weg) { k.w = { u: 0, von: [k.x, k.y] }; k.x = -999; } for (const k of kuehe) if (!k.weg) { [k.x, k.y] = platz(); k.zx = k.x; k.zy = k.y; k.frisst = 0; } } },
+        ereignisse: { bereit: () => phase === 'spiel' && !ende && !lasso, supernova() {}, kuhnado() { for (const k of kuehe) if (!k.weg) { k.w = { u: 0, von: [k.x, k.y] }; k.x = -999; } for (const k of kuehe) if (!k.weg) { [k.x, k.y] = platz(); k.zx = k.x; k.zy = k.y; k.frisst = 0; } } },
         stop() { scene.stop(); },
       };
     },

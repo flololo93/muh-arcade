@@ -79,7 +79,7 @@
 
   // Begleitet eine laufende Runde. app.js ruft msg() je Nachricht, summary() am Ende, stop() beim Verlassen.
   T.probe = (game, players, opts, run) => {
-    const start = performance.now(), used = {}, active = new Set(), all = new Set(), ids = new Set(players.map((p) => p.id));
+    const start = performance.now(), used = { __proto__: null }, active = new Set(), all = new Set(), ids = new Set(players.map((p) => p.id));
     let n = 0, on = false, over = false, autoSeen = -1, last = performance.now();
     const timer = setInterval(() => {
       const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;

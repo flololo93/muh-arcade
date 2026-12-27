@@ -68,7 +68,7 @@
           botAn = lv >= 0; if (!botAn || (bot.wait -= dt) > 0) return; const r = [0.55, 0.42, 0.32][lv], i = kuh.findIndex((k) => k && !k.aus && k.t > r && (k.p || Math.random() < [0.02, 0.008, 0][lv])); if (i < 0) return; bot.wait = [0.72, 0.52, 0.36][lv]; if (Math.random() < [0.65, 0.82, 0.95][lv]) hau(LOCH[i].x, LOCH[i].y - 40); else hau(LOCH[i].x + 125, LOCH[i].y);
         },
         demo: () => '!' + (1 + M.randInt(9)),
-        ereignisse: { bereit: () => start <= 0 && !ende, mini() { mini = 12; }, zeitlupe() {}, muhnami() { const farben = []; kuh.forEach((k, i) => { if (k) { farben.push(k.p ? k.p.color : C.sun); kuh[i] = null; } }); return { farben }; } },
+        ereignisse: { bereit: () => start <= 0 && !ende, mini() { mini = 12; }, zeitlupe() {}, supernova() {}, muhnami() { const farben = []; kuh.forEach((k, i) => { if (k) { farben.push(k.p ? k.p.color : C.sun); kuh[i] = null; } }); return { farben }; } },
         stop() { scene.stop(); },
       };
     },

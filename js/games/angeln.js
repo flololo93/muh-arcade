@@ -6,7 +6,7 @@
   const TAU = Math.PI * 2, SURF = 252, FLOOR = 850, WEED = 775, TIP = 118, TOP = SURF + 26;
   // Rundenlänge nach Fischzahl, gemessen mit dem Autopiloten: [Fische, Sekunden]
   const DAUER = [[1, 18], [5, 24], [12, 27], [20, 28], [40, 28], [70, 39], [100, 43], [200, 72], [400, 99], [1000, 143]];
-  const dauer = (n) => { const i = Math.max(1, DAUER.findIndex(([k]) => k >= n)), [a, s] = DAUER[i - 1] || DAUER[0], [b, u] = DAUER[i] || DAUER[DAUER.length - 1]; return Math.round(s + (u - s) * clamp((n - a) / (b - a), 0, 1)); };
+  const dauer = (n) => { const q = DAUER.findIndex(([k]) => k >= n), i = q < 0 ? DAUER.length - 1 : Math.max(1, q), [a, s] = DAUER[i - 1], [b, u] = DAUER[i]; return Math.round(s + (u - s) * clamp((n - a) / (b - a), 0, 1)); };
   const BLASE = 12; // so viele Sekunden schützt ein geklauter Köder
   const QUOTA = { leicht: 0.5, normal: 0.62, schwer: 0.7 };
 
@@ -325,10 +325,10 @@
         }
       };
 
-      const DASH = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], tief: [0, 1], runter: [0, 1] };
+      const DASH = { __proto__: null, links: [-1, 0], rechts: [1, 0], hoch: [0, -1], tief: [0, 1], runter: [0, 1] };
       return {
         autopilot,
-        ereignisse: { bereit: () => count <= 0 && !end, titel: { mini: 'Mini-Fische!' }, mini() { mini = 12; }, zeitlupe() {} },
+        ereignisse: { bereit: () => count <= 0 && !end, dauer: left, supernova() {}, titel: { mini: 'Mini-Fische!' }, mini() { mini = 12; }, zeitlupe() {} },
         chat(m) {
           const f = byId.get(m.user.id);
           if (!f || f.state !== 'frei' || f.dizzy || count > 0) return;

@@ -24,7 +24,7 @@
     start({ stage, order, finish }) {
       const n = order.length, sieger = Math.min(3, n), fx = M.particles();
       // Passen nicht alle ins Bild, liegt der Rest darunter. Die drei Gezogenen und die Fallengelassenen sind immer zu sehen.
-      const pannen = []; for (const k of [3, 1, 1]) if (n > 1 && k <= sieger) pannen.push({ p: M.pick(order.slice(0, k === 1 && n > 3 ? n : k).concat(order.slice(k))), vor: k });
+      const pannen = []; for (const k of [3, 1, 1]) if (n > 1 && k <= sieger) pannen.push({ p: M.pick(order.filter((_, i) => i < k || i >= sieger)), vor: k }); // wer schon gezogen ist, liegt nicht mehr drin
       const wichtig = [...new Set([...order.slice(0, 3), ...pannen.map((q) => q.p)])], V = Math.min(n, 170), rest = M.shuffle(order.filter((p) => !wichtig.includes(p))).slice(0, Math.max(0, V - wichtig.length)), zeigen = M.shuffle([...wichtig, ...rest]);
       const breit = X1 - 34 - WAND, s = M.clamp(Math.sqrt(breit * 285 / zeigen.length) * 0.8, 25, 70), sp = Math.max(1, Math.floor(breit / (s * 1.55))), S = Math.round(s), reihen = Math.ceil(zeigen.length / sp);
       const tiere = zeigen.map((p, i) => { const r = Math.floor(i / sp), inR = r === reihen - 1 ? zeigen.length - r * sp : sp; return { p, x: WAND + 12 + ((i % sp) + 0.5 + (r % 2 ? 0.18 : -0.18)) * (breit - 24) / inR, y: UNTEN - 4 - r * s * 1.02 - Math.random() * 5, rot: M.rnd(-0.28, 0.28), dir: Math.random() < 0.5 ? 1 : -1, r, raus: 0 }; });

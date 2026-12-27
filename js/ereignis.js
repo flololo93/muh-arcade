@@ -9,16 +9,17 @@
   const zacken = (g, x, y, r, z, n, dreh, saat) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = dreh + i / (n * 2) * Math.PI * 2, q = i % 2 ? r : r + z * (0.45 + 0.55 * Math.abs(Math.sin(i * 12.9 + saat))); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
   const blitz = (g, x, y, a, von, bis) => { g.beginPath(); for (let i = 0; i <= 7; i++) { const q = von + (bis - von) * i / 7, k = i && i < 7 ? (Math.random() - 0.5) * (bis - von) * 0.22 : 0; g.lineTo(x + Math.cos(a) * q - Math.sin(a) * k, y + Math.sin(a) * q + Math.cos(a) * k); } g.stroke(); };
 
-  // Läuft unabhängig vom Spiel über der Zeichenfläche. aus() beendet die Runde.
-  const supernova = (stage, opts, aus) => {
-    const d = +opts.dauer || 0; let warte = probe ? 8 : d ? Math.min(d * M.rnd(0.35, 0.55) + 4, d - 13) : M.rnd(45, 80), t = 0, letzte = 0, raf = 0, puls = 0, c = null, g = null, tot = false;
+  // Läuft unabhängig vom Spiel über der Zeichenfläche. aus() beendet die Runde. Die Wartezeit zählt erst ab dem Moment, in dem die Runde wirklich läuft.
+  const supernova = (stage, opts, aus, tun) => {
+    const d = +(opts.dauer || tun.dauer) || 0; let an = false, warte = probe ? 4 : d ? Math.min(d * M.rnd(0.35, 0.55), d - 13) : M.rnd(41, 76), t = 0, letzte = 0, raf = 0, puls = 0, c = null, g = null, tot = false;
     const X = 0.5, Y = 0.36;
     const stop = () => { tot = true; cancelAnimationFrame(raf); if (c) c.remove(); M.ruck = [0, 0]; };
     const lauf = (jetzt) => {
       if (tot) return; raf = requestAnimationFrame(lauf);
       const dt = M.paused ? 0 : Math.min(0.05, letzte ? (jetzt - letzte) / 1000 : 0); letzte = jetzt;
+      if (!an && !(an = tun.bereit())) return;
       if ((warte -= dt) > 0) return;
-      if (!c) { passiert(); c = el('canvas.ereignis'); stage.append(c); g = c.getContext('2d'); }
+      if (!c) { if (!tun.bereit()) { warte = 1; return; } passiert(); c = el('canvas.ereignis'); stage.append(c); g = c.getContext('2d'); }
       const w = Math.round(stage.clientWidth), h = Math.round(stage.clientHeight); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       t += dt; const u = Math.min(1, t / DAUER), gross = Math.hypot(w, h) * 0.62, r = 5 + 14 * Math.min(1, t) + gross * u ** 2.8, x = w * X, y = h * Y;
       if ((puls -= dt) <= 0) { puls = 0.8 - u * 0.45; M.sfx.grollen(u); }
@@ -88,7 +89,7 @@
   const titel = (g, s, t) => { const k = Math.min(1, t * 7) * (1 + Math.max(0, 0.25 - t) * 0.8); g.globalAlpha = Math.min(1, (2 - t) * 3); if (t < 2 && k > 0.05) A.label(g, s, 805, 262, 96 * k, C.rose); g.globalAlpha = 1; };
 
   const klein = (stage, opts, name, tun) => {
-    const E = ART[name], d = +opts.dauer || 0; let warte = probe ? 7 : (d ? d * M.rnd(0.35, 0.6) : M.rnd(40, 75)), t = 0, letzte = 0, raf = 0, c = null, g = null, getan = false, info = {}, brumm = 0, tot = false;
+    const E = ART[name], d = +(opts.dauer || tun.dauer) || 0; let warte = probe ? 7 : (d ? d * M.rnd(0.35, 0.6) : M.rnd(40, 75)), t = 0, letzte = 0, raf = 0, c = null, g = null, getan = false, info = {}, brumm = 0, tot = false;
     const schuetteln = (s) => { M.ruck = s && !ruhig ? [(Math.random() - 0.5) * s, (Math.random() - 0.5) * s] : [0, 0]; };
     const stop = () => { if (tot) return; tot = true; cancelAnimationFrame(raf); if (c) c.remove(); schuetteln(0); M.tempo = 1; };
     const lauf = (jetzt) => {
@@ -115,11 +116,12 @@
   M.runde = () => { const q = sitzung(); q.n++; merken(q); };
   // Erst wenn wirklich etwas zu sehen ist, zählt es. Danach beginnt das Warten von vorn
   const passiert = () => { if (!probe) merken({ n: 0, e: sitzung().e + 1 }); };
+  // tun.dauer: Rundenlänge, falls sie nicht in der Lobby gewählt wird. Die Supernova gibt es nur in Spielen, die sie aufführen
   M.ereignis = (stage, opts, aus, tun = {}) => {
-    const nichts = { stop() {} }, los = (k) => (k === 'supernova' ? supernova(stage, opts, aus) : klein(stage, opts, k, tun));
-    if (probe) { const k = probe === '1' ? 'supernova' : probe; return k === 'supernova' || (ART[k] && tun[k]) ? los(k) : nichts; }
+    const nichts = { stop() {} }, los = (k) => (k === 'supernova' ? supernova(stage, opts, aus, tun) : klein(stage, opts, k, tun));
+    if (probe) { const k = probe === '1' ? 'supernova' : probe; return tun[k] && (k === 'supernova' || ART[k]) ? los(k) : nichts; }
     const q = sitzung(); if (q.n < AB + q.e) return nichts;
-    const dran = ['supernova', ...Object.keys(ART).filter((k) => tun[k])].filter(() => M.ei(CHANCE));
+    const dran = ['supernova', ...Object.keys(ART)].filter((k) => tun[k] && M.ei(CHANCE));
     return dran.length ? los(M.pick(dran)) : nichts;
   };
 

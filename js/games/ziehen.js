@@ -94,7 +94,7 @@
         },
         autopilot(dt, lv) { if (lv < 0) return; sammel += dt * form * [1.9, 2.4, 2.9][lv]; while (sammel >= 1) { sammel -= 1; drueck(Math.random() < [0.12, 0.05, 0.02][lv] ? (taste + 1) % 4 : taste); } },
         demo: () => '!zieh',
-        ereignisse: { bereit: () => start <= 0 && !ende && namen.size > 0, riese() { riesin = zieher.length ? M.pick(zieher).p : M.pick([...namen.values()]); riese = 15; return { wer: M.nm(riesin) }; }, zeitlupe() {} },
+        ereignisse: { bereit: () => start <= 0 && !ende && namen.size > 0, riese() { riesin = zieher.length ? M.pick(zieher).p : M.pick([...namen.values()]); riese = 15; return { wer: M.nm(riesin) }; }, zeitlupe() {}, supernova() {} },
         stop() { scene.stop(); removeEventListener('keydown', key); },
       };
     },

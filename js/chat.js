@@ -79,7 +79,7 @@
   const setStatus = (s) => { chat.status = s; emit('status', s); };
 
   /* ---------- Verbindung ---------- */
-  let ws = null, retry = 0, timer = 0, joinTimer = 0;
+  let ws = null, retry = 0, timer = 0, joinTimer = 0, gehoert = 0, gefragt = 0;
   chat.disconnect = () => {
     clearTimeout(timer); clearTimeout(joinTimer);
     if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; ws.close(); ws = null; }
@@ -95,7 +95,7 @@
   };
   const open = () => {
     setStatus('verbinde');
-    const sock = ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    const sock = ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); gehoert = Date.now(); gefragt = 0;
     sock.onopen = () => {
       sock.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
       sock.send('PASS SCHMOOPIIE');
@@ -105,22 +105,32 @@
       joinTimer = setTimeout(() => setStatus('nicht gefunden'), 8000);
     };
     sock.onmessage = (ev) => {
+      gehoert = Date.now(); gefragt = 0;
       for (const line of String(ev.data).split('\r\n')) {
         if (!line) continue;
         const irc = M.parseIrc(line);
         if (irc.command === 'PING') sock.send('PONG :' + (irc.params[0] || 'tmi.twitch.tv'));
         else if (irc.command === 'ROOMSTATE') { clearTimeout(joinTimer); retry = 0; if (chat.status !== 'verbunden') setStatus('verbunden'); }
         else if (irc.command === 'RECONNECT') sock.close();
-        else if (irc.command === 'CLEARCHAT' && irc.params[1]) emit('ban', { login: irc.params[1].toLowerCase(), id: irc.tags['target-user-id'] || '' });
+        else if (irc.command === 'CLEARCHAT' && irc.params[1]) emit('ban', { login: irc.params[1].toLowerCase(), id: irc.tags['target-user-id'] || '', auszeit: +irc.tags['ban-duration'] || 0 }); // auszeit 0: für immer
         else { const msg = M.toMessage(irc, chat.channel); if (msg && !chat.testing) emit('message', msg); }
       }
     };
-    sock.onclose = () => {
-      clearTimeout(joinTimer);
-      setStatus('getrennt');
-      timer = setTimeout(open, Math.min(30000, 1000 * 2 ** retry++));
-    };
+    sock.onclose = () => verloren(sock);
   };
+  const verloren = (sock) => {
+    sock.onclose = sock.onmessage = sock.onopen = null; sock.close(); ws = null;
+    clearTimeout(joinTimer);
+    setStatus('getrennt');
+    timer = setTimeout(open, Math.min(30000, 1000 * 2 ** retry++));
+  };
+  // Nach Ruhezustand oder Netzwechsel merkt der Browser oft lange nicht, dass die Leitung tot ist. Ist es still, fragen wir nach
+  setInterval(() => {
+    if (!ws || ws.readyState !== 1) return;
+    const jetzt = Date.now();
+    if (gefragt) { if (jetzt - gefragt > 10000) verloren(ws); }
+    else if (jetzt - gehoert > 30000) { gefragt = jetzt; ws.send('PING :muh'); }
+  }, 5000);
 
   /* ---------- Testzuschauer ---------- */
   const A = ['Milch', 'Glocken', 'Wiesen', 'Flecken', 'Heu', 'Sahne', 'Kuschel', 'Turbo', 'Mitternachts', 'Klee', 'Butter', 'Schoko'];

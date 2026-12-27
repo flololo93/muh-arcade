@@ -1,6 +1,11 @@
 // node tests/kuehe.test.js [balance|leck] : Balance, Mehrdeutigkeit und "Mitlesen verrät nichts" für Falsche Kühe
 const fs = require('fs'), vm = require('vm'), path = require('path');
 globalThis.window = globalThis;
+// core.js richtet sich beim Laden im Browser ein. Für die Regeln reichen leere Attrappen
+globalThis.document = { documentElement: {} };
+globalThis.addEventListener = () => {};
+globalThis.MutationObserver = class { observe() {} };
+globalThis.CanvasRenderingContext2D = class { fillText() {} strokeText() {} measureText() {} };
 for (const f of ['core', 'games/kuehe']) { if (f !== 'core') { MUH.art = {}; MUH.C = {}; } vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')); }
 // Hier zählt Tempo, nicht Güte: einfacher Zufall statt crypto
 MUH.shuffle = (l) => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

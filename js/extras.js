@@ -4,7 +4,7 @@
   const M = window.MUH, { art: A, C, el } = M;
   const TAG = new Date().getDay();
   M.ei = (n) => !!(window.MUH_T || {}).ei || Math.random() < 1 / n; // etwa jedes n-te Mal
-  M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ups: 'Ups', schoen: 'Ist doch schön', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', verloren: 'Lena hätte das geschafft', sieg: 'Duck Off', start: 'Ich komm mit 100 Sachen 80', bereit: 'So, Forza ist fertig runtergeladen', prozent: 'Zu 75 Prozent gewonnen', danke: 'Danke dafür, iBlali', post: 'Abmahnung ist raus', beule: 'Das gibt ne hasserfüllte Sprachnachricht', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
+  M.extra = { techniker: ['Der Techniker', 'ist informiert'], schere: 'Schere!', ups: 'Ups', schoen: 'Ist doch schön', ragebait: 'Ragebait!', trost: 'Du bist gut genug', parade: 'Einfach schöne Achseln', verloren: 'Lena hätte das geschafft', sieg: 'Duck Off', start: 'mit 100 Sachen 80', bereit: 'So, Forza ist fertig runtergeladen', prozent: 'Zu 75 Prozent gewonnen', danke: 'Danke dafür, iBlali', post: 'Abmahnung ist raus', beule: 'Das gibt ne hasserfüllte Sprachnachricht', mittwoch: 'Es ist Mittwoch, meine Kühe', abflug: TAG === 0 ? 'Hoch die Hufe, Wochenende!' : null };
 
   // Zeile im Ergebnisfenster aller Duelle
   M.nebenbei = (sieg) => { const X = M.extra; return sieg ? M.ei(8) && M.pick([X.sieg, X.prozent]) : M.ei(3) && M.pick([X.verloren, X.verloren, X.trost, X.schere, X.beule, X.danke, X.post, X.ups, X.schoen]); };
@@ -15,7 +15,7 @@
   const DAUER = 2200, gesehen = new Map(), oben = [], label = A.label;
   let zaehlt = -1e4, zaehlen = false; // letzter Countdown
   A.label = (g, text, x, y, size = 22, fill = C.ink, outline = '#fff', align = 'center') => {
-    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(30); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - (y < 400 ? 108 : 135), 30, C.berry); }
+    if (size >= 140 && /^[123]$/.test(text)) { const n = performance.now(); if (n - zaehlt > 2500) zaehlen = M.ei(30); zaehlt = n; if (zaehlen) label(g, M.extra.start, x, y - (y < 400 ? 115 : 135), 30, C.berry); }
     const m = typeof text === 'string' && !text.includes('\u0001') && g.canvas && g.canvas.classList.contains('scene') && ZAHL.exec(text);
     if (!m) return label(g, text, x, y, size, fill, outline, align);
     const jetzt = performance.now(); let q = gesehen.get(text);

@@ -44,16 +44,17 @@
       const total = TAU * (n > 200 ? 5 : 7) - (win + at) * seg - Math.PI / 2, D = 11, WAIT = 1, X = 805, Y = 650, TOP = Y - RAD - 24;
       let img = null, over = false, boom = false, idx = 0, prev = -1, kick = 0, lastTick = 0;
       const fx = M.particles();
-      let mark = null, zeilen = [], winkel = 0;
+      let mark = null, zeilen = [], winkel = 0, zoom = 1;
       // Hier nur Suche und Markieren, die Kamera fährt von selbst
       const kam = M.kamera({
         stage, anker: [800, 450], zmin: 1, zmax: 1, nurSuche: true,
         ziel: () => ({ x: 800, y: 450, z: 1 }), gewaehlt: (i) => { mark = i; return true; },
         klick(wx, wy, sx, sy) {
-          const [lx, ly, lw] = M.frei.rechts;
-          if (sx > lx && sx < lx + lw && sy > ly + 46) { const z = zeilen.find(([y]) => Math.abs(y - sy) < 24); if (z) return z[1]; }
-          else { const d = Math.hypot(sx - X, sy - Y); if (d > 90 && d < RAD) return Math.floor((((Math.atan2(sy - Y, sx - X) - winkel) % TAU) + TAU) % TAU / seg) % n; }
-          return null;
+          const [lx, ly, lw, lh] = M.frei.rechts;
+          if (sx > lx && sx < lx + lw && sy > ly && sy < ly + lh) { const z = sy > ly + 46 && zeilen.find(([y]) => Math.abs(y - sy) < 24); return z ? z[1] : null; }
+          // Zum Schluss ist das Rad um den Zeiger vergrößert: Klick auf die normale Größe zurückrechnen
+          const dx = (sx - X) / zoom, dy = (sy - TOP) / zoom + TOP - Y, d = Math.hypot(dx, dy);
+          return d > 90 && d < RAD ? Math.floor((((Math.atan2(dy, dx) - winkel) % TAU) + TAU) % TAU / seg) % n : null;
         },
         liste: () => list.map((p, i) => ({ id: i, name: p.name })),
       });
@@ -68,7 +69,7 @@
 
         A.meadow(g, t, 520);
         // Zum Schluss fährt der Blick langsam an den Zeiger heran
-        const e = M.clamp((u - 0.62) / 0.33, 0, 1), zoom = 1 + (n > 60 ? 1 : 0.55) * e * e * (3 - 2 * e);
+        const e = M.clamp((u - 0.62) / 0.33, 0, 1); zoom = 1 + (n > 60 ? 1 : 0.55) * e * e * (3 - 2 * e);
         g.save(); g.translate(X, TOP); g.scale(zoom, zoom); g.translate(-X, -TOP);
         A.blob(g, X, Y, RAD + 24, RAD + 24, C.milk, 6);
         for (let i = 0; i < 24; i++) A.blob(g, X + Math.cos((i + 0.5) * TAU / 24) * (RAD + 13), Y + Math.sin((i + 0.5) * TAU / 24) * (RAD + 13), 7, 7, (Math.floor(t * (stopped ? 8 : 4)) + i) % 2 ? C.sun : C.rose, 2);
